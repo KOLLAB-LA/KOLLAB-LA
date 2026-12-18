@@ -77,6 +77,7 @@ SKINCARE, MAKEUP, HAIR, FRAGRANCE, BODY, WELLNESS, CAFE(K-Food), POP-UP(이달�
 - 1단계(오픈): @kollab_la 메인 라이브를 시간대별로 가게를 돌며 진행(LIVE NOW 전광판의 NEXT 시간) + 입점 브랜드가 자기 TikTok 계정으로 동시에 라이브하면 그 가게 팻말에 연결.
 - 2단계: KOLLAB City 안에 우리 영상 플레이어로 여러 방 동시 방송(예: Cloudflare Stream Live). 비용·화질·지연 비교 보고.
 - 홍대 버스킹 광장 무대 = KOLLAB 메인 라이브 무대.
+- Chloe 방향 (02:07): KOLLAB 메인 라이브는 TikTok 유지. TikTok 계정이 없는 가게는 다른 라이브 채널 사용. 결제는 Shopify에서 하는 것을 기본으로 원함(코인·고객 데이터 때문). 후보: Shopify 결제가 유지되는 라이브 앱(예: Channelize.io API/SDK, iimpro Stream, LiveShoply, Bambuser) 또는 2단계 자체 스트림. 확정 전, 비교 테스트 후 결정.
 
 ## KOLLAB 디테일 (Chloe 요청, 2026-12-18 00:52)
 
@@ -112,6 +113,14 @@ SKINCARE, MAKEUP, HAIR, FRAGRANCE, BODY, WELLNESS, CAFE(K-Food), POP-UP(이달�
 - 탭: Me(바로가기·공지·내 아이템) / Coins(잔액, 이번 팝업 적립 진행률 x/3,000, 적립 내역, 결제에 쓰기) / Explore(방문한·안 간 가게와 마을, 안 간 곳 누르면 걸어감) / Live(지금 라이브 중인 가게, 시크릿 코드 입력칸) / Friends(친구, 초대 코드 복사).
 - 하단 고정: KOLLAB Instagram·TikTok 링크.
 - KOLLAB 디자인 시스템 색·서체 사용. 숫자는 모두 실제 데이터에서, 샘플은 "Sample" 표시.
+
+
+## 간판 가림 금지 (Chloe 요청, 2026-12-18 02:05 — 모든 마을 공통)
+- 어떤 가게도 다른 건물·나무·기둥에 가려 간판이나 로고가 안 보이면 안 됨. 입점 브랜드가 돈을 내고 들어오는 자리이기 때문.
+- 배치: 가게는 카메라 쪽을 향하게, 언덕 마을은 계단식으로 앞줄이 뒷줄보다 낮게. 간판은 건물 정면 위쪽, 크게.
+- 3D 구현: 기본 카메라 각도에서 모든 간판이 보이는지 자동 확인(간판 중심에서 카메라로 레이캐스트, 가리는 물체가 있으면 실패로 표시). 카메라가 돌거나 아바타가 움직여 가려질 때는 앞의 건물·나무를 반투명하게.
+- 간판 이름표(가게 이름)는 항상 화면을 향하게(빌보드).
+- 홍대 기준 이미지: docs/design/reference/31-hongdae-signs-visible-day.jpg
 
 ## 지켜야 할 것
 
