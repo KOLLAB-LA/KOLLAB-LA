@@ -89,7 +89,8 @@ function tickCountdown() {
   if (!status.preview && status.open && status.closesAt && now >= Date.parse(status.closesAt)) { loadStatus(); return; }
   if (!status.preview && !status.open && status.opensAt && now >= Date.parse(status.opensAt)) { loadStatus(); return; }
   let board, sub;
-  if (status.open) { board = 'OPEN NOW'; sub = `SATURDAY ${hourLabel(status.openHour ?? 13)}–${hourLabel(status.closeHour ?? 17)} PT`; }
+  if (status.open && status.forced) { board = 'OPEN NOW'; sub = 'WELCOME TO KOLLAB CITY'; }
+  else if (status.open) { board = 'OPEN NOW'; sub = `SATURDAY ${hourLabel(status.openHour ?? 13)}–${hourLabel(status.closeHour ?? 17)} PT`; }
   else { const t = untilText(Date.parse(status.opensAt) - now); board = t.board; sub = `OPENS SATURDAY ${hourLabel(status.openHour ?? 13)} PT`; $('gsCount').textContent = t.long; }
   if (board !== lastBoard) { gate.setCountdown(board, sub); lastBoard = board; }
 }

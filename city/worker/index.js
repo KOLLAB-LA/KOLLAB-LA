@@ -26,6 +26,10 @@ export default {
         openHour: Number(env.GATE_OPEN_HOUR ?? 13),
         closeHour: Number(env.GATE_CLOSE_HOUR ?? 17),
       });
+      // GATE_FORCE="open" keeps the gate open for everyone (no Saturday countdown); "closed" keeps it shut;
+      // empty = follow the Saturday schedule.
+      if (env.GATE_FORCE === 'open') { status.open = true; status.forced = true; }
+      else if (env.GATE_FORCE === 'closed') status.open = false;
       const preview = url.searchParams.get('preview');
       if (preview === 'open' && env.PREVIEW_KEY && same(url.searchParams.get('key') || '', env.PREVIEW_KEY)) {
         status.open = true; status.preview = 'open';

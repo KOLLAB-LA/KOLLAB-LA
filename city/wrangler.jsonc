@@ -16,6 +16,8 @@
     "GATE_DAY": "6",
     "GATE_OPEN_HOUR": "13",
     "GATE_CLOSE_HOUR": "17",
+    // Chloe, Dec 18: gate open for everyone for now (no countdown). Set to "" to go back to Saturday 1-5PM.
+    "GATE_FORCE": "open",
     // Sky: when the village switches to the sunset look. "sunset" follows the real LA sunset
     // (starting SKY_LEAD_MINUTES before it); or set a fixed LA time such as "17:30".
     "SKY_EVENING_START": "sunset",
