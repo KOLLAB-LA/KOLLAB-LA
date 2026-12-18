@@ -8,14 +8,14 @@ export const LOOKS = {
     hemiSky: '#e3f1ff', hemiGround: '#b7d3a4', hemi: 0.55,
     sun: '#fff1dc', sunI: 2.6, sunPos: [-30, 42, 26],
     exposure: 0.92, env: 0.32, water: '#6fb0c6',
-    interior: 0.3, signs: 0.45, lamp: 0.15, bulbs: 0.12, screens: 1.0, petals: 0.5, iridescence: 0.3, trainWin: 0.05,
+    interior: 0.3, signs: 1.25, lamp: 1.3, bulbs: 1.1, screens: 1.0, petals: 0.5, iridescence: 0.04, trainWin: 0.05,
   },
   evening: {
     top: '#c98fbf', mid: '#f2a9bd', horizon: '#ffc99a', cloud: '#ffd0cf', fog: '#f6c4bf',
     hemiSky: '#ffc6d6', hemiGround: '#d6a0a6', hemi: 0.95,
     sun: '#ffb07c', sunI: 2.1, sunPos: [-46, 20, -22],
     exposure: 1.0, env: 0.3, water: '#d9a9c0',
-    interior: 1.3, signs: 1.5, lamp: 2.4, bulbs: 2.6, screens: 1.15, petals: 0.95, iridescence: 1.0, trainWin: 1.2,
+    interior: 1.3, signs: 1.5, lamp: 2.4, bulbs: 2.6, screens: 1.15, petals: 0.95, iridescence: 0.12, trainWin: 1.2,
   },
 };
 

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mat, box, cyl, ball, mesh, rng, canvasTex, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
 import { lamp } from './props.js';
+import { Water } from 'three/examples/jsm/objects/Water.js';
 
 export const RIVER_Z = 13.6; // the railing line
 export const DOCK = { x0: 3.0, x1: 8.0, z0: RIVER_Z - 0.2, z1: RIVER_Z + 6.0, y: 0.05 };
@@ -24,10 +25,39 @@ function rippleNormal() {
   return t;
 }
 
-export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = null } = {}) {
-  const water = new THREE.MeshStandardMaterial({ color: 0x6fb2c4, roughness: 0.12, metalness: 0.15, normalMap: rippleNormal(), normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.2 });
-  const wm = mesh(new THREE.PlaneGeometry(200, 60), water, { y: -0.85, z: RIVER_Z + 30, rx: -Math.PI / 2, cast: false });
+// Real-looking water: live reflections of sky and buildings with moving waves (three.js Water).
+// Phones and ?water=0 get a lighter version: same wave texture, no reflection pass.
+const waterNormals = (() => { let t = null; return () => { if (!t) { t = new THREE.TextureLoader().load('/tex/waternormals.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }; })();
+function realWater(root) {
+  const q = new URLSearchParams(location.search).get('water');
+  const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+  const geo = new THREE.PlaneGeometry(200, 60);
+  const look = { color: new THREE.Color(0x6fb2c4), normalMap: { offset: new THREE.Vector2() } };
+  if (q !== '0' && !(phone && q !== '1')) {
+    const w = new Water(geo, { textureWidth: 512, textureHeight: 512, waterNormals: waterNormals(), sunDirection: new THREE.Vector3(0.35, 0.8, 0.45).normalize(), sunColor: 0xfff4e0, waterColor: 0x1f5566, distortionScale: 1.6, fog: true });
+    w.rotation.x = -Math.PI / 2; w.position.set(0, -0.85, RIVER_Z + 30); w.userData.keep = true;
+    w.material.uniforms.size.value = 2.2;
+    const deep = new THREE.Color(), t0 = performance.now();
+    const base = w.onBeforeRender;
+    w.onBeforeRender = function (...a) {
+      w.material.uniforms.time.value = (performance.now() - t0) / 1600;
+      deep.copy(look.color).multiplyScalar(0.75); w.material.uniforms.waterColor.value.copy(deep);
+      base.apply(this, a);
+    };
+    root.add(w);
+    return look;
+  }
+  const n = waterNormals().clone(); n.repeat.set(14, 4); n.needsUpdate = true;
+  const m = new THREE.MeshPhysicalMaterial({ color: 0x3d8197, roughness: 0.06, metalness: 0, normalMap: n, normalScale: new THREE.Vector2(0.55, 0.55), clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
+  const wm = mesh(geo, m, { y: -0.85, z: RIVER_Z + 30, rx: -Math.PI / 2, cast: false });
   wm.userData.keep = true; root.add(wm);
+  look.normalMap = n;
+  wm.onBeforeRender = () => m.color.copy(look.color).multiplyScalar(0.62);
+  return look;
+}
+
+export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = null } = {}) {
+  const water = realWater(root);
   // far bank
   box(200, 1.2, 30, mat(0x9cc08a, { roughness: 1 }), { y: -0.6, z: RIVER_Z + 62, parent: root, cast: false });
   // embankment wall

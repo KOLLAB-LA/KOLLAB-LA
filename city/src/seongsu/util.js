@@ -71,6 +71,54 @@ export class FlowerField {
   }
   addPoint(x, y, z, col, s = 1) { this.items.push([x, y, z, col, s, 0.5]); }
   build(parent) {
+    if (new URLSearchParams(location.search).get('real') !== '0') return this.buildReal(parent);
+    return this.buildSimple(parent);
+  }
+  // Photo-painted petals (Quaternius MegaKit flower atlas, CC0) on flat flower heads, same count as before.
+  buildReal(parent) {
+    const items = this.items.slice(0, this.max);
+    const tex = new THREE.TextureLoader().load('/models/megakit/Flowers.png');
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    // atlas regions [u0, v0, u1, v1] (v from the bottom): peach, purple, pink, red, yellow
+    const R = { peach: [0.01, 0.56, 0.45, 1.0], purple: [0.55, 0.56, 0.96, 0.99], pink: [0.34, 0.33, 0.68, 0.66], red: [0.0, 0.0, 0.43, 0.43], yellow: [0.63, 0.0, 0.98, 0.41] };
+    const pick = (hex) => {
+      const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl);
+      if (hsl.l > 0.86 || hsl.s < 0.2) return 'peach';
+      const h = hsl.h * 360;
+      if (h >= 35 && h < 75) return 'yellow';
+      if (h >= 190 && h < 300) return 'purple';
+      if ((h < 12 || h >= 345) && hsl.l < 0.62) return 'red';
+      if (h >= 12 && h < 35) return 'peach';
+      return 'pink';
+    };
+    const groups = {};
+    items.forEach((it) => { const k = pick(it[3]); (groups[k] = groups[k] || []).push(it); });
+    const leaf = new THREE.ConeGeometry(0.06, 0.16, 5); leaf.translate(0, 0.08, 0);
+    const lm = new THREE.MeshStandardMaterial({ roughness: 0.8, color: 0x5d9a4e });
+    const leaves = new THREE.InstancedMesh(leaf, lm, items.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), col = new THREE.Color();
+    let li = 0, first = null;
+    for (const [k, list] of Object.entries(groups)) {
+      const [u0, v0, u1, v1] = R[k];
+      const geo = new THREE.PlaneGeometry(0.2, 0.2);
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+      geo.rotateX(-Math.PI / 2 + 0.45); // face up, tipped a little toward the viewer
+      const mm = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 });
+      const heads = new THREE.InstancedMesh(geo, mm, list.length);
+      list.forEach(([x, y, z, c, sc, kk], i) => {
+        e.set((kk - 0.5) * 0.5, kk * 6.28, 0); q.setFromEuler(e);
+        s.setScalar(sc * (0.85 + kk * 0.3)); p.set(x, y + 0.17 * sc, z); m.compose(p, q, s); heads.setMatrixAt(i, m);
+        col.setScalar(0.92 + kk * 0.16); heads.setColorAt(i, col);
+        e.set(0, kk * 6.28, 0); q.setFromEuler(e); s.set(sc * 1.3, sc, sc * 1.3); p.set(x, y, z); m.compose(p, q, s); leaves.setMatrixAt(li++, m);
+      });
+      heads.castShadow = false; heads.receiveShadow = true;
+      parent.add(heads); first = first || heads;
+    }
+    leaves.count = li; leaves.receiveShadow = true; parent.add(leaves);
+    return first || leaves;
+  }
+  buildSimple(parent) {
     const items = this.items.slice(0, this.max);
     const bloom = new THREE.IcosahedronGeometry(0.075, 0);
     const leaf = new THREE.ConeGeometry(0.06, 0.16, 5); leaf.translate(0, 0.08, 0);

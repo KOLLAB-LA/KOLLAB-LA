@@ -7,11 +7,13 @@ import { textCanvas } from '../seongsu/util.js';
 import { glass } from '../seongsu/buildings.js';
 import { lamp, bench, streetClock, liveBoard, flowerArch } from '../seongsu/props.js';
 import { hongdaeShop } from '../hongdae/buildings.js';
+import { realTex } from '../common.js';
 import { makeVillage, bulbLetters, signMat, RIVER_Z, DOCK } from '../village/base.js';
 import { CITY } from '../cities/euljiro.js';
 
 let brickCanvas = null;
 function redBrick(rx, ry) {
+  if (new URLSearchParams(location.search).get('real') !== '0') { const t = realTex('brick_red'); t.repeat.set(rx, ry); return t; }
   if (!brickCanvas) {
     const r = rng(77);
     brickCanvas = textCanvas(512, 512, (g, w, h) => {

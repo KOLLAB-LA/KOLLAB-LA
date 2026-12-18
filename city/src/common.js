@@ -12,9 +12,27 @@ export const C = {
 const matCache = new Map();
 export function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
-  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...opts }));
+  if (!matCache.has(key)) {
+    const o = { ...opts }, n = o.map && normalOf.get(o.map);
+    // photo-like textures bring their own bump map; it follows the colour map's repeat
+    if (n && !o.normalMap) { n.repeat = o.map.repeat; n.offset = o.map.offset; o.normalMap = n; o.normalScale = new THREE.Vector2(0.8, 0.8); }
+    matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o }));
+  }
   return matCache.get(key);
 }
+
+// Photo-like brick / paver / cobble textures (public/tex/<name>_c.jpg + _n.jpg).
+// Each call gives a fresh texture so callers can set their own repeat; mat() adds the bump map.
+export const normalOf = new WeakMap();
+const texLoader = new THREE.TextureLoader();
+export function realTex(name) {
+  const c = texLoader.load(`/tex/${name}_c.jpg`), n = texLoader.load(`/tex/${name}_n.jpg`);
+  c.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [c, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  normalOf.set(c, n);
+  return c;
+}
+const REAL = typeof location === 'undefined' || new URLSearchParams(location.search).get('real') !== '0';
 
 export function mesh(geo, material, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, cast = true, receive = true, parent } = {}) {
   const m = new THREE.Mesh(geo, material);
@@ -60,6 +78,7 @@ export function brickTex(rows = 8, cols = 4, base = '#3a3c42') {
 }
 
 export function paverTex(seed = 5) {
+  if (REAL) return realTex('paver_grey');
   const r = rng(seed);
   const cols = ['#cfc7c2', '#d9cfca', '#c4bbb8', '#dcc6c3', '#bfc3c7', '#d3cbc1'];
   return canvasTex(512, 512, (g, w, h) => {
@@ -75,6 +94,7 @@ export function paverTex(seed = 5) {
 }
 
 export function cobbleTex(seed = 9) {
+  if (REAL) return realTex('cobble');
   const r = rng(seed);
   const cols = ['#a99a88', '#b8a993', '#9c8f80', '#c2b39c', '#a3988c', '#b5a48d', '#8f8679'];
   return canvasTex(512, 512, (g, w, h) => {

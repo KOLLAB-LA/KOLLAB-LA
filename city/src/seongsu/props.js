@@ -132,6 +132,24 @@ function haloMat() {
   }
   return lights.halo;
 }
+let bannerMat = null;
+export function lampBanner(parent, x, z, ry = 0, h = 3.1) {
+  if (!bannerMat) {
+    const t = logoCanvas(256, 512, (g, w, hh, img) => {
+      g.fillStyle = '#DC1F26'; g.fillRect(0, 0, w, hh);
+      g.fillStyle = '#ffffff'; g.fillRect(28, 36, w - 56, w - 56);
+      if (img) g.drawImage(img, 40, 48, w - 80, w - 80);
+      g.fillStyle = '#ffffff'; g.fillRect(28, 300, w - 56, 6);
+    }, 'kollab-square');
+    bannerMat = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 });
+  }
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
+  box(0.62, 0.03, 0.03, iron(), { x: 0.31, y: h - 0.25, parent: g });
+  box(0.62, 0.03, 0.03, iron(), { x: 0.31, y: h - 1.45, parent: g });
+  const b = mesh(new THREE.PlaneGeometry(0.56, 1.12), bannerMat, { x: 0.33, y: h - 0.85, parent: g, cast: true });
+  b.userData.keep = true;
+  return g;
+}
 export function lamp(parent, x, z, h = 3.1) {
   const im = iron();
   const halo = new THREE.Sprite(haloMat()); halo.position.set(x, h + 0.3, z); halo.scale.setScalar(1.6); halo.userData.keep = true; parent.add(halo);
@@ -143,12 +161,38 @@ export function lamp(parent, x, z, h = 3.1) {
   return head;
 }
 
+
+// ---------- KOLLAB logo helpers ----------
+const logoImgs = {};
+function logoImg(name) {
+  if (!logoImgs[name]) { const im = new Image(); im.src = `/brand/${name}.png`; logoImgs[name] = new Promise((res) => { im.onload = () => res(im); im.onerror = () => res(null); }); }
+  return logoImgs[name];
+}
+// A canvas texture that is drawn now and drawn again once the logo image has loaded.
+export function logoCanvas(w, h, draw, name = 'kollab-red') {
+  const t = textCanvas(w, h, (g) => draw(g, w, h, null));
+  logoImg(name).then((im) => { if (!im) return; const g = t.userData.canvas.getContext('2d'); g.clearRect(0, 0, w, h); draw(g, w, h, im); t.needsUpdate = true; });
+  return t;
+}
+const benchPlaque = () => logoCanvas(1024, 128, (g, w, h, im) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#0A0A0A'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.font = 'italic 400 64px "Instrument Serif", Georgia, serif'; g.fillText('Take a rest with us', 40, h / 2 + 4);
+  if (im) { const lh = 52, lw = lh * im.width / im.height; g.drawImage(im, w - lw - 40, (h - lh) / 2, lw, lh); }
+  else { g.fillStyle = '#DC1F26'; g.font = '900 56px NanumSquare, sans-serif'; g.textAlign = 'right'; g.fillText('KOLLAB', w - 40, h / 2 + 2); }
+});
+let plaqueTex = null;
+
 // ---------- Bench ----------
 export function bench(parent, x, z, ry = 0) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
   const wood = mat(0xa8774f, { roughness: 0.8 });
   for (let i = 0; i < 3; i++) box(1.6, 0.05, 0.12, wood, { y: 0.45, z: -0.14 + i * 0.14, parent: g });
   for (let i = 0; i < 2; i++) box(1.6, 0.12, 0.04, wood, { y: 0.65 + i * 0.16, z: -0.24, parent: g });
+  // white backrest plaque: "Take a rest with us  KOLLAB"
+  if (!plaqueTex) plaqueTex = benchPlaque();
+  const pl = mesh(new THREE.PlaneGeometry(1.36, 0.17), new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.6 }), { y: 0.81, z: -0.215, parent: g, cast: false });
+  pl.userData.keep = true;
   for (const sx of [-0.7, 0.7]) { box(0.05, 0.45, 0.45, iron(), { x: sx, y: 0.22, parent: g }); box(0.05, 0.45, 0.05, iron(), { x: sx, y: 0.67, z: -0.25, parent: g }); }
   return g;
 }
@@ -273,6 +317,15 @@ export function liveBoard(parent, x, z, ry = 0) {
     for (let k = 0; k < 4; k++) { const b = box(0.04, 0.55, 0.04, steel, { x: sd * (BW / 2 + 0.1), y: 0.5 + k * 0.4, z: 0.1, parent: g }); b.rotation.z = (k % 2 ? 1 : -1) * 0.5; }
   }
   box(BW + 0.4, 0.16, 0.2, steel, { y: y0 + BH + 0.3, parent: g });
+  // lit KOLLAB logo standing on top of the board
+  const LW = 3.0, LH = LW / 4;
+  box(LW + 0.3, LH + 0.24, 0.12, steel, { y: y0 + BH + 0.38 + (LH + 0.24) / 2, parent: g });
+  const logoT = logoCanvas(1024, 256, (gg, w, h, im) => { gg.fillStyle = '#ffffff'; gg.fillRect(0, 0, w, h); if (im) { const lw = w * 0.86, lh = lw * im.height / im.width; gg.drawImage(im, (w - lw) / 2, (h - lh) / 2, lw, lh); } });
+  for (const sd of [1, -1]) {
+    const lg = mesh(new THREE.PlaneGeometry(LW, LH), new THREE.MeshBasicMaterial({ map: logoT, toneMapped: false }), { y: y0 + BH + 0.38 + (LH + 0.24) / 2, z: sd * 0.065, parent: g, cast: false });
+    if (sd < 0) lg.rotation.y = Math.PI;
+    lg.userData.keep = true;
+  }
   box(BW, BH, 0.16, mat(0x0f0f10, { roughness: 0.6 }), { y: y0 + BH / 2, parent: g });
   const title = textCanvas(512, 96, (gg, w, h) => { gg.fillStyle = '#0f0f10'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#ffffff'; gg.font = '900 62px NanumSquare, Nunito, sans-serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('LIVE NOW', w / 2, h / 2 + 4); });
   mesh(new THREE.PlaneGeometry(2.6, 0.48), new THREE.MeshBasicMaterial({ map: title, toneMapped: false }), { y: y0 + BH - 0.32, z: 0.085, parent: g, cast: false });

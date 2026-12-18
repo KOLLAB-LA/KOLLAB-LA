@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mat, box, cyl, mesh, rng, chibi, animateChibi } from '../common.js';
 import { FlowerField, batchStatic, textCanvas } from './util.js';
 import { shopBuilding, glow, glass, W, D } from './buildings.js';
-import { Trees, fountain, lamp, bench, flowerArch, StringLights, streetClock, liveBoard, stage, dressStaff, lights } from './props.js';
+import { Trees, fountain, lamp, lampBanner, bench, flowerArch, StringLights, streetClock, liveBoard, stage, dressStaff, lights } from './props.js';
 import { buildRiver, ferry, railway, train, RIVER_Z, DOCK, riverGlow } from './river.js';
 import { skyDome, petals, blendLook } from './sky.js';
 import { NavGrid } from './nav.js';
@@ -22,8 +22,8 @@ const SLOTS = [
 
 // Paved areas: [x0, z0, x1, z1]
 const PATHS = [
-  [-25, -12.9, 25, -9.6], [-40, 9.9, 40, RIVER_Z], [-2.4, -9.6, 2.4, 9.9], [-22.5, -4.3, 22.5, -1.3],
-  [-17.4, -1.3, -15.6, 9.9], [15.6, -1.3, 17.4, 9.9],
+  [-25, -12.9, 25, -9.6], [-40, 9.9, 40, RIVER_Z], [-3.4, -9.6, 3.4, 9.9], [-22.5, -4.7, 22.5, -1.0],
+  [-17.9, -1.0, -15.1, 9.9], [15.1, -1.0, 17.9, 9.9],
 ];
 
 function groundTexture() {
@@ -100,9 +100,28 @@ export function createSeongsu(CITY) {
   const gt = groundTexture(), gm = gt.userData.meta;
   const ground = mesh(new THREE.PlaneGeometry(gm.WX, gm.WZ), new THREE.MeshStandardMaterial({ map: gt, roughness: 0.95 }), { x: gm.X0 + gm.WX / 2, y: 0, z: gm.Z0 + gm.WZ / 2, rx: -Math.PI / 2, cast: false });
   root.add(ground);
+  // real brick pavers on every path (photo-like color + bump), plaza rings drawn on top
+  if (new URLSearchParams(location.search).get('real') !== '0') {
+    const tl = new THREE.TextureLoader();
+    const pc = tl.load('/tex/paver_c.jpg'), pn = tl.load('/tex/paver_n.jpg');
+    pc.colorSpace = THREE.SRGBColorSpace;
+    for (const t of [pc, pn]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+    for (const [x0, z0, x1, z1] of PATHS) {
+      const w = x1 - x0, d = z1 - z0;
+      const geo = new THREE.PlaneGeometry(w, d);
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * w) / 2, (z0 + uv.getY(i) * d) / 2);
+      const m = new THREE.MeshStandardMaterial({ map: pc, normalMap: pn, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 });
+      mesh(geo, m, { x: (x0 + x1) / 2, y: 0.008, z: (z0 + z1) / 2, rx: -Math.PI / 2, cast: false, parent: root }).receiveShadow = true;
+    }
+    const disc = new THREE.CircleGeometry(PLAZA.r + 0.25, 64);
+    const duv = disc.attributes.uv, dp = disc.attributes.position;
+    for (let i = 0; i < duv.count; i++) { const x = PLAZA.x + dp.getX(i), z = PLAZA.z - dp.getY(i); duv.setXY(i, (x - gm.X0) / gm.WX, 1 - (z - gm.Z0) / gm.WZ); }
+    mesh(disc, new THREE.MeshStandardMaterial({ map: gt, normalMap: pn, normalScale: new THREE.Vector2(0.25, 0.25), roughness: 0.85 }), { x: PLAZA.x, y: 0.014, z: PLAZA.z, rx: -Math.PI / 2, cast: false, parent: root }).receiveShadow = true;
+  }
   mesh(new THREE.CircleGeometry(150, 48, 0, Math.PI), mat(0x9fc985, { roughness: 1 }), { y: -0.03, z: RIVER_Z, rx: -Math.PI / 2, cast: false, parent: root }).scale.set(1, 0.36, 1);
   // hills far behind
-  for (let i = 0; i < 26; i++) { const x = -64 + i * 5.1, z = -38 - (i % 3) * 3; if (i % 3 === 0) trees.cherry(x, z, 1.3, 200 + i); else trees.green(x, z, 1.35 + (i % 2) * 0.2, 200 + i); }
+  for (let i = 0; i < 26; i++) { const x = -64 + i * 5.1, z = -38 - (i % 3) * 3; trees.green(x, z, 1.35 + (i % 2) * 0.2, 200 + i); }
 
   // ----- shops -----
   nav.rect(-27, -13.2, 27, RIVER_Z - 0.2, 0); // open the land
@@ -131,13 +150,11 @@ export function createSeongsu(CITY) {
     nav.disc(bx, bz, 0.9, 1);
   }
   const plazaLamps = [];
-  for (const a of [20, 160, 200, 340, 70, 110, 250, 290]) {
+  for (const a of [20, 160, 70, 110]) {
     const rad = a * Math.PI / 180, lx = PLAZA.x + Math.cos(rad) * 8.9, lz = PLAZA.z + Math.sin(rad) * 8.9;
     lamp(root, lx, lz); nav.disc(lx, lz, 0.3, 1); plazaLamps.push(new THREE.Vector3(lx, 3.35, lz));
   }
   // string lights over the plaza (like a canopy)
-  for (let i = 0; i < 4; i++) strings.add(plazaLamps[i], plazaLamps[(i + 4) % 8].clone().setY(3.35), 0.5, 18);
-  strings.add(plazaLamps[0], plazaLamps[3], 0.35, 14); strings.add(plazaLamps[1], plazaLamps[2], 0.35, 14);
 
   const clocks = [streetClock(root, -3.6, 4.6, 0.25), streetClock(root, DOCK.x1 + 2.0, RIVER_Z - 1.4, -0.35)];
   nav.disc(-3.6, 4.6, 0.5, 1); nav.disc(DOCK.x1 + 2.0, RIVER_Z - 1.4, 0.5, 1);
@@ -145,10 +162,7 @@ export function createSeongsu(CITY) {
   stage(root, strings, -9.4, -7.4, 0.3); nav.orect(-9.4, -7.4, 1.9, 1.3, 0.3, 1);
 
   // ----- flower arches over the paths -----
-  flowerArch(root, flowers, 0, 7.4, 0, 4.2, 4);
-  flowerArch(root, flowers, -13.5, -2.8, Math.PI / 2, 2.8, 5);
-  flowerArch(root, flowers, 13.5, -2.8, Math.PI / 2, 2.8, 6);
-  flowerArch(root, flowers, 0, -10.8, 0, 4.0, 7);
+  flowerArch(root, flowers, 0, 7.4, 0, 5.4, 4);
 
   // ----- flower beds along the paths (low stone edging) -----
   const edge = mat(0xe9e2dc, { roughness: 0.9 });
@@ -160,29 +174,28 @@ export function createSeongsu(CITY) {
     beds.push([x0, z0, x1, z1, seed]);
     nav.rect(x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, 1);
   };
-  bed(-2.4 - 1.1, 0.0, -2.6, 6.2, 101); bed(2.6, 0.0, 3.5, 6.2, 102);
-  bed(-2.4 - 1.1, -9.3, -2.6, -6.6, 103); bed(2.6, -9.3, 3.5, -6.6, 104);
-  bed(-21.5, -0.9, -17.9, -0.2, 105); bed(-15.1, -0.9, -9.6, -0.2, 106); bed(9.6, -0.9, 15.1, -0.2, 107); bed(17.9, -0.9, 21.5, -0.2, 108);
-  bed(-21.5, -5.4, -14.6, -4.7, 109); bed(14.6, -5.4, 21.5, -4.7, 110);
-  bed(-8.0, 8.6, -3.2, 9.5, 111); bed(3.2, 8.6, 8.0, 9.5, 112);
+  bed(-4.5, 0.3, -3.6, 6.2, 101); bed(3.6, 0.3, 4.5, 6.2, 102);
+  bed(-4.5, -9.3, -3.6, -6.6, 103); bed(3.6, -9.3, 4.5, -6.6, 104);
+  bed(-21.5, -0.8, -18.4, -0.1, 105); bed(-14.6, -0.8, -9.6, -0.1, 106); bed(9.6, -0.8, 14.6, -0.1, 107); bed(18.4, -0.8, 21.5, -0.1, 108);
+  bed(-21.5, -5.6, -14.6, -4.9, 109); bed(14.6, -5.6, 21.5, -4.9, 110);
+  bed(-8.0, 8.6, -4.2, 9.5, 111); bed(4.2, 8.6, 8.0, 9.5, 112);
   // wild flower meadows on the lawns
-  const meadow = [[-14.5, -9.2, -5.5, -5.8], [12.5, -9.2, 22.5, -5.8], [-14.8, 0.2, -10.0, 4.5], [9.6, 0.2, 15.0, 4.5], [-8.6, 1.5, -4.0, 7.6], [4.2, 1.5, 8.6, 7.6], [-26, -9.4, -23, 3.0], [23, -9.4, 26, 3.0], [-27, 3, -24, 9.6], [24, 3, 27, 9.6]];
+  const meadow = [[-14.5, -9.2, -5.5, -5.8], [12.5, -9.2, 22.5, -5.8], [-14.8, 0.2, -10.0, 4.5], [9.6, 0.2, 15.0, 4.5], [-8.6, 1.5, -4.8, 7.6], [4.8, 1.5, 8.6, 7.6], [-26, -9.4, -23, 3.0], [23, -9.4, 26, 3.0], [-27, 3, -24, 9.6], [24, 3, 27, 9.6]];
   lawns.push(...meadow);
   meadow.forEach(([x0, z0, x1, z1], i) => flowers.addRect((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.0, 5, 300 + i));
 
   // ----- trees -----
-  const cherries = [[-14.5, -7.4], [14.8, -7.6], [-6.4, 4.8], [6.4, 4.6], [-13.2, 2.8], [12.6, 2.6], [-25.5, 5.5], [25.5, 5.5], [-25.6, -8.6], [25.8, -8.6], [-7.0, -11.6], [7.0, -11.6], [-29, 11.5], [29, 11.5]];
+  const cherries = [[-25.5, 5.5], [25.5, 5.5], [-25.6, -8.6], [25.8, -8.6], [-7.0, 5.2], [7.0, 5.2]];
   cherries.forEach(([x, z], i) => { trees.cherry(x, z, 1 + (i % 3) * 0.12, i + 1); nav.disc(x, z, 0.5, 1); });
   // tree crowns as simple spheres, so the walking camera stays out of them
   const crowns = cherries.map(([x, z], i) => { const sc = 1 + (i % 3) * 0.12; return MK ? [new THREE.Vector3(x, 3.4 * sc, z), 2.5 * sc] : [new THREE.Vector3(x, 3.2 * sc, z), 2.1 * sc]; });
   crowns.push([new THREE.Vector3(-9.4, 1.4, -7.4), 2.4]); // stage
-  for (let i = 0; i < 16; i++) { const x = -40 + i * 5.3 + (i % 2) * 1.5, z = -21 - (i % 3) * 2.2; if (i % 4 === 1) trees.cherry(x, z, 1.1, 50 + i); else trees.green(x, z, 1.0 + (i % 4) * 0.12, 50 + i); }
+  for (let i = 0; i < 16; i++) { const x = -40 + i * 5.3 + (i % 2) * 1.5, z = -21 - (i % 3) * 2.2; trees.green(x, z, 1.0 + (i % 4) * 0.12, 50 + i); }
   for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) trees.green(sx * (30 + (i % 2) * 3), -15 + i * 4.5, 1.2, 120 + i + (sx > 0 ? 10 : 0));
 
   // ----- lamps along the promenade and back street -----
-  for (let x = -28; x <= 28; x += 8) { if (Math.abs(x - 5.5) < 3) continue; lamp(root, x, 10.3); nav.disc(x, 10.3, 0.3, 1); }
-  for (const x of [-15, -7.5, 7.5, 15]) { lamp(root, x, -9.9); nav.disc(x, -9.9, 0.3, 1); }
-  for (let x = -28; x < 24; x += 8) { if (Math.abs(x - 2) < 5) continue; strings.add(new THREE.Vector3(x, 3.35, 10.3), new THREE.Vector3(x + 8, 3.35, 10.3), 0.4, 14); }
+  for (const x of [-28, -16.5, -8.5, 9.5, 16.5, 28]) { lamp(root, x, 10.3); lampBanner(root, x, 10.3, x < 0 ? 0 : Math.PI); nav.disc(x, 10.3, 0.3, 1); }
+  for (const x of [-15, -7.5, 7.5, 15]) { lamp(root, x, -9.9); lampBanner(root, x, -9.9, x < 0 ? Math.PI : 0); nav.disc(x, -9.9, 0.3, 1); }
 
   // ----- river, dock, ferry, railway -----
   const rv = buildRiver(root, flowers, strings);
@@ -354,7 +367,7 @@ export function createSeongsu(CITY) {
     [...glow.signs, ...riverGlow.signs].forEach((m) => (m.emissiveIntensity = L.signs));
     if (lights.lamp) lights.lamp.emissiveIntensity = L.lamp;
     if (lights.bulbs) lights.bulbs.emissiveIntensity = L.bulbs;
-    if (lights.halo) lights.halo.opacity = Math.max(0, (k - 0.2) / 0.8) * 0.85;
+    if (lights.halo) lights.halo.opacity = 0.35 + k * 0.5;
     clocks.forEach((c) => (c.faceM.emissiveIntensity = 0.1 + k * 0.6));
     glass().iridescence = L.iridescence;
     pet.material.opacity = L.petals;

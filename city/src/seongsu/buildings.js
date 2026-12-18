@@ -12,9 +12,11 @@ export const glow = { interior: [], signs: [], screens: [] };
 let glassMat = null;
 export function glass() {
   if (!glassMat) {
+    // clear shop glass: thin, slightly green-blue edge tint, sharp reflections
     glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xe8f4f8, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.32,
-      iridescence: 0.35, iridescenceIOR: 1.5, iridescenceThicknessRange: [180, 620], envMapIntensity: 1.6, depthWrite: false,
+      color: 0xdcecef, roughness: 0.02, metalness: 0.0, transparent: true, opacity: 0.2,
+      clearcoat: 1, clearcoatRoughness: 0.02, specularIntensity: 1, reflectivity: 0.6,
+      iridescence: 0.04, iridescenceIOR: 1.5, iridescenceThicknessRange: [180, 620], envMapIntensity: 2.4, depthWrite: false,
     });
   }
   return glassMat;

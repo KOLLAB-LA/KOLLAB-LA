@@ -1,6 +1,6 @@
 // Hongdae shop buildings: concrete, brick and painted walls, big neon signs, AC units, balconies and rooftop clutter.
 import * as THREE from 'three';
-import { mat, box, cyl, ball, mesh, rng } from '../common.js';
+import { mat, box, cyl, ball, mesh, rng, realTex } from '../common.js';
 import { textCanvas, fitFont, plasterTex } from '../seongsu/util.js';
 import { glow, glass, interiorMat, stripeAwning, liveSign, screenTex, finish, W, D } from '../seongsu/buildings.js';
 
@@ -41,6 +41,7 @@ export function concreteTex() {
 }
 export function brickTexture() {
   if (brick) return brick;
+  if (new URLSearchParams(location.search).get('real') !== '0') { brick = realTex('brick_red'); brick.repeat.set(1.6, 1.6); return brick; }
   const r = rng(31);
   brick = textCanvas(512, 512, (g, w, h) => {
     g.fillStyle = '#d8cfc6'; g.fillRect(0, 0, w, h);
