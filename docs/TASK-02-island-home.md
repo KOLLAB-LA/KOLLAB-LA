@@ -82,6 +82,21 @@ SKINCARE, MAKEUP, HAIR, FRAGRANCE, BODY, WELLNESS, CAFE(K-Food), POP-UP(이달�
 - **LIVE NOW 전광판 (공항 출발 안내판 스타일):** 광장에 큰 검정 플립 안내판을 둡니다. 행마다 가게 이름, 상태(LIVE / NEXT 3:00 PM), 남은 시간(ENDS 1H 30M)이 나오고, 라이브 중인 줄에는 빨간 점이 깜빡입니다. 글자가 바뀔 때 플립 넘김 효과가 있습니다. 줄을 누르면 아바타가 그 가게로 걸어갑니다. 데이터는 가게별 라이브 설정 값과 같은 곳에서 읽습니다. 지금은 샘플이라 "Sample" 표시를 합니다.
 - **선착장 안내 화면:** "NEXT BOAT 2 MIN" 같은 작은 디지털 화면을 둡니다 (연출용).
 
+
+## 입장 등록 화면: KOLLAB 프로필 만들기 (Chloe 요청, 2026-12-18 01:25)
+
+참고: Gucci Town(Roblox) 프로필 만들기 화면 `28-gucci-town-profile-consent.png`. 같은 구조로 만듭니다.
+
+- **언제:** 2D 백화점의 비밀의 문을 처음 지나기 전 (또는 처음 성수에 도착했을 때). 한 번만 보여 줍니다.
+- **화면 구성:** 위에 KOLLAB City 로고 → 짧은 개인정보 안내문(무엇을 모으는지, 왜 쓰는지, 누구와 공유하는지, 내 권리: 열람·수정·삭제·동의 철회, 문의처 info@kollab-la.com) → Privacy Policy와 Terms of Use 링크 → 체크박스 → "CREATE MY PROFILE" 버튼(검정 바탕 흰 글씨).
+- **체크박스는 따로따로, 기본값은 모두 비어 있음:**
+  1. (필수 *) Privacy Policy를 확인했고 Terms of Use에 동의
+  2. (선택) 이메일로 KOLLAB 소식·혜택 받기
+  3. (선택) 문자(SMS)로 마케팅 메시지 받기 — 별도 체크, "Msg & data rates may apply, reply STOP to opt out" 같은 안내 포함
+  4. 나이 확인 문구 (최소 나이는 변호사 확인 후 확정)
+- **로그인:** Shopify 고객 계정과 연결하는 방향(ARCHITECTURE.md). 마케팅 동의 상태는 Shopify 고객 정보의 이메일/SMS 마케팅 동의 값과 맞춥니다.
+- **문구는 자리만:** 안내문·약관·개인정보처리방침의 실제 문구는 Chloe와 변호사 확인 전까지 "[DRAFT — legal review]"로 표시하고, 실제 개인정보는 승인 전까지 저장하지 않습니다(미리보기에서는 샘플만).
+
 ## 지켜야 할 것
 
 `CLAUDE.md`와 `TASK-01`의 규칙 그대로입니다. 특히: `main` 건드리지 않기, workers.dev 미리보기에만 배포, 돈 드는 설정·도메인 연결은 Chloe 승인 후, 숫자 지어내지 않기, Chloe 얼굴 금지.
