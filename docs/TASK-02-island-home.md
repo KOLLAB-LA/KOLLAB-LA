@@ -71,6 +71,13 @@ SKINCARE, MAKEUP, HAIR, FRAGRANCE, BODY, WELLNESS, CAFE(K-Food), POP-UP(이달�
 - 팻말 문구에 TikTok 로고·상표를 쓰는 것은 TikTok 브랜드 가이드라인을 확인한 뒤에 합니다. 그 전에는 "LIVE ON"만 씁니다.
 
 
+
+### 여러 가게 동시 라이브 (Chloe 질문, 2026-12-18 02:00 — 방향 제안, 확정 전)
+- TikTok 계정 1개는 한 번에 라이브 1개만 가능. 그래서 가게별 라이브 정보는 "어느 계정/어느 플레이어에서 방송 중인지"를 가게마다 따로 저장하는 구조로 만들 것: 가게별 `liveSource` = {type: "tiktok", account, url} 또는 {type: "kollab-stream", streamId}.
+- 1단계(오픈): @kollab_la 메인 라이브를 시간대별로 가게를 돌며 진행(LIVE NOW 전광판의 NEXT 시간) + 입점 브랜드가 자기 TikTok 계정으로 동시에 라이브하면 그 가게 팻말에 연결.
+- 2단계: KOLLAB City 안에 우리 영상 플레이어로 여러 방 동시 방송(예: Cloudflare Stream Live). 비용·화질·지연 비교 보고.
+- 홍대 버스킹 광장 무대 = KOLLAB 메인 라이브 무대.
+
 ## KOLLAB 디테일 (Chloe 요청, 2026-12-18 00:52)
 
 참고: `19-seongsu-semireal-pc.jpg`, `20-ferry-kollab-crew.jpg`, `21-live-now-board.jpg`.
