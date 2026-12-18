@@ -654,7 +654,8 @@ window.__kc = {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const btn = $('fsBtn');
   // already opened from the home screen, or no way to go full screen and not an iPhone: no button
-  if (standalone || (!canFs && !isIOS)) btn.hidden = true;
+  const framed = window.top !== window.self; // shown inside the hidden kollab-la.com page
+  if (standalone || (!canFs && (!isIOS || framed))) btn.hidden = true;
   const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   btn.addEventListener('click', () => {
     if (!canFs) { openSheet('a2hsSheet'); return; } // iPhone Safari can't hide its bars from a page
