@@ -3,6 +3,9 @@ import { createGate } from './gate.js';
 import { chibi, animateChibi, addNameTag, applyEnvironment } from './common.js';
 import { CITY as SEONGSU } from './cities/seongsu.js';
 import { CITY as HONGDAE } from './cities/hongdae.js';
+import { CITY as EULJIRO } from './cities/euljiro.js';
+import { CITY as CHEONGDAM } from './cities/cheongdam.js';
+import { CITY as JEJU } from './cities/jeju.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 
@@ -44,6 +47,9 @@ const params = new URLSearchParams(location.search);
 const VILLAGES = {
   seongsu: { city: SEONGSU, ko: '\uc131\uc218', title: 'Seongsu', load: () => import('./seongsu/index.js').then((m) => m.createSeongsu) },
   hongdae: { city: HONGDAE, ko: '\ud64d\ub300', title: 'Hongdae', load: () => import('./hongdae/index.js').then((m) => m.createHongdae) },
+  cheongdam: { city: CHEONGDAM, ko: '\uccad\ub2f4', title: 'Cheongdam', load: () => import('./cheongdam/index.js').then((m) => m.createCheongdam) },
+  jeju: { city: JEJU, ko: '\uc81c\uc8fc', title: 'Jeju', load: () => import('./jeju/index.js').then((m) => m.createJeju) },
+  euljiro: { city: EULJIRO, ko: '\uc744\uc9c0\ub85c', title: 'Euljiro', load: () => import('./euljiro/index.js').then((m) => m.createEuljiro) },
 };
 let villageId = VILLAGES[params.get('village')] ? params.get('village') : 'seongsu';
 let CITY = VILLAGES[villageId].city;

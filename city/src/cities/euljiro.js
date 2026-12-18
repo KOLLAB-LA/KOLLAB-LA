@@ -8,8 +8,8 @@ export const CITY = {
   villages: [
     { id: 'seongsu', name: 'SEONGSU', note: 'Flower boutiques by the river', open: true },
     { id: 'hongdae', name: 'HONGDAE', note: 'Busking stage on the hill', open: true },
-    { id: 'cheongdam', name: 'CHEONGDAM', note: 'Pro skincare and KOLLAB Academy' },
-    { id: 'jeju', name: 'JEJU', note: 'Island village by the sea' },
+    { id: 'cheongdam', name: 'CHEONGDAM', note: 'Pro skincare and KOLLAB Academy', open: true },
+    { id: 'jeju', name: 'JEJU', note: 'Island village by the sea', open: true },
     { id: 'bukchon', name: 'BUKCHON', note: 'Hanok lanes and stays' },
     { id: 'mangwon', name: 'MANGWON', note: 'Long market alley' },
     { id: 'hannam', name: 'HANNAM', note: 'Galleries and scent' },

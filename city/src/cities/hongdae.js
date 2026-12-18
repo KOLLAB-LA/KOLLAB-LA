@@ -7,9 +7,9 @@ export const CITY = {
   nameKo: '홍대',
   villages: [
     { id: 'seongsu', name: 'SEONGSU', note: 'Flower boutiques by the river', open: true },
-    { id: 'euljiro', name: 'EULJIRO', note: 'Print shops under the old railway' },
-    { id: 'cheongdam', name: 'CHEONGDAM', note: 'Pro skincare and KOLLAB Academy' },
-    { id: 'jeju', name: 'JEJU', note: 'Island village by the sea' },
+    { id: 'euljiro', name: 'EULJIRO', note: 'Print shops under the old railway', open: true },
+    { id: 'cheongdam', name: 'CHEONGDAM', note: 'Pro skincare and KOLLAB Academy', open: true },
+    { id: 'jeju', name: 'JEJU', note: 'Island village by the sea', open: true },
     { id: 'bukchon', name: 'BUKCHON', note: 'Hanok lanes and stays' },
     { id: 'mangwon', name: 'MANGWON', note: 'Long market alley' },
     { id: 'hannam', name: 'HANNAM', note: 'Galleries and scent' },

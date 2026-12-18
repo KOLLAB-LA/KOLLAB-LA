@@ -8,6 +8,9 @@ const TZ = 'America/Los_Angeles';
 export const CITY_SHOPS = {
   seongsu: ['skincare', 'makeup', 'hair', 'fragrance', 'body', 'wellness', 'cafe', 'popup', 'creator', 'gifts', 'vendors', 'sound'],
   hongdae: ['liveclub', 'vinyl', 'karaoke', 'makeupwear', 'streetwear', 'records', 'nail', 'coffee', 'guitar'],
+  cheongdam: ['academy', 'derma', 'device', 'proskin', 'esthetic', 'serum', 'lab'],
+  jeju: ['yoga', 'camellia', 'greentea', 'volcanic', 'suncare', 'spa'],
+  euljiro: ['press', 'limited', 'goods', 'candle', 'print', 'books', 'bakery', 'vintage', 'craft', 'noodles', 'flower', 'studio'],
 };
 
 function laOffsetMin(ms) {
@@ -22,6 +25,15 @@ function nextAt(now, hour) {
   return t;
 }
 
+// Sample live/next shows per village, so every village board has something to show until real shows are set.
+const SAMPLE_LIVE = {
+  seongsu: (now, r, iso) => ({ makeup: { status: 'live', endsAt: iso(r(now + 90 * 60000)), url: '' }, skincare: { status: 'live', endsAt: iso(r(now + 45 * 60000)), url: '' }, fragrance: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, cafe: { status: 'next', startsAt: iso(nextAt(now, 17)), url: '' } }),
+  hongdae: (now, r, iso) => ({ liveclub: { status: 'live', endsAt: iso(r(now + 60 * 60000)), url: '' }, makeupwear: { status: 'live', endsAt: iso(r(now + 35 * 60000)), url: '' }, karaoke: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, streetwear: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),
+  cheongdam: (now, r, iso) => ({ academy: { status: 'live', endsAt: iso(r(now + 55 * 60000)), url: '' }, derma: { status: 'live', endsAt: iso(r(now + 25 * 60000)), url: '' }, serum: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, device: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),
+  jeju: (now, r, iso) => ({ camellia: { status: 'live', endsAt: iso(r(now + 40 * 60000)), url: '' }, yoga: { status: 'live', endsAt: iso(r(now + 65 * 60000)), url: '' }, suncare: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, spa: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),
+  euljiro: (now, r, iso) => ({ press: { status: 'live', endsAt: iso(r(now + 50 * 60000)), url: '' }, studio: { status: 'live', endsAt: iso(r(now + 30 * 60000)), url: '' }, candle: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, bakery: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),
+};
+
 function sample(now, cityId) {
   const step = 5 * 60000, r = (t) => Math.ceil(t / step) * step;
   const iso = (t) => new Date(t).toISOString();
@@ -29,17 +41,7 @@ function sample(now, cityId) {
   return {
     sample: true,
     popupEndsAt: gate.closesAt,
-    shops: cityId === 'hongdae' ? {
-      liveclub: { status: 'live', endsAt: iso(r(now + 60 * 60000)), url: '' },
-      makeupwear: { status: 'live', endsAt: iso(r(now + 35 * 60000)), url: '' },
-      karaoke: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' },
-      streetwear: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' },
-    } : {
-      makeup: { status: 'live', endsAt: iso(r(now + 90 * 60000)), url: '' },
-      skincare: { status: 'live', endsAt: iso(r(now + 45 * 60000)), url: '' },
-      fragrance: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' },
-      cafe: { status: 'next', startsAt: iso(nextAt(now, 17)), url: '' },
-    },
+    shops: (SAMPLE_LIVE[cityId] || SAMPLE_LIVE.seongsu)(now, r, iso),
   };
 }
 

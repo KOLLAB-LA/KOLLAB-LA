@@ -11,6 +11,7 @@ import { skyDome, blendLook } from '../seongsu/sky.js';
 import { NavGrid } from '../seongsu/nav.js';
 
 export { RIVER_Z, DOCK };
+const WATER_BLUE = new THREE.Color(0x3f8fb8);
 
 // glowing bulb letters (big signs, marquees)
 export function bulbLetters(text, w, h, { body = '#DC1F26', bg = null, font = 900, step = 11, bulb = 3.4, family = 'NanumSquare, Nunito, sans-serif' } = {}) {
@@ -120,6 +121,7 @@ export function makeVillage(CITY, build) {
     boardHit.position.set(0, 2.9, 0); boardHit.userData = { board: true }; board.group.add(boardHit); pickables.push(boardHit);
   }
   const heightAt = v.heightAt || (() => 0);
+  const flatHit = (ray) => { const o = ray.ray.origin, d = ray.ray.direction; if (d.y >= -1e-4) return null; const t = -o.y / d.y; return new THREE.Vector3(o.x + d.x * t, 0, o.z + d.z * t); };
 
   // ----- camera -----
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 700);
@@ -139,7 +141,8 @@ export function makeVillage(CITY, build) {
     camera.fov = portrait ? 34 : 30; view.fov = camera.fov; follow.portrait = portrait;
     camera.updateProjectionMatrix();
     const pitch = portrait ? 1.22 : (v.pitch || 0.62);
-    const dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
+    const yaw = portrait ? (v.yawPortrait || 0) : (v.yaw || 0);
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     const target = new THREE.Vector3(0, 0, 1.0);
     const topMargin = portrait ? 0.78 : 0.84, botMargin = portrait ? -0.6 : -0.92, side = portrait ? 1.0 : 0.97;
     let dist = 60;
@@ -206,7 +209,7 @@ export function makeVillage(CITY, build) {
     hemi.color.copy(L.hemiSky); hemi.groundColor.copy(L.hemiGround); hemi.intensity = L.hemi;
     sun.color.copy(L.sun); sun.intensity = L.sunI; sun.position.set(...L.sunPos);
     scene.environmentIntensity = L.env;
-    rv.water.color.copy(L.water);
+    rv.water.color.copy(L.water).lerp(WATER_BLUE, 0.85); // keep the river blue at sunset (no pink)
     glow.interior.forEach((m) => (m.emissiveIntensity = L.interior * (m.userData.mult || 1)));
     [...glow.signs, ...riverGlow.signs].forEach((m) => (m.emissiveIntensity = L.signs * 1.25));
     if (lights.lamp) lights.lamp.emissiveIntensity = L.lamp;
@@ -221,7 +224,7 @@ export function makeVillage(CITY, build) {
 
   let ride = null, adT = 0;
   return {
-    scene, camera, pickables, shops, board, clocks, nav, boat, staff, heightAt, groundHit: v.groundHit,
+    scene, camera, pickables, shops, board, clocks, nav, boat, staff, heightAt, groundHit: v.groundHit || flatHit,
     dockPoint: new THREE.Vector3(DOCK.x1 - 0.6, 0.05, DOCK.z0 + 3.4),
     boardPoint: v.boardPoint || new THREE.Vector3(0, 0, 6),
     arrival: new THREE.Vector3((DOCK.x0 + DOCK.x1) / 2 - 0.6, 0.05, DOCK.z0 + 1.4),
