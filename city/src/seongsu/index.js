@@ -1,0 +1,337 @@
+// SEONGSU: the first KOLLAB City village. Pastel boutiques around a fountain plaza,
+// flower paths, an elevated railway behind, the river and the ferry dock in front.
+import * as THREE from 'three';
+import { mat, box, cyl, mesh, rng, chibi, animateChibi } from '../common.js';
+import { FlowerField, batchStatic, textCanvas } from './util.js';
+import { shopBuilding, glow, glass, W, D } from './buildings.js';
+import { Trees, fountain, lamp, bench, flowerArch, StringLights, streetClock, liveBoard, stage, dressStaff, lights } from './props.js';
+import { buildRiver, ferry, railway, train, RIVER_Z, DOCK, riverGlow } from './river.js';
+import { skyDome, petals, blendLook } from './sky.js';
+import { NavGrid } from './nav.js';
+
+export const PLAZA = { x: 0, z: -2.8, r: 8.5 };
+
+// Where each of the 12 shops stands: x, z, rotation (front faces local +z), look variant, roof kind.
+const SLOTS = [
+  [-18.75, -15, 0, 'box', 'garden'], [-11.25, -15, 0, 'round', 'terrace'], [-3.75, -15, 0, 'box', 'ac'],
+  [3.75, -15, 0, 'box', 'dome'], [11.25, -15, 0, 'round', 'garden'], [18.75, -15, 0, 'box', 'pergola'],
+  [-23.2, -2.8, 0.85, 'box', 'terrace'], [23.2, -2.8, -0.85, 'glass', null],
+  [-20.5, 7.5, 0, 'box', 'garden'], [-12.5, 7.5, 0, 'round', 'ac'], [12.5, 7.5, 0, 'box', 'pergola'], [20.5, 7.5, 0, 'box', 'terrace'],
+];
+
+// Paved areas: [x0, z0, x1, z1]
+const PATHS = [
+  [-25, -12.9, 25, -9.6], [-40, 9.9, 40, RIVER_Z], [-2.4, -9.6, 2.4, 9.9], [-22.5, -4.3, 22.5, -1.3],
+  [-17.4, -1.3, -15.6, 9.9], [15.6, -1.3, 17.4, 9.9],
+];
+
+function groundTexture() {
+  // world x[-40,40], z[-40, RIVER_Z]; 26 px per metre
+  const X0 = -40, Z0 = -40, WX = 80, WZ = RIVER_Z + 40, S = 24;
+  const r = rng(12);
+  const tile = document.createElement('canvas'); tile.width = tile.height = 96;
+  {
+    const g = tile.getContext('2d'); g.fillStyle = '#cdbcb2'; g.fillRect(0, 0, 96, 96);
+    const cols = ['#eadbd2', '#f1e3db', '#e4d3cb', '#efdcd6', '#e7dcd0', '#f3e7df'];
+    for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) {
+      const x = i * 32 + (j % 2) * 16, y = j * 12;
+      g.fillStyle = cols[r() * cols.length | 0]; g.fillRect(x + 1, y + 1, 30, 10);
+    }
+  }
+  const plazaTile = document.createElement('canvas');
+  return canvasTexFrom(WX * S, WZ * S, (g, w, h) => {
+    const px = (x) => (x - X0) * S, pz = (z) => (z - Z0) * S;
+    // grass
+    g.fillStyle = '#a3cf86'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) { const v = r(); g.fillStyle = v < 0.5 ? 'rgba(80,140,60,0.10)' : 'rgba(220,240,180,0.10)'; g.fillRect(r() * w, r() * h, 2 + r() * 4, 2 + r() * 4); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,0.025)'; g.fillRect(0, i * h / 40, w, h / 80); }
+    // paths
+    const pat = g.createPattern(tile, 'repeat');
+    for (const [x0, z0, x1, z1] of PATHS) {
+      g.fillStyle = '#d8c7bd'; g.fillRect(px(x0) - 4, pz(z0) - 4, (x1 - x0) * S + 8, (z1 - z0) * S + 8);
+      g.fillStyle = pat; g.fillRect(px(x0), pz(z0), (x1 - x0) * S, (z1 - z0) * S);
+    }
+    // plaza: rings of pinkish stone
+    const cx = px(PLAZA.x), cz = pz(PLAZA.z), R = PLAZA.r * S;
+    g.fillStyle = '#dccbc2'; g.beginPath(); g.arc(cx, cz, R + 5, 0, 7); g.fill();
+    for (let ring = 0; ring < 14; ring++) {
+      const r0 = R - ring * (R / 14), r1 = r0 - R / 14;
+      const n = Math.max(8, Math.round(r0 / 14));
+      for (let k = 0; k < n; k++) {
+        const a0 = k / n * Math.PI * 2 + ring * 0.2, a1 = (k + 1) / n * Math.PI * 2 + ring * 0.2;
+        g.fillStyle = ['#f0dfd8', '#ead6cf', '#f4e6df', '#e6d2cc', '#efe0e4'][(k + ring) % 5];
+        g.beginPath(); g.arc(cx, cz, r0 - 1, a0, a1 - 0.01); g.arc(cx, cz, r1 + 1, a1 - 0.01, a0, true); g.closePath(); g.fill();
+      }
+    }
+    g.strokeStyle = '#c9a9a6'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cz, R * 0.55, 0, 7); g.stroke();
+    // fallen petals
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${245 + r() * 10 | 0},${170 + r() * 40 | 0},${195 + r() * 30 | 0},${0.5 + r() * 0.4})`; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 2.5, 1.2 + r(), r() * 3, 0, 7); g.fill(); }
+    void plazaTile;
+  }, { X0, Z0, WX, WZ });
+}
+function canvasTexFrom(w, h, draw, meta) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.userData.meta = meta; return t;
+}
+
+export function createSeongsu(CITY) {
+  const scene = new THREE.Scene();
+  const root = new THREE.Group(); scene.add(root);
+  const flowers = new FlowerField(9000);
+  const trees = new Trees();
+  const strings = new StringLights();
+  const nav = new NavGrid(-27, -13.2, 27, RIVER_Z + 6.5, 0.5);
+
+  // ----- sky, light, fog -----
+  const sky = skyDome(); scene.add(sky.dome);
+  scene.fog = new THREE.Fog(0xe4eef3, 70, 190);
+  const hemi = new THREE.HemisphereLight(0xe3f1ff, 0xb7d3a4, 0.95); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff3e0, 3.0);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 1, far: 160 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+
+  // ----- ground -----
+  const gt = groundTexture(), gm = gt.userData.meta;
+  const ground = mesh(new THREE.PlaneGeometry(gm.WX, gm.WZ), new THREE.MeshStandardMaterial({ map: gt, roughness: 0.95 }), { x: gm.X0 + gm.WX / 2, y: 0, z: gm.Z0 + gm.WZ / 2, rx: -Math.PI / 2, cast: false });
+  root.add(ground);
+  mesh(new THREE.CircleGeometry(150, 48, 0, Math.PI), mat(0x9fc985, { roughness: 1 }), { y: -0.03, z: RIVER_Z, rx: -Math.PI / 2, cast: false, parent: root }).scale.set(1, 0.36, 1);
+  // hills far behind
+  for (let i = 0; i < 26; i++) { const x = -64 + i * 5.1, z = -38 - (i % 3) * 3; if (i % 3 === 0) trees.cherry(x, z, 1.3, 200 + i); else trees.green(x, z, 1.35 + (i % 2) * 0.2, 200 + i); }
+
+  // ----- shops -----
+  nav.rect(-27, -13.2, 27, RIVER_Z - 0.2, 0); // open the land
+  const shops = new Map();
+  CITY.shops.forEach((s) => {
+    const [x, z, ry, variant, roof] = SLOTS[s.slot];
+    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5 });
+    b.group.position.set(x, 0, z); b.group.rotation.y = ry;
+    root.add(b.group); b.group.updateMatrixWorld(true);
+    // flowers belonging to the building (window boxes, pots, roof)
+    for (const [lx, ly, lz, w, d, kind] of b.flowers) {
+      const p = new THREE.Vector3(lx, ly, lz); b.group.localToWorld(p);
+      const dens = kind === 'roof' ? 10 : kind === 'pot' ? 140 : kind === 'box' ? 130 : 30;
+      flowers.addRect(p.x, p.z, w, d, p.y, dens, s.slot * 31 + Math.round(lx * 10), undefined, ry);
+    }
+    const door = b.door.clone(); b.group.localToWorld(door);
+    nav.orect(x, z, W / 2 + 0.35, D / 2 + 0.35, ry, 1);
+    shops.set(s.id, { ...b, shop: s, door, x, z, ry, labelPos: new THREE.Vector3(x, b.height + 1.2, z) });
+  });
+
+  // ----- plaza: fountain, benches, lamps, clock, LIVE NOW board, stage -----
+  const fnt = fountain(root, PLAZA.x, PLAZA.z); nav.disc(PLAZA.x, PLAZA.z, 2.9, 1);
+  for (const a of [45, 135, 225, 315]) {
+    const rad = a * Math.PI / 180, bx = PLAZA.x + Math.cos(rad) * 6.6, bz = PLAZA.z + Math.sin(rad) * 6.6;
+    bench(root, bx, bz, Math.atan2(PLAZA.x - bx, PLAZA.z - bz));
+    nav.disc(bx, bz, 0.9, 1);
+  }
+  const plazaLamps = [];
+  for (const a of [20, 160, 200, 340, 70, 110, 250, 290]) {
+    const rad = a * Math.PI / 180, lx = PLAZA.x + Math.cos(rad) * 8.9, lz = PLAZA.z + Math.sin(rad) * 8.9;
+    lamp(root, lx, lz); nav.disc(lx, lz, 0.3, 1); plazaLamps.push(new THREE.Vector3(lx, 3.35, lz));
+  }
+  // string lights over the plaza (like a canopy)
+  for (let i = 0; i < 4; i++) strings.add(plazaLamps[i], plazaLamps[(i + 4) % 8].clone().setY(3.35), 0.5, 18);
+  strings.add(plazaLamps[0], plazaLamps[3], 0.35, 14); strings.add(plazaLamps[1], plazaLamps[2], 0.35, 14);
+
+  const clocks = [streetClock(root, -3.6, 4.6, 0.25), streetClock(root, DOCK.x1 + 2.0, RIVER_Z - 1.4, -0.35)];
+  nav.disc(-3.6, 4.6, 0.5, 1); nav.disc(DOCK.x1 + 2.0, RIVER_Z - 1.4, 0.5, 1);
+  const board = liveBoard(root, 9.0, -7.4, -0.28); nav.orect(9.0, -7.4, 2.9, 0.5, -0.28, 1);
+  stage(root, strings, -9.4, -7.4, 0.3); nav.orect(-9.4, -7.4, 1.9, 1.3, 0.3, 1);
+
+  // ----- flower arches over the paths -----
+  flowerArch(root, flowers, 0, 7.4, 0, 4.2, 4);
+  flowerArch(root, flowers, -13.5, -2.8, Math.PI / 2, 2.8, 5);
+  flowerArch(root, flowers, 13.5, -2.8, Math.PI / 2, 2.8, 6);
+  flowerArch(root, flowers, 0, -10.8, 0, 4.0, 7);
+
+  // ----- flower beds along the paths (low stone edging) -----
+  const edge = mat(0xe9e2dc, { roughness: 0.9 });
+  const bed = (x0, z0, x1, z1, seed) => {
+    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    box(w, 0.28, d, edge, { x: cx, y: 0.14, z: cz, parent: root });
+    box(w - 0.12, 0.06, d - 0.12, mat(0x6b4f3a, { roughness: 1 }), { x: cx, y: 0.29, z: cz, parent: root, cast: false });
+    flowers.addRect(cx, cz, w - 0.2, d - 0.2, 0.3, 34, seed);
+    nav.rect(x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, 1);
+  };
+  bed(-2.4 - 1.1, 0.0, -2.6, 6.2, 101); bed(2.6, 0.0, 3.5, 6.2, 102);
+  bed(-2.4 - 1.1, -9.3, -2.6, -6.6, 103); bed(2.6, -9.3, 3.5, -6.6, 104);
+  bed(-21.5, -0.9, -17.9, -0.2, 105); bed(-15.1, -0.9, -9.6, -0.2, 106); bed(9.6, -0.9, 15.1, -0.2, 107); bed(17.9, -0.9, 21.5, -0.2, 108);
+  bed(-21.5, -5.4, -14.6, -4.7, 109); bed(14.6, -5.4, 21.5, -4.7, 110);
+  bed(-8.0, 8.6, -3.2, 9.5, 111); bed(3.2, 8.6, 8.0, 9.5, 112);
+  // wild flower meadows on the lawns
+  const meadow = [[-14.5, -9.2, -5.5, -5.8], [12.5, -9.2, 22.5, -5.8], [-14.8, 0.2, -10.0, 4.5], [9.6, 0.2, 15.0, 4.5], [-8.6, 1.5, -4.0, 7.6], [4.2, 1.5, 8.6, 7.6], [-26, -9.4, -23, 3.0], [23, -9.4, 26, 3.0], [-27, 3, -24, 9.6], [24, 3, 27, 9.6]];
+  meadow.forEach(([x0, z0, x1, z1], i) => flowers.addRect((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.0, 5, 300 + i));
+
+  // ----- trees -----
+  const cherries = [[-14.5, -7.4], [14.8, -7.6], [-6.4, 4.8], [6.4, 4.6], [-13.2, 2.8], [12.6, 2.6], [-25.5, 5.5], [25.5, 5.5], [-25.6, -8.6], [25.8, -8.6], [-7.0, -11.6], [7.0, -11.6], [-29, 11.5], [29, 11.5]];
+  cherries.forEach(([x, z], i) => { trees.cherry(x, z, 1 + (i % 3) * 0.12, i + 1); nav.disc(x, z, 0.5, 1); });
+  for (let i = 0; i < 16; i++) { const x = -40 + i * 5.3 + (i % 2) * 1.5, z = -21 - (i % 3) * 2.2; if (i % 4 === 1) trees.cherry(x, z, 1.1, 50 + i); else trees.green(x, z, 1.0 + (i % 4) * 0.12, 50 + i); }
+  for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) trees.green(sx * (30 + (i % 2) * 3), -15 + i * 4.5, 1.2, 120 + i + (sx > 0 ? 10 : 0));
+
+  // ----- lamps along the promenade and back street -----
+  for (let x = -28; x <= 28; x += 8) { if (Math.abs(x - 5.5) < 3) continue; lamp(root, x, 10.3); nav.disc(x, 10.3, 0.3, 1); }
+  for (const x of [-15, -7.5, 7.5, 15]) { lamp(root, x, -9.9); nav.disc(x, -9.9, 0.3, 1); }
+  for (let x = -28; x < 24; x += 8) { if (Math.abs(x - 2) < 5) continue; strings.add(new THREE.Vector3(x, 3.35, 10.3), new THREE.Vector3(x + 8, 3.35, 10.3), 0.4, 14); }
+
+  // ----- river, dock, ferry, railway -----
+  const rv = buildRiver(root, flowers, strings);
+  nav.rect(DOCK.x0 + 0.3, RIVER_Z - 0.4, DOCK.x1 - 0.2, DOCK.z1 - 0.4, 0);
+  nav.orect(rv.kiosk.position.x, rv.kiosk.position.z, 1.1, 0.9, 0, 1);
+  nav.disc(rv.signpost.position.x, rv.signpost.position.z, 0.35, 1);
+  nav.rect(DOCK.x0 - 3.6 - 2.4, RIVER_Z - 1.4, DOCK.x0 - 3.6 + 2.4, RIVER_Z - 0.6, 1); // SEONGSU sign base
+  const deckY = railway(root);
+  const tr = train(deckY); scene.add(tr);
+  const boat = ferry(); boat.position.set(DOCK.x1 + 1.6, -0.6, DOCK.z0 + 3.4); boat.rotation.y = 0; scene.add(boat);
+  const boatHome = boat.position.clone();
+  const boatHit = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.5, 7.4), Object.assign(new THREE.MeshBasicMaterial(), { visible: false }));
+  boatHit.userData = { dock: true }; boat.add(boatHit); boatHit.position.y = 1.0;
+  const dockHit = new THREE.Mesh(new THREE.BoxGeometry(DOCK.x1 - DOCK.x0 + 1, 3, DOCK.z1 - DOCK.z0 + 1), Object.assign(new THREE.MeshBasicMaterial(), { visible: false }));
+  dockHit.position.set((DOCK.x0 + DOCK.x1) / 2, 1.5, (DOCK.z0 + DOCK.z1) / 2); dockHit.userData = { dock: true }; scene.add(dockHit);
+
+  // ----- KOLLAB staff -----
+  const staff = [];
+  const mkStaff = (seed, x, z, ry, parent = scene) => {
+    const c = dressStaff(chibi({ seed, shirt: 0x111111, pants: 0x111111, shoes: 0x111111, skin: [0xffd9bf, 0xf2c3a0, 0xd9a47e][seed % 3] }));
+    c.position.set(x, parent === scene ? 0.05 : 0, z); c.rotation.y = ry; c.scale.setScalar(1.05); parent.add(c); staff.push(c); return c;
+  };
+  mkStaff(21, DOCK.x1 - 0.8, DOCK.z0 + 2.2, -0.6);
+  mkStaff(22, DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4);
+  const captain = mkStaff(23, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3;
+  nav.disc(DOCK.x1 - 0.8, DOCK.z0 + 2.2, 0.4, 1); nav.disc(DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4, 1);
+
+  // ----- build instanced bits, then batch the static meshes -----
+  trees.build(root);
+  flowers.build(root);
+  strings.build(root);
+  batchStatic(root);
+
+  const pet = petals(); scene.add(pet.points);
+
+  // tap targets
+  const pickables = [...[...shops.values()].map((s) => s.hit), ...board.pickables, boatHit, dockHit];
+  board.group.updateMatrixWorld(true);
+  const boardHit = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.0, 0.6), Object.assign(new THREE.MeshBasicMaterial(), { visible: false }));
+  boardHit.position.set(0, 2.9, 0); boardHit.userData = { board: true }; board.group.add(boardHit); pickables.push(boardHit);
+
+  // ----- camera: fixed, looking down over the whole village -----
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 700);
+  const view = { target: new THREE.Vector3(), pos: new THREE.Vector3(), base: null, focus: null, k: 0 };
+  function fit(w, h) {
+    camera.aspect = w / h;
+    const portrait = h > w;
+    camera.fov = portrait ? 34 : 30;
+    camera.updateProjectionMatrix();
+    const pitch = portrait ? 1.22 : 0.62, yaw = 0;
+    const pts = [];
+    for (const [x, z, ry] of SLOTS) for (const [dx, dz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2 + 1], [W / 2, D / 2 + 1]]) {
+      const c = Math.cos(ry), s = Math.sin(ry);
+      pts.push(new THREE.Vector3(x + dx * c + dz * s, 0, z - dx * s + dz * c), new THREE.Vector3(x + dx * c + dz * s, 6.6, z - dx * s + dz * c));
+    }
+    pts.push(new THREE.Vector3(DOCK.x1 + 3.2, 0, DOCK.z1 + 0.5), new THREE.Vector3(-26, 0, RIVER_Z + 1.5), new THREE.Vector3(26, 0, RIVER_Z + 1.5));
+    if (!portrait) pts.push(new THREE.Vector3(0, deckY + 3.4, -27));
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const target = new THREE.Vector3(0, 0, 1.0);
+    const topMargin = portrait ? 0.78 : 0.84, botMargin = portrait ? -0.6 : -0.92, side = portrait ? 1.0 : 0.97;
+    let dist = 60;
+    const v = new THREE.Vector3();
+    for (let iter = 0; iter < 4; iter++) {
+      // binary search the distance
+      let lo = 10, hi = 400;
+      for (let i = 0; i < 30; i++) {
+        dist = (lo + hi) / 2;
+        camera.position.copy(target).addScaledVector(dir, dist); camera.lookAt(target); camera.updateMatrixWorld(true);
+        let ok = true;
+        for (const p of pts) { v.copy(p).project(camera); if (v.x < -side || v.x > side || v.y > topMargin || v.y < botMargin) { ok = false; break; } }
+        if (ok) hi = dist; else lo = dist;
+      }
+      dist = hi;
+      camera.position.copy(target).addScaledVector(dir, dist); camera.lookAt(target); camera.updateMatrixWorld(true);
+      // re-centre the projected box between the margins
+      let minY = 9, maxY = -9, minX = 9, maxX = -9;
+      for (const p of pts) { v.copy(p).project(camera); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y); minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); }
+      const offY = ((topMargin + botMargin) / 2 - (minY + maxY) / 2), offX = -(minX + maxX) / 2;
+      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const scale = dist * Math.tan(camera.fov * Math.PI / 360);
+      // move the target on the ground plane along the camera's up/right
+      const fwd = new THREE.Vector3(up.x, 0, up.z).normalize();
+      target.addScaledVector(fwd, -offY * scale / Math.max(0.3, Math.sin(pitch)));
+      target.addScaledVector(right, -offX * scale * camera.aspect);
+    }
+    view.base = { target: target.clone(), pos: camera.position.clone() };
+    scene.fog.near = dist * 1.5; scene.fog.far = dist * 4.5;
+    if (!view.focus) { view.target.copy(target); view.pos.copy(camera.position); }
+  }
+  function focusOn(p) { view.focus = p ? p.clone() : null; }
+
+  // ----- sky blending -----
+  let skyK = 0, skyTo = 0;
+  function applyLook(k) {
+    const L = blendLook(k);
+    sky.uniforms.top.value.copy(L.top); sky.uniforms.mid.value.copy(L.mid); sky.uniforms.horizon.value.copy(L.horizon); sky.uniforms.cloudCol.value.copy(L.cloud);
+    scene.fog.color.copy(L.fog);
+    hemi.color.copy(L.hemiSky); hemi.groundColor.copy(L.hemiGround); hemi.intensity = L.hemi;
+    sun.color.copy(L.sun); sun.intensity = L.sunI; sun.position.set(...L.sunPos);
+    scene.environmentIntensity = L.env;
+    rv.water.color.copy(L.water);
+    glow.interior.forEach((m) => (m.emissiveIntensity = L.interior));
+    [...glow.signs, ...riverGlow.signs].forEach((m) => (m.emissiveIntensity = L.signs));
+    if (lights.lamp) lights.lamp.emissiveIntensity = L.lamp;
+    if (lights.bulbs) lights.bulbs.emissiveIntensity = L.bulbs;
+    if (lights.halo) lights.halo.opacity = Math.max(0, (k - 0.2) / 0.8) * 0.85;
+    clocks.forEach((c) => (c.faceM.emissiveIntensity = 0.1 + k * 0.6));
+    glass().iridescence = L.iridescence;
+    pet.material.opacity = L.petals;
+    tr.userData.win.emissiveIntensity = L.trainWin;
+    scene.userData.exposure = L.exposure;
+  }
+  applyLook(0);
+
+  // ----- ride the ferry -----
+  let ride = null;
+  function sail(done) { ride = { t: 0, done }; }
+
+  let adT = 0, trainX = -80;
+  return {
+    scene, camera, pickables, shops, board, clocks, nav, boat, staff,
+    dockPoint: new THREE.Vector3(DOCK.x1 - 0.6, 0.05, DOCK.z0 + 3.4),
+    boardPoint: new THREE.Vector3(9.0 - 0.3, 0, -5.6),
+    arrival: new THREE.Vector3((DOCK.x0 + DOCK.x1) / 2 - 0.6, 0.05, DOCK.z0 + 1.4),
+    fit, focusOn, sail,
+    setSky(mode, instant = false) { skyTo = mode === 'evening' ? 1 : 0; if (instant) { skyK = skyTo; applyLook(skyK); } },
+    get skyK() { return skyK; },
+    update(dt, t) {
+      // sky blend over ~4 seconds
+      if (skyK !== skyTo) { skyK += Math.sign(skyTo - skyK) * Math.min(Math.abs(skyTo - skyK), dt / 4); applyLook(skyK); }
+      sky.uniforms.shift.value = t * 0.004;
+      fnt.update(t);
+      pet.update(dt, t);
+      board.update(dt, t);
+      rv.water.normalMap.offset.set(t * 0.01, t * 0.006);
+      for (const s of shops.values()) s.blink(t);
+      adT += dt; if (adT > 4) { adT = 0; for (const s of shops.values()) s.nextAd(); }
+      // train runs across now and then
+      trainX += dt * 9; if (trainX > 95) trainX = -120; tr.position.x = trainX;
+      // ferry bobbing or sailing
+      if (ride) {
+        ride.t += dt;
+        const k = Math.min(1, ride.t / 3.2), e = k * k * (3 - 2 * k);
+        boat.position.x = boatHome.x + e * 34; boat.position.z = boatHome.z + Math.sin(e * Math.PI) * 2.5; boat.rotation.y = Math.PI / 2 * Math.min(1, k * 2.5);
+        if (k >= 1) { const d = ride.done; ride = null; d && d(); }
+      } else {
+        boat.position.y = boatHome.y + Math.sin(t * 1.3) * 0.05; boat.rotation.z = Math.sin(t * 1.1) * 0.015;
+      }
+      boat.userData.flag.rotation.y = Math.sin(t * 3) * 0.2;
+      // staff idle / wave
+      staff.forEach((c, i) => { animateChibi(c, t + i, 0); const arm = c.userData.arms[1]; arm.rotation.z = c.userData.waving ? 2.4 + Math.sin(t * 8) * 0.35 : 0.12; });
+      // camera ease
+      const goalT = view.focus ? view.base.target.clone().lerp(view.focus, 0.15) : view.base.target;
+      const goalP = view.focus ? view.base.pos.clone().sub(view.base.target).multiplyScalar(0.93).add(goalT) : view.base.pos;
+      view.target.lerp(goalT, Math.min(1, dt * 3)); view.pos.lerp(goalP, Math.min(1, dt * 3));
+      camera.position.copy(view.pos); camera.lookAt(view.target);
+    },
+    resetBoat() { boat.position.copy(boatHome); boat.rotation.set(0, 0, 0); },
+  };
+}

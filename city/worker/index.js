@@ -1,5 +1,6 @@
 import { gateStatus } from './gate.js';
 import { validate, saveVisitor } from './visitors.js';
+import { cityState } from './city.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -44,6 +45,12 @@ export default {
       if (!v.ok) return json({ ok: false, errors: v.errors }, 422);
       const saved = await saveVisitor(env, v.data, request);
       return json({ ok: true, id: saved.id, name: v.data.name, city: v.data.city });
+    }
+    if (url.pathname === '/api/city') {
+      if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
+      const id = url.searchParams.get('id') || 'seongsu';
+      if (id !== 'seongsu') return json({ error: 'not found' }, 404);
+      return json(await cityState(env, id));
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);

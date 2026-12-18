@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createGate } from './gate.js';
 import { chibi, animateChibi, addNameTag, applyEnvironment } from './common.js';
+import { CITY } from './cities/seongsu.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 
@@ -19,18 +20,19 @@ const gate = createGate();
 applyEnvironment(renderer, gate.scene, 0.4);
 let active = gate; // the scene object being shown
 let village = null, me = null;
-const camera = gate.camera;
+let camera = gate.camera;
 
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   gate.resize(w, h);
+  if (village) village.fit(w, h);
 }
 addEventListener('resize', resize); resize();
 
 // ---------- sheets ----------
-function openSheet(id) { document.querySelectorAll('.sheet').forEach((s) => (s.hidden = s.id !== id)); }
-function closeSheets() { document.querySelectorAll('.sheet').forEach((s) => (s.hidden = true)); }
+function openSheet(id) { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = s.id !== id)); }
+function closeSheets() { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = true)); if (village) village.focusOn(null); }
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 
@@ -80,20 +82,40 @@ function tickCountdown() {
 
 // ---------- tapping ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let down = null;
-canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+let down = null, pressTimer = null, longPressed = false;
+function pick(e) {
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(active.pickables, false)[0] || null;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY }; longPressed = false;
+  if (active !== gate && e.pointerType !== 'mouse') {
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => { const h = pick(e); if (h && h.object.userData.shop) { longPressed = true; setHover(h.object.userData.shop); } }, 450);
+  }
+});
 canvas.addEventListener('pointerup', (e) => {
+  clearTimeout(pressTimer);
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   down = null;
-  if (moved > 8) return;
-  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(active.pickables, false)[0];
+  if (longPressed) { setTimeout(() => setHover(null), 1400); return; }
+  if (moved > 10) return;
+  const hit = pick(e);
+  if (active === gate) { if (hit) onGateTap(); return; }
   if (!hit) return;
-  if (active === gate) onGateTap();
-  else if (hit.object.userData.shop) openShop(hit.object.userData.shop);
-  else if (hit.object.userData.sign) openSheet('signSheet');
+  const u = hit.object.userData;
+  if (u.shop) goToShop(u.shop);
+  else if (u.boardRow) goToShop(u.boardRow);
+  else if (u.board) openBoard();
+  else if (u.dock) goToDock();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (active === gate || e.pointerType !== 'mouse') return;
+  const h = pick(e), u = h && h.object.userData;
+  setHover(u && u.shop ? u.shop : null);
+  canvas.style.cursor = u && (u.shop || u.board || u.boardRow || u.dock) ? 'pointer' : '';
 });
 
 function onGateTap() {
@@ -149,164 +171,278 @@ form.addEventListener('submit', async (e) => {
 function startOpening() {
   closeSheets();
   $('hint').hidden = true;
-  const villageReady = import('./village.js'); // start loading while the doors open
+  const villageReady = import('./seongsu/index.js'); // start loading while the doors open
   gate.open(async () => {
     $('fade').classList.add('on');
     const mod = await villageReady;
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 500));
     enterVillage(mod);
     $('fade').classList.remove('on');
   });
 }
 
-// ---------- village ----------
-let SHOPS = [];
+// ---------- Seongsu ----------
+const labels = new Map();
+let cityState = null, hoverId = null;
+const cart = (() => { try { return JSON.parse(localStorage.getItem('kc.cart') || '[]'); } catch { return []; } })();
+
 function enterVillage(mod) {
-  SHOPS = mod.SHOPS;
-  village = mod.createVillage();
-  applyEnvironment(renderer, village.scene, 0.45);
-  village.PLAZA_R = mod.PLAZA_R;
-  me = chibi({ seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, cap: 0x0A0A0A, hair: 0x2a1d16 });
-  me.scale.setScalar(1.05);
+  village = mod.createSeongsu(CITY);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  applyEnvironment(renderer, village.scene, 0.5);
+  camera = village.camera;
+  me = chibi({ seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, cap: null, hair: 0x2a1d16, long: true });
+  me.scale.setScalar(1.15);
   if (player.name) addNameTag(me, player.name);
-  me.position.copy(village.spawn);
+  me.position.copy(village.arrival);
   me.rotation.y = Math.PI;
   village.scene.add(me);
   active = village;
-  camYaw = 0; // look north, towards the fountain
-  setPlayer({ scene: 'village', x: me.position.x, z: me.position.z, ry: me.rotation.y });
-  $('where').textContent = 'Vendor Market Square';
-  $('stick').hidden = !isTouch;
-  $('keys').hidden = isTouch;
-  setTimeout(() => ($('keys').hidden = true), 7000);
-  camera.fov = 55; camera.updateProjectionMatrix();
-  snapCam = true;
+  setPlayer({ scene: 'seongsu', x: me.position.x, z: me.position.z, ry: me.rotation.y });
+  $('where').textContent = 'SEONGSU \u00b7 \uc131\uc218';
+  $('tools').hidden = false;
+  buildLabels();
+  updateCartCount();
+  resize();
+  const forced = params.get('sky');
+  village.setSky(forced === 'evening' ? 'evening' : 'day', true);
+  loadCity();
+  setInterval(loadCity, 5 * 60 * 1000);
   // free the gate scene's GPU memory
   gate.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  $('hint').textContent = 'Tap a shop to walk there'; $('hint').hidden = false;
+  setTimeout(() => ($('hint').hidden = true), 5000);
 }
 
+async function loadCity() {
+  try {
+    const r = await fetch('/api/city?id=' + CITY.id, { cache: 'no-store' });
+    if (!r.ok) throw new Error('status ' + r.status);
+    cityState = await r.json();
+    clockOffset = Date.parse(cityState.serverTime) - Date.now();
+  } catch {
+    cityState = cityState || { sample: true, shops: {}, popupEndsAt: null, sky: { mode: 'day' } };
+  }
+  const forced = params.get('sky');
+  village.setSky(forced === 'day' || forced === 'evening' ? forced : cityState.sky.mode);
+  if (cityState.sky && cityState.sky.nextSwitch && !forced) {
+    const wait = Date.parse(cityState.sky.nextSwitch) - (Date.now() + clockOffset);
+    if (wait > 0 && wait < 6 * 3600 * 1000) { clearTimeout(loadCity.t); loadCity.t = setTimeout(loadCity, wait + 2000); }
+  }
+  for (const [id, s] of village.shops) s.setLive(!!(cityState.shops[id] && cityState.shops[id].status === 'live'));
+  village.board.setSample(!!cityState.sample);
+  $('bdSample').hidden = !cityState.sample;
+  refreshBoard();
+  for (const [id, el] of labels) el.classList.toggle('live', !!(cityState.shops[id] && cityState.shops[id].status === 'live'));
+}
+
+const laFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
+const laParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+function boardRows() {
+  if (!cityState) return [];
+  const now = Date.now() + clockOffset, rows = [];
+  for (const s of CITY.shops) {
+    const l = cityState.shops[s.id]; if (!l) continue;
+    if (l.status === 'live') {
+      const left = Math.max(0, (Date.parse(l.endsAt || '') || now) - now), h = Math.floor(left / 3600000), m = Math.round((left % 3600000) / 60000);
+      rows.push({ shop: s.id, name: s.name, status: 'LIVE', live: true, time: l.endsAt ? `ENDS ${h ? h + 'H ' : ''}${m}M` : 'ON AIR', order: 0 });
+    } else if (l.status === 'next' && l.startsAt) {
+      rows.push({ shop: s.id, name: s.name, status: 'NEXT', live: false, time: laFmt.format(new Date(l.startsAt)).replace(' ', ''), order: Date.parse(l.startsAt) });
+    }
+  }
+  return rows.sort((a, b) => a.order - b.order).slice(0, 4);
+}
+function refreshBoard() {
+  const rows = boardRows();
+  village.board.setRows(rows);
+  const ul = $('boardList'); ul.textContent = '';
+  if (!rows.length) { const li = document.createElement('li'); li.className = 'small'; li.textContent = 'No live shows right now.'; ul.append(li); }
+  rows.forEach((r) => {
+    const li = document.createElement('li'), b = document.createElement('button'), dot = document.createElement('span'), n = document.createElement('span'), t = document.createElement('span');
+    b.type = 'button'; dot.className = 'dot' + (r.live ? ' on' : ''); n.textContent = `${r.name}  ${r.status}`; t.textContent = r.time;
+    b.append(dot, n, t); b.addEventListener('click', () => { closeSheets(); goToShop(r.shop); });
+    li.append(b); ul.append(li);
+  });
+}
+function openBoard() { refreshBoard(); openSheet('boardSheet'); }
+
+// labels over each shop
+function buildLabels() {
+  const box = $('labels');
+  for (const s of CITY.shops) {
+    const el = document.createElement('div'); el.className = 'lbl';
+    el.append(document.createTextNode(s.name));
+    const sm = document.createElement('small'); sm.textContent = s.cat; el.append(sm);
+    box.append(el); labels.set(s.id, el);
+  }
+}
+function setHover(id) {
+  if (id === hoverId) return;
+  if (hoverId && labels.get(hoverId)) labels.get(hoverId).classList.remove('big');
+  hoverId = id;
+  if (id && labels.get(id)) labels.get(id).classList.add('big');
+}
+const lv = new THREE.Vector3();
+function placeLabels() {
+  for (const [id, el] of labels) {
+    const s = village.shops.get(id);
+    lv.copy(s.labelPos).project(camera);
+    const x = (lv.x * 0.5 + 0.5) * innerWidth, y = (-lv.y * 0.5 + 0.5) * innerHeight;
+    el.style.transform = `translate(${x | 0}px, ${y | 0}px) translate(-50%, -100%)`;
+  }
+}
+
+// shop list
+function openList() {
+  const ul = $('shopList'); ul.textContent = '';
+  for (const s of CITY.shops) {
+    const li = document.createElement('li'), b = document.createElement('button'), left = document.createElement('span'), sm = document.createElement('small');
+    b.type = 'button'; left.textContent = s.name; sm.textContent = s.cat; left.append(sm); b.append(left);
+    if (cityState && cityState.shops[s.id] && cityState.shops[s.id].status === 'live') { const lvb = document.createElement('span'); lvb.className = 'lv'; lvb.textContent = 'LIVE'; b.append(lvb); }
+    b.addEventListener('click', () => { closeSheets(); goToShop(s.id); });
+    li.append(b); ul.append(li);
+  }
+  openSheet('listSheet');
+}
+$('listBtn').addEventListener('click', openList);
+
+// cart (sample, kept on this device only)
+function updateCartCount() { $('cartCount').hidden = !cart.length; $('cartCount').textContent = String(cart.length); localStorage.setItem('kc.cart', JSON.stringify(cart)); }
+$('cartBtn').addEventListener('click', () => {
+  const ul = $('cartList'); ul.textContent = '';
+  if (!cart.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Your bag is empty.'; ul.append(li); }
+  cart.forEach(([shop, name, price]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = `${name} \u00b7 ${shop}`; b.textContent = price; li.append(a, b); ul.append(li); });
+  openSheet('cartSheet');
+});
+
+// ---------- walking ----------
+let walk = null, walkT = 0;
+function walkTo(target, done) {
+  closeSheets();
+  const path = village.nav.find(me.position.x, me.position.z, target.x, target.z).map(([x, z]) => new THREE.Vector3(x, 0, z));
+  let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
+  const speed = THREE.MathUtils.clamp(len / 2.0, 3.2, 11);
+  walk = { path, i: 1, speed, done };
+  if (path.length < 2 || len < 0.2) { walk = null; done && done(); }
+}
+function goToShop(id) {
+  const s = village.shops.get(id); if (!s) return;
+  setHover(null);
+  walkTo(s.door, () => { faceTowards(s.x, s.z); openShop(id); });
+}
+function goToDock() {
+  walkTo(village.dockPoint, () => { faceTowards(village.boat.position.x, village.boat.position.z); openFerry(); });
+}
+function faceTowards(x, z) { me.rotation.y = Math.atan2(x - me.position.x, z - me.position.z); }
+function updateWalk(dt) {
+  let moving = false;
+  if (walk) {
+    const p = walk.path[walk.i];
+    const dx = p.x - me.position.x, dz = p.z - me.position.z, d = Math.hypot(dx, dz), step = walk.speed * dt;
+    if (d <= step) { me.position.x = p.x; me.position.z = p.z; walk.i++; if (walk.i >= walk.path.length) { const done = walk.done; walk = null; done && done(); } }
+    else { me.position.x += dx / d * step; me.position.z += dz / d * step; }
+    if (d > 0.01) {
+      const want = Math.atan2(dx, dz); let diff = want - me.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      me.rotation.y += diff * Math.min(1, dt * 14);
+    }
+    moving = true; walkT += dt * Math.min(1.6, walk ? walk.speed / 4 : 1);
+  }
+  me.position.y = onDock(me.position) ? 0.05 : 0;
+  animateChibi(me, walkT + performance.now() / 4000, moving ? 1 : 0);
+  if (moving) setPlayer({ x: me.position.x, z: me.position.z, ry: me.rotation.y, moving });
+}
+const onDock = (p) => p.z > 13.4 && !riding;
+
+// ---------- shop panel ----------
+let panelShop = null;
 function openShop(id) {
-  const s = SHOPS.find((x) => x.id === id);
-  if (!s) return;
-  $('shCat').textContent = s.cat;
-  $('shTitle').textContent = s.name;
-  const box = $('shItems'); box.textContent = '';
+  const s = CITY.shops.find((x) => x.id === id); if (!s) return;
+  panelShop = s;
+  $('spCat').textContent = s.cat; $('spTitle').textContent = s.name;
+  const l = cityState && cityState.shops[id];
+  $('spLive').hidden = !(l && l.status === 'live');
+  if (l && l.status === 'live') {
+    $('spLiveT').textContent = boardRows().find((r) => r.shop === id)?.time || 'On air';
+    $('spWatch').hidden = !l.url; $('spNoLink').hidden = !!l.url; if (l.url) $('spWatch').href = l.url;
+  }
+  $('spPopup').hidden = !s.popup; tickPopup();
+  const box = $('spItems'); box.textContent = '';
   s.items.forEach(([name, price, col]) => {
     const it = document.createElement('div'); it.className = 'item';
     const sw = document.createElement('div'); sw.className = 'sw'; sw.style.background = col + '33';
     const bottle = document.createElement('span'); bottle.style.background = col; sw.append(bottle);
     const b = document.createElement('b'); b.textContent = name;
-    const sm = document.createElement('small'); sm.textContent = price + ' · Sample';
-    const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Coming soon'; bt.disabled = true;
+    const sm = document.createElement('small'); sm.textContent = price + ' \u00b7 Sample';
+    const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Add to bag';
+    bt.addEventListener('click', () => { cart.push([s.name, name, price]); updateCartCount(); bt.textContent = 'Added'; bt.classList.add('added'); });
     it.append(sw, b, sm, bt); box.append(it);
   });
-  openSheet('shopSheet');
+  openSheet('shopPanel');
+  village.focusOn(village.shops.get(id).door);
 }
-let nearShop = null;
-$('enterBtn').addEventListener('click', () => nearShop && openShop(nearShop));
-
-// ---------- movement ----------
-const keys = new Set();
-addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
-
-const stick = { x: 0, y: 0, id: null };
-const stickEl = $('stick'), knob = $('knob');
-stickEl.addEventListener('pointerdown', (e) => { stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); moveStick(e); });
-stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) moveStick(e); });
-const endStick = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; };
-stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
-function moveStick(e) {
-  const r = stickEl.getBoundingClientRect(), R = r.width / 2;
-  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
-  const l = Math.hypot(dx, dy); if (l > R * 0.6) { dx *= (R * 0.6) / l; dy *= (R * 0.6) / l; }
-  stick.x = dx / (R * 0.6); stick.y = dy / (R * 0.6);
-  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+function tickPopup() {
+  if (!panelShop || !panelShop.popup || !cityState) return;
+  const end = Date.parse(cityState.popupEndsAt || ''); if (!end) { $('spPopupT').textContent = 'soon'; return; }
+  const t = untilText(end - (Date.now() + clockOffset));
+  $('spPopupT').textContent = t.board;
 }
 
-// drag on the view to turn the camera
-let camYaw = Math.PI, camPitch = 0.42, drag = null;
-canvas.addEventListener('pointerdown', (e) => { if (active !== gate) drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-addEventListener('pointermove', (e) => {
-  if (!drag || e.pointerId !== drag.id) return;
-  camYaw -= (e.clientX - drag.x) * 0.006;
-  camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - drag.y) * 0.003, 0.18, 0.85);
-  drag.x = e.clientX; drag.y = e.clientY;
+// ---------- ferry ----------
+let riding = false;
+function openFerry() {
+  const ul = $('villageList'); ul.textContent = '';
+  for (const v of CITY.villages) {
+    const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span'), sm = document.createElement('small'), r = document.createElement('span');
+    b.type = 'button'; a.textContent = v.name; sm.textContent = v.note; a.append(sm); r.textContent = 'Coming soon'; r.className = 'cat';
+    b.append(a, r); b.addEventListener('click', () => sailTo(v)); li.append(b); ul.append(li);
+  }
+  openSheet('ferrySheet');
+}
+function sailTo(v) {
+  closeSheets();
+  riding = true;
+  village.staff.forEach((c) => (c.userData.waving = true));
+  // step aboard
+  village.boat.add(me); me.position.set(0.3, 0.38, -1.8); me.rotation.y = 0;
+  village.sail(() => {
+    $('fade').classList.add('on');
+    setTimeout(() => {
+      $('snName').textContent = v.name.charAt(0) + v.name.slice(1).toLowerCase();
+      $('snNote').textContent = v.note + '.';
+      openSheet('soonSheet');
+    }, 600);
+  });
+}
+$('snBack').addEventListener('click', () => {
+  closeSheets();
+  village.resetBoat();
+  village.scene.add(me); me.position.copy(village.dockPoint); me.rotation.y = Math.PI;
+  riding = false;
+  village.staff.forEach((c) => (c.userData.waving = false));
+  setTimeout(() => $('fade').classList.remove('on'), 200);
 });
-addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) drag = null; });
 
-const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
-let walkT = 0, snapCam = false;
-function updatePlayer(dt) {
-  let ix = 0, iz = 0;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
-  ix += stick.x; iz += stick.y;
-  const mag = Math.min(1, Math.hypot(ix, iz));
-  const moving = mag > 0.08;
-  if (moving) {
-    // camera-relative: forward is away from the camera
-    const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
-    const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
-    let dx = rx * ix - fx * iz, dz = rz * ix - fz * iz;
-    const l = Math.hypot(dx, dz); dx /= l; dz /= l;
-    const speed = 4.2 * mag;
-    let nx = me.position.x + dx * speed * dt, nz = me.position.z + dz * speed * dt;
-    // stay in the plaza and outside obstacles
-    const rr = Math.hypot(nx, nz), lim = village.PLAZA_R;
-    if (rr > lim) { nx *= lim / rr; nz *= lim / rr; }
-    for (const c of village.colliders) {
-      const ddx = nx - c.x, ddz = nz - c.z, d = Math.hypot(ddx, ddz), min = c.r + 0.35;
-      if (d < min && d > 0.0001) { nx = c.x + (ddx / d) * min; nz = c.z + (ddz / d) * min; }
-    }
-    if (village.blocked(nx, nz)) {
-      if (!village.blocked(nx, me.position.z)) nz = me.position.z;
-      else if (!village.blocked(me.position.x, nz)) nx = me.position.x;
-      else { nx = me.position.x; nz = me.position.z; }
-    }
-    me.position.x = nx; me.position.z = nz;
-    me.position.y = village.groundY(nx, nz);
-    const want = Math.atan2(dx, dz);
-    let diff = want - me.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    me.rotation.y += diff * Math.min(1, dt * 12);
-    walkT += dt;
-  }
-  animateChibi(me, walkT + performance.now() / 4000, moving ? mag : 0);
-  if (moving || player.moving) setPlayer({ x: me.position.x, z: me.position.z, ry: me.rotation.y, moving });
-
-  // camera follows from behind
-  // camera follows from behind, pulled in so it never ends up inside a shop
-  camTarget.set(me.position.x, 1.5 + me.position.y, me.position.z);
-  let dist = 7.5;
-  for (; dist > 2.5; dist -= 0.25) {
-    const hx = camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * dist, hz = camTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
-    if (Math.hypot(hx, hz) < village.PLAZA_R + 0.8) break;
-  }
-  camPos.set(camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * dist, camTarget.y + Math.sin(camPitch) * dist, camTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * dist);
-  if (snapCam) { camera.position.copy(camPos); snapCam = false; } else camera.position.lerp(camPos, Math.min(1, dt * 8));
-  camera.lookAt(camTarget);
-
-  // nearest shop door
-  let best = null, bd = 3.2;
-  for (const s of village.shopSpots) { const d = Math.hypot(s.x - me.position.x, s.z - me.position.z); if (d < bd) { bd = d; best = s.id; } }
-  if (best !== nearShop) {
-    nearShop = best;
-    $('enterBtn').hidden = !best;
-    if (best) $('enterBtn').textContent = 'Enter ' + SHOPS.find((x) => x.id === best).name;
-  }
+// ---------- clocks ----------
+function tickClocks() {
+  const parts = {}; for (const p of laParts.formatToParts(new Date(Date.now() + clockOffset))) parts[p.type] = p.value;
+  village.clocks.forEach((c) => c.set(+parts.hour, +parts.minute));
 }
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
-let countT = 0;
+let countT = 0, secT = 0, boardT = 0;
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   countT += dt; if (countT > 0.25) { countT = 0; if (active === gate) tickCountdown(); }
-  active.update(dt);
-  if (active !== gate && me) updatePlayer(dt);
+  if (active === gate) active.update(dt);
+  else {
+    village.update(dt, t);
+    updateWalk(dt);
+    secT += dt; if (secT > 1) { secT = 0; tickClocks(); tickPopup(); }
+    boardT += dt; if (boardT > 30) { boardT = 0; refreshBoard(); }
+    renderer.toneMappingExposure = village.scene.userData.exposure || 0.92;
+    placeLabels();
+  }
   renderer.render(active.scene, camera);
 }
 renderer.setAnimationLoop(frame);
@@ -315,4 +451,9 @@ document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(do
 loadStatus().then(() => { tickCountdown(); $('loading').classList.add('off'); });
 
 // Small hooks for automated screenshots and tests.
-window.__kc = { gate: () => gate, player, status: () => status, tapGate: onGateTap, openShop };
+window.__kc = {
+  gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
+  goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),
+  setSky: (m, instant) => village && village.setSky(m, instant), openBoard: () => openBoard(), openList: () => openList(), walking: () => !!walk,
+  enterNow: async () => { const mod = await import('./seongsu/index.js'); enterVillage(mod); },
+};

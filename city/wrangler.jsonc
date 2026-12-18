@@ -15,8 +15,15 @@
     "GATE_TIMEZONE": "America/Los_Angeles",
     "GATE_DAY": "6",
     "GATE_OPEN_HOUR": "13",
-    "GATE_CLOSE_HOUR": "17"
+    "GATE_CLOSE_HOUR": "17",
+    // Sky: when the village switches to the sunset look. "sunset" follows the real LA sunset
+    // (starting SKY_LEAD_MINUTES before it); or set a fixed LA time such as "17:30".
+    "SKY_EVENING_START": "sunset",
+    "SKY_LEAD_MINUTES": "45"
   }
+  // Live shows per shop: put JSON in the VISITORS KV namespace under the key "live:seongsu", e.g.
+  // {"popupEndsAt":"2027-01-30T01:00:00Z","shops":{"makeup":{"status":"live","endsAt":"...","url":"https://www.tiktok.com/@kollab_la/live"},
+  //  "fragrance":{"status":"next","startsAt":"..."}}}. Without it the page shows a marked sample.
   ,
   // Visitor sign-ins (name, email, city, optional phone). Personal data: never log it.
   "kv_namespaces": [{ "binding": "VISITORS", "id": "3946ac04405441249d76f82ae7aecb38" }]

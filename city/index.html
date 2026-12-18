@@ -32,27 +32,6 @@
   <p class="small">KOLLAB City opens its Secret Gate every Saturday for live shopping and insider prices.</p>
 </section>
 
-<section class="sheet shop" id="shopSheet" hidden role="dialog" aria-labelledby="shTitle">
-  <button class="x" type="button" data-close aria-label="Close">×</button>
-  <div class="shophead"><span class="tag">Sample</span><span class="cat" id="shCat"></span></div>
-  <h2 id="shTitle"></h2>
-  <p class="small">Sample shop and sample products. Real vendors and Shopify products come next.</p>
-  <div class="items" id="shItems"></div>
-</section>
-
-<section class="sheet" id="signSheet" hidden role="dialog" aria-labelledby="sgTitle">
-  <button class="x" type="button" data-close aria-label="Close">×</button>
-  <h2 id="sgTitle">More villages <i>soon.</i></h2>
-  <ul class="villages">
-    <li><b>Beauty Lane</b><span>Coming soon</span></li>
-    <li><b>K-Food Alley</b><span>Coming soon</span></li>
-    <li><b>Sound Hill</b><span>Coming soon</span></li>
-    <li><b>Flower &amp; Scent Garden</b><span>Coming soon</span></li>
-    <li><b>Creator Avenue</b><span>Coming soon</span></li>
-    <li><b>Hanok Stay</b><span>Coming soon</span></li>
-  </ul>
-</section>
-
 <section class="sheet entry" id="entrySheet" hidden role="dialog" aria-labelledby="enTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="enTitle">Check in at <i>the gate.</i></h2>
@@ -91,9 +70,65 @@
   </form>
 </section>
 
-<button class="enter" id="enterBtn" type="button" hidden>Enter shop</button>
-<div class="stick" id="stick" hidden><div class="knob" id="knob"></div></div>
-<div class="keys" id="keys" hidden>WASD or arrow keys to walk · drag to look</div>
+<!-- Village UI (shown after you arrive in a village) -->
+<nav class="tools" id="tools" hidden>
+  <button type="button" class="tbtn" id="listBtn">Shop list</button>
+  <button type="button" class="tbtn cartbtn" id="cartBtn" aria-label="Cart">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Zm3 0V6a3 3 0 0 1 6 0v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span class="badge" id="cartCount" hidden>0</span>
+  </button>
+</nav>
+<div class="labels" id="labels" aria-hidden="true"></div>
+
+<section class="panel" id="shopPanel" hidden role="dialog" aria-labelledby="spTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <div class="shophead"><span class="tag">Sample</span><span class="cat" id="spCat"></span></div>
+  <h2 id="spTitle"></h2>
+  <div class="popup" id="spPopup" hidden>POP-UP ENDS IN <b id="spPopupT">--:--:--</b></div>
+  <div class="live" id="spLive" hidden>
+    <div class="screen"><span class="onair"><i></i>LIVE</span><p>Host video goes here<br><small>Sample: the real show connects later</small></p></div>
+    <div class="liveinfo"><b id="spLiveT"></b><a class="watch" id="spWatch" target="_blank" rel="noopener" hidden>Watch on TikTok</a><span class="nolink" id="spNoLink">Live link not set yet</span></div>
+  </div>
+  <p class="small">Inside the shop: sample products. Real brands and Shopify products come next.</p>
+  <div class="items" id="spItems"></div>
+</section>
+
+<section class="sheet" id="listSheet" hidden role="dialog" aria-labelledby="lsTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="lsTitle">Shops in <i>Seongsu.</i></h2>
+  <p class="small">Sample shops. Tap one to walk there.</p>
+  <ul class="shoplist" id="shopList"></ul>
+</section>
+
+<section class="sheet" id="boardSheet" hidden role="dialog" aria-labelledby="bdTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="bdTitle">Live <i>now.</i></h2>
+  <p class="small" id="bdSample">Sample schedule.</p>
+  <ul class="flaps" id="boardList"></ul>
+</section>
+
+<section class="sheet" id="cartSheet" hidden role="dialog" aria-labelledby="ctTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="ctTitle">Your <i>bag.</i></h2>
+  <ul class="cartlist" id="cartList"></ul>
+  <p class="small">Sample bag. Checkout opens when the shops connect to Shopify.</p>
+  <button class="go" type="button" disabled>Checkout coming soon</button>
+</section>
+
+<section class="sheet" id="ferrySheet" hidden role="dialog" aria-labelledby="frTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="frTitle">Where <i>to?</i></h2>
+  <p class="small">Pick a village. The KOLLAB ferry takes you there.</p>
+  <ul class="villages pick" id="villageList"></ul>
+</section>
+
+<section class="sheet" id="soonSheet" hidden role="dialog" aria-labelledby="snTitle">
+  <h2 id="snTitle"><span id="snName">Hongdae</span> is <i>coming soon.</i></h2>
+  <p id="snNote"></p>
+  <p class="small">For now the ferry brings you back to Seongsu.</p>
+  <button class="go" type="button" id="snBack">Back to Seongsu</button>
+</section>
+
 <div class="fade" id="fade"></div>
 <div class="loading" id="loading">Loading KOLLAB City…</div>
 
