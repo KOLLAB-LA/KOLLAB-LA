@@ -2,7 +2,7 @@
 
 This repo branch holds the KOLLAB virtual pop-up / metaverse project, handed over from a Claude chat on Dec 17, 2026. Read `docs/BRIEF.md` first, then `docs/DESIGN-DIRECTION.md`, `docs/ARCHITECTURE.md` and `docs/STATUS.md`.
 
-**Current task: `docs/TASK-02-island-home.md`** — SEONGSU, the first 3D village (Seongsu-dong style; village names are Seoul neighborhoods, shops inside are categories/brands), one avatar, tap-to-walk. The Secret Gate lives only in the 2D department-store site; passing it brings you to Seongsu. Seongsu has NO gate: other villages are reached from a river ferry dock with a signpost. Build it on top of the TASK-01 work (branch `claude/task-01-secret-gate`, the moon gate and Vendor Market Square). Style is decided: 3D game style (see `docs/design/reference/`). No red paper lanterns anywhere.
+**Current task: `docs/TASK-02-island-home.md`** — SEONGSU, the first 3D village (design locked: pretty pastel flower-filled modern boutique town, reference `docs/design/reference/26-seongsu-pretty-golden-hour.jpg`, day look `25`, golden-hour look `26` in the LA evening; village names are Seoul neighborhoods, shops inside are categories/brands), one avatar, tap-to-walk. The Secret Gate lives only in the 2D department-store site; passing it brings you to Seongsu. Seongsu has NO gate: other villages are reached from a river ferry dock with a signpost. Build it on top of the TASK-01 work (branch `claude/task-01-secret-gate`, the moon gate and Vendor Market Square). Style is decided: 3D game style (see `docs/design/reference/`). No red paper lanterns anywhere.
 
 ## Who you work for
 
