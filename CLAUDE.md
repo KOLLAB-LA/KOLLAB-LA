@@ -1,6 +1,8 @@
 # KOLLAB City (working name) — project guide for Claude Code
 
-This repo branch holds the KOLLAB virtual pop-up / metaverse project, handed over from a Claude chat on Dec 17, 2026. Read `docs/BRIEF.md` first, then `docs/ARCHITECTURE.md` and `docs/STATUS.md`.
+This repo branch holds the KOLLAB virtual pop-up / metaverse project, handed over from a Claude chat on Dec 17, 2026. Read `docs/BRIEF.md` first, then `docs/DESIGN-DIRECTION.md`, `docs/ARCHITECTURE.md` and `docs/STATUS.md`.
+
+**Current task: `docs/TASK-01-secret-gate.md`** — the moon gate that opens into the village, deployed to a Cloudflare workers.dev preview. Style is decided: 3D game style (see `docs/design/reference/`).
 
 ## Who you work for
 

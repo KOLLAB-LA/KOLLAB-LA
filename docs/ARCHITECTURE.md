@@ -33,3 +33,16 @@ About 3,000 visitors at the busiest moment (Saturday live). Most load is positio
 ## Privacy and safety to plan for
 
 Privacy policy and terms for accounts; age gate (COPPA if under-13s could join); chat moderation; official rules for any draw.
+
+
+## Update, Dec 17, 2026: Cloudflare chosen
+
+Chloe has set up a Cloudflare account for the server (hi@skoopmarketing.com, workers.dev subdomain `hi-b34`). Build on Cloudflare instead of Colyseus:
+
+- Front end and static 3D assets: Cloudflare Workers with Static Assets (wrangler).
+- Gate open/closed status: a Worker endpoint using server time in America/Los_Angeles.
+- Real-time rooms (TASK-02): Durable Objects with WebSockets, one object per room of 50–100 visitors.
+- Accounts and shop data stay with Shopify (kollab-la.com); connect later.
+- Check the account's Workers plan and current Cloudflare pricing before relying on Durable Objects limits, and tell Chloe what it costs before turning on anything paid.
+
+On Dec 17 the account had no Workers, Pages projects or zones yet.
