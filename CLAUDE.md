@@ -2,7 +2,7 @@
 
 This repo branch holds the KOLLAB virtual pop-up / metaverse project, handed over from a Claude chat on Dec 17, 2026. Read `docs/BRIEF.md` first, then `docs/DESIGN-DIRECTION.md`, `docs/ARCHITECTURE.md` and `docs/STATUS.md`.
 
-**Current task: `docs/TASK-02-island-home.md`** — the main home screen as a round island village with 12 shops named after Seoul neighborhoods, one avatar, tap-to-walk, and the Secret Gate in the center. Build it on top of the TASK-01 work (branch `claude/task-01-secret-gate`, the moon gate and Vendor Market Square). Style is decided: 3D game style (see `docs/design/reference/`). No red paper lanterns anywhere.
+**Current task: `docs/TASK-02-island-home.md`** — the main home screen as the first KOLLAB city, SEONGSU (a Seongsu-dong-style riverside town; city names are Seoul neighborhoods, shops inside are categories/brands), one avatar, tap-to-walk, and the Secret Gate in the center. Build it on top of the TASK-01 work (branch `claude/task-01-secret-gate`, the moon gate and Vendor Market Square). Style is decided: 3D game style (see `docs/design/reference/`). No red paper lanterns anywhere.
 
 ## Who you work for
 
