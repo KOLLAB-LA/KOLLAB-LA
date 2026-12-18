@@ -9,6 +9,7 @@ import { buildRiver, ferry, railway, train, RIVER_Z, DOCK, riverGlow } from './r
 import { skyDome, petals, blendLook } from './sky.js';
 import { NavGrid } from './nav.js';
 import { loadKit, place, megakitEnabled } from './megakit.js';
+import { modelEnabled } from './model3d.js';
 
 export const PLAZA = { x: 0, z: -2.8, r: 8.5 };
 
@@ -128,7 +129,7 @@ export function createSeongsu(CITY) {
   const shops = new Map();
   CITY.shops.forEach((s) => {
     const [x, z, ry, variant, roof] = SLOTS[s.slot];
-    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5, premium: s.id === 'skincare' && new URLSearchParams(location.search).get('real') !== '0' });
+    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5, premium: s.id === 'skincare' && new URLSearchParams(location.search).get('real') !== '0', model: modelEnabled(s.id) });
     b.group.position.set(x, 0, z); b.group.rotation.y = ry;
     root.add(b.group); b.group.updateMatrixWorld(true);
     // flowers belonging to the building (window boxes, pots, roof)

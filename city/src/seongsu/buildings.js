@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mat, box, cyl, ball, mesh, rng } from '../common.js';
 import { plasterTex, interiorTex, textCanvas, fitFont } from './util.js';
 import { plasterMaterial, premiumGroundFloor } from './premium.js';
+import { addModel } from './model3d.js';
 
 export const W = 5.2, D = 4.6, FLOOR = 3.25;
 
@@ -143,6 +144,19 @@ export function shopBuilding(shop, opts = {}) {
     screen.userData.keep = true;
     flowers.push([-W / 2 - 0.5, 0, fz + 0.2, 0.6, 1.6], [W / 2 + 0.5, 0, fz + 0.2, 0.6, 1.6]);
     return finish(group, shop, H + 1, { live, ls, screen, flowers, popupY: h + 0.55 });
+  }
+
+  if (opts.model) {
+    // One finished 3D model (GLB) for the whole building; only the LIVE ON sign and the little screen are added here.
+    addModel(group, shop.id, { W, fz, glowList: glow.interior });
+    const ls = liveSign();
+    const live = box(0.78, 0.29, 0.05, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -W / 2 + 0.62, y: 3.3, z: fz + 0.14, parent: group });
+    live.userData.keep = true;
+    const scr = W / 2 - 0.42;
+    box(0.4, 0.76, 0.05, mat(0x111111, { roughness: 0.3, metalness: 0.4 }), { x: scr, y: 1.3, z: fz + 0.1, parent: group });
+    const screen = mesh(new THREE.PlaneGeometry(0.34, 0.68), new THREE.MeshBasicMaterial({ map: screenTex(shop.name, 1), toneMapped: false }), { x: scr, y: 1.3, z: fz + 0.13, cast: false, parent: group });
+    screen.userData.keep = true;
+    return finish(group, shop, H + 0.6, { live, ls, screen, flowers, popupY: null });
   }
 
   // Main body

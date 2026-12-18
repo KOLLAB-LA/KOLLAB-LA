@@ -10,3 +10,6 @@
 | NanumSquare | Naver hangeul font CDN | SIL Open Font License 1.1 |
 
 No photos, no third-party 3D models and no Chloe face or photo are used. Shop names, products and prices are sample data and are labelled "Sample" on screen.
+
+## SKINCARE shop 3D model (`public/models/shops/skincare.glb`)
+Made for KOLLAB on Dec 18 2026 with Higgsfield on KOLLAB's own account: concept image (Nano Banana) turned into a 3D model (Meshy v7 image-to-3D). Generated output owned by the account holder under Higgsfield's terms; no third-party asset inside. Optimized with glTF-Transform (meshopt, WebP 2048).
