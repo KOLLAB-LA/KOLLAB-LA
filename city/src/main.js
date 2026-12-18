@@ -18,6 +18,16 @@ renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const isTouch = matchMedia('(pointer: coarse)').matches;
+// Browsers can block storage for a page shown inside another site (the kollab-la.com page frames the city).
+// Never let that stop the city: fall back to memory.
+const store = (() => {
+  const mem = new Map();
+  let ls = null; try { ls = window.localStorage; ls.getItem('kc.test'); } catch { ls = null; }
+  return {
+    get(k) { try { return ls ? ls.getItem(k) : (mem.has(k) ? mem.get(k) : null); } catch { return mem.has(k) ? mem.get(k) : null; } },
+    set(k, v) { mem.set(k, v); try { ls && ls.setItem(k, v); } catch { /* blocked: memory only */ } },
+  };
+})();
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
 
 const gate = createGate();
@@ -252,7 +262,7 @@ function onGateTap() {
 const form = $('entryForm');
 function openEntry() {
   try {
-    const saved = JSON.parse(localStorage.getItem('kc.profile') || 'null');
+    const saved = JSON.parse(store.get('kc.profile') || 'null');
     if (saved) { $('fName').value = saved.name || ''; $('fEmail').value = saved.email || ''; $('fCity').value = saved.city || ''; }
   } catch { /* ignore */ }
   openSheet('entrySheet');
@@ -280,7 +290,7 @@ form.addEventListener('submit', async (e) => {
     const r = await fetch('/api/visitors', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const out = await r.json().catch(() => ({}));
     if (!r.ok || !out.ok) { showErrors(out.errors || { form: 'Could not check in. Please try again.' }); return; }
-    localStorage.setItem('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: out.city }));
+    store.set('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: out.city }));
     setPlayer({ name: out.name, city: out.city });
     closeSheets();
     startOpening();
@@ -307,7 +317,7 @@ function startOpening() {
 // ---------- Seongsu ----------
 const labels = new Map();
 let cityState = null, hoverId = null;
-const cart = (() => { try { return JSON.parse(localStorage.getItem('kc.cart') || '[]'); } catch { return []; } })();
+const cart = (() => { try { return JSON.parse(store.get('kc.cart') || '[]'); } catch { return []; } })();
 
 let cityTimer = null;
 function enterVillage(create, arrived = false) {
@@ -446,7 +456,7 @@ function openList() {
 $('listBtn').addEventListener('click', openList);
 
 // cart (sample, kept on this device only)
-function updateCartCount() { $('cartCount').hidden = !cart.length; $('cartCount').textContent = String(cart.length); localStorage.setItem('kc.cart', JSON.stringify(cart)); }
+function updateCartCount() { $('cartCount').hidden = !cart.length; $('cartCount').textContent = String(cart.length); store.set('kc.cart', JSON.stringify(cart)); }
 $('cartBtn').addEventListener('click', () => {
   const ul = $('cartList'); ul.textContent = '';
   if (!cart.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Your bag is empty.'; ul.append(li); }
@@ -639,6 +649,8 @@ loadStatus().then(() => { tickCountdown(); $('loading').classList.add('off'); })
 // Small hooks for automated screenshots and tests.
 function closeSheetsSoft() { const open = document.querySelector('.sheet:not([hidden]),.panel:not([hidden])'); if (open) closeSheets(); }
 $('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
+// jump to any open village from anywhere (the ferry still works too)
+$('villagesBtn').addEventListener('click', () => { if (!riding) openFerry(); });
 window.__kc = {
   setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
