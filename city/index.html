@@ -27,7 +27,7 @@
 <section class="sheet" id="gateSheet" hidden role="dialog" aria-labelledby="gsTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="gsTitle">The gate is <i>locked.</i></h2>
-  <p id="gsText">Opens Saturday 10AM PT.</p>
+  <p id="gsText">Opens Saturday 1PM PT.</p>
   <div class="count" id="gsCount">--</div>
   <p class="small">KOLLAB City opens its Secret Gate every Saturday for live shopping and insider prices.</p>
 </section>
@@ -51,6 +51,44 @@
     <li><b>Creator Avenue</b><span>Coming soon</span></li>
     <li><b>Hanok Stay</b><span>Coming soon</span></li>
   </ul>
+</section>
+
+<section class="sheet entry" id="entrySheet" hidden role="dialog" aria-labelledby="enTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="enTitle">Check in at <i>the gate.</i></h2>
+  <form id="entryForm" novalidate>
+    <label class="f">Your name <small>(shown on your name tag)</small>
+      <input name="name" id="fName" maxlength="24" autocomplete="nickname" required>
+    </label>
+    <p class="err" data-err="name"></p>
+    <label class="f">Email
+      <input name="email" id="fEmail" type="email" maxlength="254" autocomplete="email" inputmode="email" required>
+    </label>
+    <p class="err" data-err="email"></p>
+    <label class="f">Your city
+      <select name="city" id="fCity" required>
+        <option value="">Choose a city</option>
+        <option>Los Angeles</option><option>New York</option><option>Atlanta</option><option>Dallas</option><option>Miami</option><option>Chicago</option><option>Seattle</option><option>Seoul</option><option>Somewhere else</option>
+      </select>
+    </label>
+    <p class="err" data-err="city"></p>
+    <label class="f">Phone <small>(optional)</small>
+      <input name="phone" id="fPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Leave empty if you don't want texts">
+    </label>
+    <p class="err" data-err="phone"></p>
+    <label class="check" id="smsRow" hidden>
+      <input type="checkbox" id="fSms">
+      <span>Yes, text me KOLLAB promotions and event news. Up to 4 messages a month. Msg &amp; data rates may apply. Reply STOP to opt out. Consent is not required to enter.</span>
+    </label>
+    <p class="err" data-err="smsConsent"></p>
+    <label class="check">
+      <input type="checkbox" id="fPrivacy" required>
+      <span>I have read and accept the <a href="/privacy" target="_blank" rel="noopener">Privacy Terms</a>.</span>
+    </label>
+    <p class="err" data-err="privacy"></p>
+    <button class="go" type="submit" id="entryGo">Enter KOLLAB City</button>
+    <p class="err" data-err="form"></p>
+  </form>
 </section>
 
 <button class="enter" id="enterBtn" type="button" hidden>Enter shop</button>

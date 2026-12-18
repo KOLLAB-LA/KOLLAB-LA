@@ -10,12 +10,15 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  // Gate hours in America/Los_Angeles. Draft: Saturday 10:00-22:00.
+  // Gate hours in America/Los_Angeles: Saturday 13:00-17:00 (Chloe, Dec 18).
   "vars": {
     "GATE_TIMEZONE": "America/Los_Angeles",
     "GATE_DAY": "6",
-    "GATE_OPEN_HOUR": "10",
-    "GATE_CLOSE_HOUR": "22"
+    "GATE_OPEN_HOUR": "13",
+    "GATE_CLOSE_HOUR": "17"
   }
+  ,
+  // Visitor sign-ins (name, email, city, optional phone). Personal data: never log it.
+  "kv_namespaces": [{ "binding": "VISITORS", "id": "3946ac04405441249d76f82ae7aecb38" }]
   // PREVIEW_KEY is a secret: set it with `wrangler secret put PREVIEW_KEY`.
 }

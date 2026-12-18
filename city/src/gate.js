@@ -11,8 +11,8 @@ export function createGate() {
   scene.fog = new THREE.Fog(0xcfe6f7, 30, 70);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
 
-  scene.add(new THREE.HemisphereLight(0xdfefff, 0x9a8f86, 1.25));
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
+  scene.add(new THREE.HemisphereLight(0xdfeaf7, 0x7a6a58, 0.8));
+  const sun = new THREE.DirectionalLight(0xffe6c4, 3.0);
   sun.position.set(8, 14, 12); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -6, near: 1, far: 50 });
@@ -26,7 +26,7 @@ export function createGate() {
   const wallGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false, curveSegments: 48 });
   wallGeo.translate(0, 0, -0.3);
   const bt = brickTex(); bt.repeat.set(0.62, 0.62);
-  const wall = mesh(wallGeo, new THREE.MeshStandardMaterial({ map: bt, roughness: 0.9 }));
+  const wall = mesh(wallGeo, new THREE.MeshStandardMaterial({ map: bt, bumpMap: bt, bumpScale: 3, roughness: 0.88 }));
   scene.add(wall);
 
   // stone base course either side of the gate
@@ -160,7 +160,7 @@ export function createGate() {
 
   // ---------- street ----------
   const pt = paverTex(); pt.repeat.set(12, 4);
-  mesh(new THREE.PlaneGeometry(48, 9), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.95 }), { rx: -Math.PI / 2, z: 4.5, cast: false, parent: scene });
+  mesh(new THREE.PlaneGeometry(48, 9), new THREE.MeshStandardMaterial({ map: pt, bumpMap: pt, bumpScale: 2, roughness: 0.9 }), { rx: -Math.PI / 2, z: 4.5, cast: false, parent: scene });
   box(48, 0.18, 0.4, mat(0x9c9ca0), { y: 0.09, z: 9.1, parent: scene, cast: false });
   mesh(new THREE.PlaneGeometry(60, 20), mat(0x4a4c52, { roughness: 1 }), { rx: -Math.PI / 2, y: -0.02, z: 19, cast: false, parent: scene });
   mesh(new THREE.PlaneGeometry(60, 30), mat(0x6f8f5b, { roughness: 1 }), { rx: -Math.PI / 2, y: -0.03, z: -15, cast: false, parent: scene });
@@ -191,7 +191,7 @@ export function createGate() {
     { cap: 0x7a62c9, seed: 15, shirt: 0xf3cf63 },
   ];
   const queue = queueOpts.map((o, i) => {
-    const c = chibi(o); c.scale.setScalar(1.25);
+    const c = chibi(o); c.scale.setScalar(1.05);
     c.position.set(2.75 + i * 1.05, 0, 0.95); c.rotation.y = -Math.PI / 2 + (i % 2 ? 0.25 : -0.1);
     scene.add(c); return c;
   });
@@ -260,7 +260,7 @@ export function createGate() {
 
   function frame() {
     const fovH = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
-    const needW = aspect < 1 ? 7.6 : 20; // keep the gate and queue in view
+    const needW = aspect < 1 ? 7.6 : 17; // keep the gate and queue in view
     camHome.z = Math.max(10.5, needW / 2 / Math.tan(fovH / 2));
     camHome.y = 2.4 + (camHome.z - 10.5) * 0.1;
   }

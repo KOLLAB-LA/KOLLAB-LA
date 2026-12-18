@@ -76,16 +76,18 @@ export function paverTex(seed = 5) {
 
 export function cobbleTex(seed = 9) {
   const r = rng(seed);
-  const cols = ['#b9b1a8', '#c7c0b6', '#aaa39b', '#cfc8bf', '#b3aca6', '#c1b5a9'];
+  const cols = ['#a99a88', '#b8a993', '#9c8f80', '#c2b39c', '#a3988c', '#b5a48d', '#8f8679'];
   return canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#8a837c'; g.fillRect(0, 0, w, h);
-    const n = 11, s = w / n;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const cx = (i + .5 + (j % 2) * .5) * s, cy = (j + .5) * s;
+    g.fillStyle = '#5f5a52'; g.fillRect(0, 0, w, h);
+    const n = 10, s = w / n;
+    for (let j = 0; j < n; j++) for (let i = -1; i <= n; i++) {
+      const cx = (i + .5 + (j % 2) * .5) * s + (r() - .5) * 6, cy = (j + .5) * s + (r() - .5) * 6;
+      const rx = s * (.40 + r() * .06), ry = s * (.36 + r() * .06), rot = (r() - .5) * .6;
       g.fillStyle = cols[r() * cols.length | 0];
-      g.beginPath(); g.ellipse(cx % w, cy, s * .44, s * .4, r() * 3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.12)';
-      g.beginPath(); g.ellipse(cx % w - 4, cy - 5, s * .24, s * .16, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); g.fill();
+      const hl = g.createRadialGradient(cx - rx * .3, cy - ry * .35, 1, cx, cy, rx);
+      hl.addColorStop(0, 'rgba(255,255,255,.22)'); hl.addColorStop(1, 'rgba(0,0,0,.18)');
+      g.fillStyle = hl; g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); g.fill();
     }
   }, { repeat: [1, 1] });
 }
@@ -130,35 +132,55 @@ export function loadTex(url) {
 // ---------- Hanok roof tiles along a wall or a building ----------
 // A run of convex roof tiles with upturned ends, length along x, sloping down toward +z.
 export function tileRoof({ length, depth = 1.6, rise = 0.7, tileR = 0.12, upturn = 0.35, color = C.tile }) {
+  // One curved surface: concave slope from the ridge (z = -depth/2, y = rise) to the eave (z = +depth/2, y = 0),
+  // with tile ribs along the slope and corners that sweep up, like a hanok roof.
   const g = new THREE.Group();
-  const n = Math.max(4, Math.round(length / (tileR * 2.2)));
-  const tileGeo = new THREE.CylinderGeometry(tileR, tileR, depth, 8, 1, false, 0, Math.PI);
-  tileGeo.rotateZ(Math.PI / 2); tileGeo.rotateY(Math.PI / 2);
-  const slope = Math.atan2(rise, depth);
-  const inst = new THREE.InstancedMesh(tileGeo, mat(color, { roughness: 0.55 }), n);
-  const capGeo = new THREE.CylinderGeometry(tileR * 1.12, tileR * 1.12, 0.06, 12);
-  capGeo.rotateX(Math.PI / 2);
-  const caps = new THREE.InstancedMesh(capGeo, mat(C.tileDark, { roughness: 0.5 }), n);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
-  for (let i = 0; i < n; i++) {
-    const x = -length / 2 + (i + 0.5) * (length / n);
-    const t = Math.abs(x) / (length / 2);
-    const lift = upturn * Math.pow(t, 3);
-    e.set(-slope - lift * 0.4, 0, 0); q.setFromEuler(e);
-    p.set(x, rise / 2 + lift, 0); m.compose(p, q, s); inst.setMatrixAt(i, m);
-    p.set(x, lift + 0.02, depth / 2 + 0.02); e.set(0, 0, 0); q.setFromEuler(e); m.compose(p, q, s); caps.setMatrixAt(i, m);
+  const n = Math.max(6, Math.round(length / (tileR * 2.1)));
+  const NX = n * 6, NZ = 14;
+  const pos = new Float32Array((NX + 1) * (NZ + 1) * 3);
+  const yAt = (u, v) => {
+    const t = Math.abs(2 * u - 1);
+    const sweep = upturn * Math.pow(t, 3) * Math.pow(v, 1.4);
+    return rise * Math.pow(1 - v, 1.55) + sweep + tileR * 0.55 * Math.abs(Math.sin(Math.PI * u * n));
+  };
+  let k = 0;
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+    const u = i / NX, v = j / NZ;
+    const flare = 1 + 0.05 * v;
+    pos[k++] = (-length / 2 + u * length) * flare;
+    pos[k++] = yAt(u, v);
+    pos[k++] = -depth / 2 + v * depth + Math.pow(Math.abs(2 * u - 1), 4) * v * upturn * 0.35;
   }
-  inst.castShadow = true; inst.receiveShadow = true; caps.castShadow = true;
-  g.add(inst, caps);
-  // Underlay and ridge
-  const under = box(length, 0.12, depth + 0.1, mat(C.tileDark), { y: rise / 2 - 0.12, rx: -slope });
-  g.add(under);
-  const ridge = box(length + 0.3, 0.26, 0.34, mat(C.tileDark, { roughness: 0.5 }), { y: rise + 0.08, z: -depth / 2 + 0.05 });
-  g.add(ridge);
-  [-1, 1].forEach((sd) => {
-    const end = box(0.34, 0.5, 0.34, mat(C.tileDark), { x: sd * (length / 2 + 0.12), y: rise + upturn + 0.12, z: -depth / 2 + 0.05, rz: sd * -0.35 });
-    g.add(end);
-  });
+  const idx = [];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const a0 = j * (NX + 1) + i, b0 = a0 + 1, c0 = a0 + NX + 1, d0 = c0 + 1;
+    idx.push(a0, c0, b0, b0, c0, d0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const surf = new THREE.Mesh(geo, mat(color, { roughness: 0.5, metalness: 0.15, side: THREE.DoubleSide }));
+  surf.castShadow = true; surf.receiveShadow = true; g.add(surf);
+  // round end caps along the eave
+  const capGeo = new THREE.CylinderGeometry(tileR * 0.95, tileR * 0.95, 0.07, 12); capGeo.rotateX(Math.PI / 2);
+  const caps = new THREE.InstancedMesh(capGeo, mat(C.tileDark, { roughness: 0.45, metalness: 0.15 }), n);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    p.set((-length / 2 + u * length) * 1.05, yAt(u, 1) - tileR * 0.1, depth / 2 + Math.pow(Math.abs(2 * u - 1), 4) * upturn * 0.35 + 0.03);
+    m.compose(p, q, s); caps.setMatrixAt(i, m);
+  }
+  caps.castShadow = true; g.add(caps);
+  // white plaster band under the ridge and the ridge itself
+  box(length * 0.96, 0.12, 0.3, mat(0xe9e6e1), { y: rise + 0.04, z: -depth / 2 + 0.12, parent: g });
+  box(length + 0.2, 0.22, 0.32, mat(C.tileDark, { roughness: 0.45 }), { y: rise + 0.2, z: -depth / 2 + 0.06, parent: g });
+  [-1, 1].forEach((sd) => box(0.3, 0.42, 0.32, mat(C.tileDark), { x: sd * (length / 2 + 0.08), y: rise + 0.36, z: -depth / 2 + 0.06, rz: sd * -0.45, parent: g }));
+  // dark rafters peeking out under the eave
+  const raf = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.07, 0.5), mat(C.woodDark), Math.max(4, Math.round(length / 0.35)));
+  for (let i = 0; i < raf.count; i++) {
+    const u = (i + 0.5) / raf.count;
+    p.set(-length / 2 + u * length, yAt(u, 0.88) - 0.12, depth / 2 - 0.25); m.compose(p, q, s); raf.setMatrixAt(i, m);
+  }
+  g.add(raf);
   return g;
 }
 
@@ -168,45 +190,54 @@ const SHIRT = [C.red, 0x2f9e8f, 0xf3cf63, 0x7a62c9, 0x3d7bd9, 0xff8fb1, 0xffffff
 const PANTS = [0x2f4a73, 0x2b2b2b, 0x6b6f78, 0x4a6fa5];
 
 export function chibi(opts = {}) {
+  // Doll-like figure, about 3.5 heads tall: between a game character and a real person.
   const r = rng(opts.seed ?? 1);
   const pick = (a) => a[(r() * a.length) | 0];
   const skin = opts.skin ?? pick(C.skin), hair = opts.hair ?? pick(HAIR);
   const shirt = opts.shirt ?? pick(SHIRT), pants = opts.pants ?? pick(PANTS);
+  const skinM = mat(skin, { roughness: 0.55 }), shirtM = mat(shirt, { roughness: 0.8 }), pantsM = mat(pants, { roughness: 0.85 });
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
-  const legGeo = new THREE.CapsuleGeometry(0.075, 0.16, 4, 8);
+  const legGeo = new THREE.CapsuleGeometry(0.068, 0.36, 4, 10);
   const legs = [-1, 1].map((sd) => {
-    const pivot = new THREE.Group(); pivot.position.set(sd * 0.09, 0.32, 0); body.add(pivot);
-    mesh(legGeo, mat(pants), { y: -0.14, parent: pivot });
-    mesh(new THREE.SphereGeometry(0.09, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(opts.shoes ?? 0xffffff), { y: -0.3, z: 0.03, parent: pivot });
+    const pivot = new THREE.Group(); pivot.position.set(sd * 0.085, 0.56, 0); body.add(pivot);
+    mesh(legGeo, pantsM, { y: -0.25, parent: pivot });
+    const shoe = mesh(new THREE.CapsuleGeometry(0.06, 0.1, 4, 8), mat(opts.shoes ?? 0xf5f5f5, { roughness: 0.6 }), { y: -0.52, z: 0.04, rx: Math.PI / 2, parent: pivot });
+    shoe.scale.set(1.1, 1, 0.8);
     return pivot;
   });
-  const torso = cyl(0.17, 0.22, 0.36, mat(shirt), { y: 0.5, parent: body }, 14);
-  ball(0.17, mat(shirt), { y: 0.66, parent: body }, 14).scale.set(1, 0.45, 1);
-  const armGeo = new THREE.CapsuleGeometry(0.06, 0.2, 4, 8);
+  const torso = cyl(0.15, 0.16, 0.42, shirtM, { y: 0.78, parent: body }, 16);
+  torso.scale.z = 0.78;
+  ball(0.155, shirtM, { y: 0.99, parent: body }, 16).scale.set(1.15, 0.42, 0.82);
+  cyl(0.05, 0.055, 0.08, skinM, { y: 1.05, parent: body }, 10);
+  const armGeo = new THREE.CapsuleGeometry(0.048, 0.3, 4, 8);
   const arms = [-1, 1].map((sd) => {
-    const pivot = new THREE.Group(); pivot.position.set(sd * 0.23, 0.64, 0); pivot.rotation.z = sd * 0.25; body.add(pivot);
-    mesh(armGeo, mat(shirt), { y: -0.14, parent: pivot });
-    ball(0.06, mat(skin), { y: -0.3, parent: pivot }, 8);
+    const pivot = new THREE.Group(); pivot.position.set(sd * 0.2, 0.97, 0); pivot.rotation.z = sd * 0.12; body.add(pivot);
+    mesh(armGeo, shirtM, { y: -0.2, parent: pivot });
+    ball(0.05, skinM, { y: -0.4, parent: pivot }, 10);
     return pivot;
   });
-  const head = new THREE.Group(); head.position.y = 1.0; body.add(head);
-  ball(0.34, mat(skin, { roughness: 0.6 }), { parent: head }, 24);
-  const hairCap = mesh(new THREE.SphereGeometry(0.355, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), mat(hair, { roughness: 0.55 }), { y: 0.02, z: -0.03, rx: -0.25, parent: head });
-  if (opts.long) cyl(0.3, 0.33, 0.42, mat(hair), { y: -0.18, z: -0.1, parent: head }, 16);
+  const head = new THREE.Group(); head.position.y = 1.3; head.scale.setScalar(0.66); body.add(head);
+  const skull = ball(0.34, skinM, { parent: head }, 28); skull.scale.set(0.96, 1.04, 0.98);
+  const hairCap = mesh(new THREE.SphereGeometry(0.36, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, { roughness: 0.5 }), { y: 0.03, z: -0.03, rx: -0.28, parent: head });
+  if (opts.long) { const lh = cyl(0.3, 0.34, 0.6, mat(hair, { roughness: 0.5 }), { y: -0.26, z: -0.1, parent: head }, 18); lh.scale.z = 0.8; }
   [-1, 1].forEach((sd) => {
-    ball(0.045, mat(0x1a1a1a, { roughness: 0.3 }), { x: sd * 0.12, y: -0.02, z: 0.31, parent: head }, 10).scale.set(1, 1.3, 0.6);
-    ball(0.016, mat(0xffffff, { roughness: 0.2 }), { x: sd * 0.12 + 0.015, y: 0.02, z: 0.345, parent: head }, 6);
-    ball(0.05, mat(0xff9a9a, { roughness: 0.9 }), { x: sd * 0.2, y: -0.1, z: 0.27, parent: head }, 8).scale.set(1, 0.6, 0.4);
+    ball(0.038, mat(0x1a1a1a, { roughness: 0.25 }), { x: sd * 0.115, y: -0.01, z: 0.31, parent: head }, 10).scale.set(1, 1.25, 0.6);
+    ball(0.012, mat(0xffffff, { roughness: 0.2 }), { x: sd * 0.115 + 0.012, y: 0.02, z: 0.34, parent: head }, 6);
+    mesh(new THREE.BoxGeometry(0.08, 0.014, 0.02), mat(hair), { x: sd * 0.115, y: 0.075, z: 0.315, rz: sd * -0.12, parent: head });
+    ball(0.045, mat(0xff9a9a, { roughness: 0.9, transparent: true, opacity: 0.55 }), { x: sd * 0.19, y: -0.1, z: 0.27, parent: head }, 8).scale.set(1, 0.6, 0.4);
+    ball(0.06, skinM, { x: sd * 0.33, y: -0.02, parent: head }, 8).scale.set(0.5, 1, 0.8);
   });
+  ball(0.025, skinM, { y: -0.07, z: 0.335, parent: head }, 8);
+  mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 12, Math.PI), mat(0xb5524f), { y: -0.15, z: 0.3, rz: Math.PI, parent: head });
   if (opts.cap) {
-    mesh(new THREE.SphereGeometry(0.37, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), mat(opts.cap), { y: 0.04, parent: head });
-    cyl(0.22, 0.22, 0.03, mat(opts.cap), { y: 0.1, z: 0.28, rx: 0.25, parent: head }, 16).scale.set(1, 1, 0.7);
+    mesh(new THREE.SphereGeometry(0.375, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), mat(opts.cap, { roughness: 0.7 }), { y: 0.05, parent: head });
+    cyl(0.22, 0.22, 0.03, mat(opts.cap), { y: 0.1, z: 0.3, rx: 0.2, parent: head }, 16).scale.set(1, 1, 0.7);
   }
-  if (opts.backpack) box(0.3, 0.32, 0.14, mat(opts.backpack), { y: 0.55, z: -0.22, parent: body });
+  if (opts.backpack) box(0.26, 0.3, 0.12, mat(opts.backpack, { roughness: 0.7 }), { y: 0.82, z: -0.17, parent: body });
   if (opts.headphones) {
-    mesh(new THREE.TorusGeometry(0.36, 0.03, 8, 20, Math.PI), mat(0x222222), { y: 0.02, parent: head });
-    [-1, 1].forEach((sd) => cyl(0.09, 0.09, 0.07, mat(0x333333), { x: sd * 0.35, rz: Math.PI / 2, parent: head }, 12));
+    mesh(new THREE.TorusGeometry(0.37, 0.03, 8, 20, Math.PI), mat(0x222222), { y: 0.02, parent: head });
+    [-1, 1].forEach((sd) => cyl(0.09, 0.09, 0.07, mat(0x333333), { x: sd * 0.36, rz: Math.PI / 2, parent: head }, 12));
   }
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
   root.userData = { legs, arms, body, head, phase: r() * 6, hairCap, torso };
@@ -219,6 +250,56 @@ export function animateChibi(c, t, speed) {
   const swing = Math.sin(w) * 0.6 * speed;
   u.legs[0].rotation.x = swing; u.legs[1].rotation.x = -swing;
   u.arms[0].rotation.x = -swing * 0.8; u.arms[1].rotation.x = swing * 0.8;
-  u.body.position.y = Math.abs(Math.sin(w)) * 0.05 * speed + Math.sin(t * 2 + u.phase) * 0.008;
+  u.body.position.y = Math.abs(Math.sin(w)) * 0.035 * speed + Math.sin(t * 2 + u.phase) * 0.008;
   u.head.rotation.z = Math.sin(t * 1.3 + u.phase) * 0.04;
+}
+
+// Name tag on the chest, like a badge. Text is drawn on a canvas, never parsed as HTML.
+export function addNameTag(c, name) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ffffff'; roundRect(g, 2, 2, 252, 92, 16); g.fill();
+  g.fillStyle = '#DC1F26'; roundRect(g, 2, 2, 252, 26, 16); g.fill(); g.fillRect(2, 16, 252, 12);
+  g.fillStyle = '#ffffff'; g.font = '900 17px NanumSquare, Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('HELLO, I AM', 128, 16);
+  g.fillStyle = '#0A0A0A';
+  let size = 44; g.font = `900 ${size}px NanumSquare, Nunito, sans-serif`;
+  while (g.measureText(name).width > 228 && size > 18) { size -= 2; g.font = `900 ${size}px NanumSquare, Nunito, sans-serif`; }
+  g.fillText(name, 128, 62);
+  g.strokeStyle = '#0A0A0A'; g.lineWidth = 4; roundRect(g, 2, 2, 252, 92, 16); g.stroke();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.101), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+  const torso = c.userData.torso;
+  tag.position.set(0, torso.position.y + 0.05, 0.13); tag.scale.setScalar(1.0);
+  c.userData.body.add(tag);
+  c.userData.nameTag = tag;
+  return tag;
+}
+
+// Soft image-based light so materials pick up gentle reflections (closer to a real photo).
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+let envTex = null;
+export function applyEnvironment(renderer, scene, intensity = 0.45) {
+  if (!envTex) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+  }
+  scene.environment = envTex;
+  scene.environmentIntensity = intensity;
+}
+
+// Plaster with soft blotches and timber beams (half-timbered upper floors).
+export function timberTex(base = '#f1ece3', beam = '#4a3222', seed = 3) {
+  const r = rng(seed);
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 220; i++) { g.fillStyle = `rgba(120,100,80,${0.02 + r() * 0.04})`; g.beginPath(); g.arc(r() * w, r() * h, 6 + r() * 26, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = beam;
+    g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22); g.fillRect(0, h / 2 - 10, w, 20);
+    [0, w / 3, (2 * w) / 3, w - 20].forEach((x) => g.fillRect(x, 0, 20, h));
+    g.lineWidth = 16; g.strokeStyle = beam;
+    g.beginPath(); g.moveTo(20, h / 2 + 10); g.lineTo(w / 3, h - 22); g.moveTo(w - 20, h / 2 + 10); g.lineTo((2 * w) / 3 + 20, h - 22); g.stroke();
+    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.05})`; g.fillRect(r() * w, r() * h, 2, 2); }
+  });
 }

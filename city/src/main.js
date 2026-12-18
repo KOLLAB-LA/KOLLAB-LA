@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createGate } from './gate.js';
-import { chibi, animateChibi } from './common.js';
+import { chibi, animateChibi, addNameTag, applyEnvironment } from './common.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 
@@ -9,13 +9,14 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const isTouch = matchMedia('(pointer: coarse)').matches;
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
 
 const gate = createGate();
+applyEnvironment(renderer, gate.scene, 0.4);
 let active = gate; // the scene object being shown
 let village = null, me = null;
 const camera = gate.camera;
@@ -46,16 +47,19 @@ async function loadStatus() {
     status = await r.json();
   } catch {
     // No server (plain static preview): work it out here, always as closed unless preview=open.
-    status = gateStatus(Date.now(), { timeZone: 'America/Los_Angeles', day: 6, openHour: 10, closeHour: 22 });
+    status = gateStatus(Date.now(), { timeZone: 'America/Los_Angeles', day: 6, openHour: 13, closeHour: 17 });
+    status.openHour = 13; status.closeHour = 17;
     if (params.get('preview') === 'open') { status.open = true; status.preview = 'open'; }
     if (params.get('preview') === 'closed') { status.open = false; status.preview = 'closed'; }
   }
   clockOffset = Date.parse(status.serverTime) - Date.now();
+  $('gsText').textContent = `Opens Saturday ${hourLabel(status.openHour)} PT.`;
   $('previewChip').hidden = !status.preview;
   if (status.preview) $('previewChip').textContent = status.preview === 'open' ? 'Preview: open' : 'Preview: closed';
   $('hint').textContent = status.open ? 'Tap the gate to enter' : 'Tap the gate';
 }
 
+const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'AM' : 'PM'}`;
 const pad = (n) => String(n).padStart(2, '0');
 function untilText(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -69,8 +73,8 @@ function tickCountdown() {
   if (!status.preview && status.open && status.closesAt && now >= Date.parse(status.closesAt)) { loadStatus(); return; }
   if (!status.preview && !status.open && status.opensAt && now >= Date.parse(status.opensAt)) { loadStatus(); return; }
   let board, sub;
-  if (status.open) { board = 'OPEN NOW'; sub = 'SATURDAY SECRET GATE'; }
-  else { const t = untilText(Date.parse(status.opensAt) - now); board = t.board; sub = 'OPENS SATURDAY 10AM PT'; $('gsCount').textContent = t.long; }
+  if (status.open) { board = 'OPEN NOW'; sub = `SATURDAY ${hourLabel(status.openHour ?? 13)}–${hourLabel(status.closeHour ?? 17)} PT`; }
+  else { const t = untilText(Date.parse(status.opensAt) - now); board = t.board; sub = `OPENS SATURDAY ${hourLabel(status.openHour ?? 13)} PT`; $('gsCount').textContent = t.long; }
   if (board !== lastBoard) { gate.setCountdown(board, sub); lastBoard = board; }
 }
 
@@ -95,6 +99,54 @@ canvas.addEventListener('pointerup', (e) => {
 function onGateTap() {
   if (!status || gate.isBusy()) return;
   if (!status.open) { openSheet('gateSheet'); return; }
+  if (!player.name) { openEntry(); return; }
+  startOpening();
+}
+
+// ---------- check-in form ----------
+const form = $('entryForm');
+function openEntry() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('kc.profile') || 'null');
+    if (saved) { $('fName').value = saved.name || ''; $('fEmail').value = saved.email || ''; $('fCity').value = saved.city || ''; }
+  } catch { /* ignore */ }
+  openSheet('entrySheet');
+}
+$('fPhone').addEventListener('input', () => { $('smsRow').hidden = !$('fPhone').value.trim(); });
+function showErrors(errors) {
+  form.querySelectorAll('[data-err]').forEach((p) => { p.textContent = errors[p.dataset.err] || ''; });
+}
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = {
+    name: $('fName').value.trim(), email: $('fEmail').value.trim(), city: $('fCity').value,
+    phone: $('fPhone').value.trim(), smsConsent: $('fSms').checked, privacyAccepted: $('fPrivacy').checked,
+  };
+  const errors = {};
+  if (!body.name) errors.name = 'Enter your name.';
+  if (!/^\S+@\S+\.\S+$/.test(body.email)) errors.email = 'Enter a valid email.';
+  if (!body.city) errors.city = 'Choose your city.';
+  if (body.phone && !body.smsConsent) errors.smsConsent = 'Check the box to get texts, or leave the phone empty.';
+  if (!body.privacyAccepted) errors.privacy = 'Accept the Privacy Terms to enter.';
+  showErrors(errors);
+  if (Object.keys(errors).length) return;
+  $('entryGo').disabled = true; $('entryGo').textContent = 'Checking in…';
+  try {
+    const r = await fetch('/api/visitors', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.ok) { showErrors(out.errors || { form: 'Could not check in. Please try again.' }); return; }
+    localStorage.setItem('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: out.city }));
+    setPlayer({ name: out.name, city: out.city });
+    closeSheets();
+    startOpening();
+  } catch {
+    showErrors({ form: 'Could not check in. Check your connection and try again.' });
+  } finally {
+    $('entryGo').disabled = false; $('entryGo').textContent = 'Enter KOLLAB City';
+  }
+});
+
+function startOpening() {
   closeSheets();
   $('hint').hidden = true;
   const villageReady = import('./village.js'); // start loading while the doors open
@@ -112,9 +164,11 @@ let SHOPS = [];
 function enterVillage(mod) {
   SHOPS = mod.SHOPS;
   village = mod.createVillage();
+  applyEnvironment(renderer, village.scene, 0.45);
   village.PLAZA_R = mod.PLAZA_R;
   me = chibi({ seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, cap: 0x0A0A0A, hair: 0x2a1d16 });
-  me.scale.setScalar(1.25);
+  me.scale.setScalar(1.05);
+  if (player.name) addNameTag(me, player.name);
   me.position.copy(village.spawn);
   me.rotation.y = Math.PI;
   village.scene.add(me);
@@ -208,7 +262,13 @@ function updatePlayer(dt) {
       const ddx = nx - c.x, ddz = nz - c.z, d = Math.hypot(ddx, ddz), min = c.r + 0.35;
       if (d < min && d > 0.0001) { nx = c.x + (ddx / d) * min; nz = c.z + (ddz / d) * min; }
     }
+    if (village.blocked(nx, nz)) {
+      if (!village.blocked(nx, me.position.z)) nz = me.position.z;
+      else if (!village.blocked(me.position.x, nz)) nx = me.position.x;
+      else { nx = me.position.x; nz = me.position.z; }
+    }
     me.position.x = nx; me.position.z = nz;
+    me.position.y = village.groundY(nx, nz);
     const want = Math.atan2(dx, dz);
     let diff = want - me.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     me.rotation.y += diff * Math.min(1, dt * 12);
@@ -219,7 +279,7 @@ function updatePlayer(dt) {
 
   // camera follows from behind
   // camera follows from behind, pulled in so it never ends up inside a shop
-  camTarget.set(me.position.x, 1.6, me.position.z);
+  camTarget.set(me.position.x, 1.5 + me.position.y, me.position.z);
   let dist = 7.5;
   for (; dist > 2.5; dist -= 0.25) {
     const hx = camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * dist, hz = camTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;

@@ -38,3 +38,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fc4ea;font-family:va
 .loading.off{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.hint{animation:none}.fade{transition:none}}
 @media (max-height:460px){.sheet{padding:16px 18px 14px}.sheet h2{font-size:30px}.count{font-size:26px;margin:8px 0}.items{grid-template-columns:repeat(3,minmax(0,1fr))}.item .sw{height:44px}}
+.entry{max-height:calc(100% - 24px);overflow:auto}
+.entry form{display:grid;gap:2px;margin-top:6px}
+.entry .f{display:grid;gap:5px;font-weight:800;font-size:14px;margin-top:8px}
+.entry .f small{font-weight:600;color:#666}
+.entry input[type=text],.entry input:not([type]),.entry input[type=email],.entry input[type=tel],.entry select{font:inherit;font-weight:600;font-size:16px;min-height:46px;padding:0 14px;border:2px solid var(--black);border-radius:12px;background:#fff;color:var(--black);width:100%;box-sizing:border-box}
+.entry input:focus,.entry select:focus{outline:3px solid var(--red);outline-offset:1px}
+.entry .check{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:13px;line-height:1.4;margin-top:12px;font-weight:600}
+.entry .check input{width:22px;height:22px;margin:0;accent-color:var(--red)}
+.entry .check a{color:var(--red);font-weight:800}
+.entry .err{margin:2px 0 0;color:var(--red);font-size:12px;font-weight:800;min-height:0}
+.entry .err:empty{display:none}
+.entry .go{margin-top:14px;min-height:52px;border:0;border-radius:999px;background:var(--red);color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.entry .go:disabled{opacity:.6;cursor:default}
+.entry input,.entry select{-webkit-user-select:text;user-select:text;touch-action:manipulation}.entry{touch-action:pan-y}

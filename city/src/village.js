@@ -1,7 +1,7 @@
 // Vendor Market Square: round cobble plaza with a fountain, shops, bunting and lanterns.
 // Loaded on demand when the gate opens.
 import * as THREE from 'three';
-import { C, mat, mesh, box, cyl, ball, canvasTex, cobbleTex, stripeTex, signTex, tileRoof, chibi, animateChibi, skyTexture, rng } from './common.js';
+import { C, mat, mesh, box, cyl, ball, canvasTex, cobbleTex, stripeTex, signTex, tileRoof, chibi, animateChibi, skyTexture, rng, timberTex } from './common.js';
 
 export const PLAZA_R = 16.5;
 const FOUNTAIN_R = 3.4;
@@ -32,9 +32,9 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 export function createVillage() {
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0xcfe6f7, 40, 95);
-  scene.add(new THREE.HemisphereLight(0xe3f0ff, 0x8f8578, 1.3));
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.3);
+  scene.fog = new THREE.Fog(0xdfe6e8, 35, 95);
+  scene.add(new THREE.HemisphereLight(0xdfeaf7, 0x7a6a58, 0.75));
+  const sun = new THREE.DirectionalLight(0xffe6c4, 3.1);
   sun.position.set(14, 22, 10); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 70 });
@@ -45,8 +45,8 @@ export function createVillage() {
   const colliders = []; // {x, z, r}
 
   // ---------- ground ----------
-  const ct = cobbleTex(); ct.repeat.set(18, 18);
-  mesh(new THREE.CircleGeometry(SHOP_R + 2, 72), new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95 }), { rx: -Math.PI / 2, cast: false, parent: scene });
+  const ct = cobbleTex(); ct.repeat.set(26, 26);
+  mesh(new THREE.CircleGeometry(SHOP_R + 2, 72), new THREE.MeshStandardMaterial({ map: ct, bumpMap: ct, bumpScale: 3, roughness: 0.9 }), { rx: -Math.PI / 2, cast: false, parent: scene });
   // ring of light stones
   mesh(new THREE.RingGeometry(7.2, 7.8, 72), mat(0xcfc9c0), { rx: -Math.PI / 2, y: 0.01, cast: false, parent: scene });
   mesh(new THREE.RingGeometry(PLAZA_R + 0.4, PLAZA_R + 1.0, 72), mat(0xcfc9c0), { rx: -Math.PI / 2, y: 0.01, cast: false, parent: scene });
@@ -93,9 +93,8 @@ export function createVillage() {
     front(box(W, 3.0, D, mat(s.ground), { y: 1.5, parent: g }));
     box(W + 0.15, 0.22, D + 0.15, mat(C.black), { y: 3.05, parent: g });
     // upper floor: plaster with dark timber and lattice windows (hanok look)
-    box(W - 0.2, 2.3, D - 0.3, mat(s.upper), { y: 4.3, parent: g });
-    [-1, 0, 1].forEach((k) => box(0.16, 2.3, 0.08, mat(C.woodDark), { x: k * (W - 0.4) / 2, y: 4.3, z: (D - 0.3) / 2 + 0.03, parent: g }));
-    box(W - 0.2, 0.14, 0.08, mat(C.woodDark), { y: 5.4, z: (D - 0.3) / 2 + 0.03, parent: g });
+    const tt = timberTex(hex(s.upper), '#4a3222', i + 3);
+    box(W - 0.2, 2.3, D - 0.3, new THREE.MeshStandardMaterial({ map: tt, bumpMap: tt, bumpScale: 1.5, roughness: 0.85 }), { y: 4.3, parent: g });
     const lattice = canvasTex(128, 128, (c, w, h) => {
       c.fillStyle = '#fff4dc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#5b3a26'; c.lineWidth = 6;
       for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(k * w / 4, 0); c.lineTo(k * w / 4, h); c.stroke(); c.beginPath(); c.moveTo(0, k * h / 4); c.lineTo(w, k * h / 4); c.stroke(); }
@@ -148,7 +147,7 @@ export function createVillage() {
   [-1, 1].forEach((sd) => colliders.push({ x: sd * 2.7, z: SHOP_R + 1.5, r: 0.9 }));
 
   // ---------- signpost to other villages ----------
-  const post = new THREE.Group(); post.position.set(4.4, 0, 9.6); post.rotation.y = -0.35; scene.add(post);
+  const post = new THREE.Group(); post.position.set(6.6, 0, 12.4); post.rotation.y = -0.35; scene.add(post);
   cyl(0.09, 0.11, 3.6, mat(C.woodDark), { y: 1.8, parent: post }, 10);
   VILLAGES.forEach((v, i) => {
     const dir = i % 2 ? 1 : -1;
@@ -156,7 +155,7 @@ export function createVillage() {
       { x: dir * 0.8, y: 3.3 - i * 0.42, ry: dir * 0.15 + (i % 3) * 0.12, parent: post });
     board.userData.sign = true; pickables.push(board);
   });
-  colliders.push({ x: 4.4, z: 9.6, r: 0.6 });
+  colliders.push({ x: 6.6, z: 12.4, r: 0.6 });
 
   // ---------- bunting and lanterns between shops and the centre ----------
   const flagGeo = new THREE.BufferGeometry();
@@ -233,7 +232,7 @@ export function createVillage() {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + 0.7;
     const x = Math.cos(a) * 9.6, z = Math.sin(a) * 9.6;
-    if (z > 7 && Math.abs(x) < 3) continue;
+    if (z > 6 && z < 11) continue;
     cyl(0.55, 0.45, 0.6, mat(0x9a9a9e), { x, y: 0.3, z, parent: scene }, 14);
     const cols = [C.red, 0xffffff, 0xff8fb1, C.yellow];
     for (let k = 0; k < 9; k++) ball(0.12, mat(cols[k % 4]), { x: x + (rand() - 0.5) * 0.7, y: 0.68 + rand() * 0.1, z: z + (rand() - 0.5) * 0.7, parent: scene }, 8);
@@ -253,21 +252,107 @@ export function createVillage() {
     hill.scale.set(1.4, 0.7, 1);
   }
 
+  // ---------- canal with a stone bridge (red rails, silver caps) ----------
+  const CZ = 8.5, CW = 1.9; // canal centre line and half width
+  const BW = 1.35;          // bridge half width
+  const water = new THREE.MeshStandardMaterial({ color: 0x4f9fc2, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.92 });
+  const chord = Math.sqrt(PLAZA_R * PLAZA_R + 6 - CZ * CZ) + 1.2;
+  mesh(new THREE.PlaneGeometry(chord * 2, CW * 2), mat(0x3d5f6b, { roughness: 1 }), { rx: -Math.PI / 2, y: 0.005, z: CZ, cast: false, parent: scene });
+  const waterMesh = mesh(new THREE.PlaneGeometry(chord * 2, CW * 2 - 0.3, 40, 6), water, { rx: -Math.PI / 2, y: 0.03, z: CZ, cast: false, parent: scene });
+  const stoneEdge = mat(0xb9b2a7, { roughness: 0.85 });
+  [-1, 1].forEach((sd) => {
+    for (let x = -chord; x < chord; x += 0.9) {
+      if (Math.abs(x + 0.45) < BW + 0.2) continue;
+      box(0.86, 0.26 + ((x * 7) % 3) * 0.02, 0.42, stoneEdge, { x: x + 0.45, y: 0.13, z: CZ + sd * (CW - 0.1), parent: scene });
+    }
+  });
+  // lily pads and reeds
+  const pad = mat(0x5c8f45, { roughness: 0.7 });
+  for (let i = 0; i < 18; i++) {
+    const x = (rand() - 0.5) * chord * 1.8; if (Math.abs(x) < BW + 0.4) continue;
+    mesh(new THREE.CircleGeometry(0.16 + rand() * 0.1, 12, 0.3, Math.PI * 1.8), pad, { rx: -Math.PI / 2, x, y: 0.045, z: CZ + (rand() - 0.5) * 2.4, cast: false, parent: scene });
+  }
+  // bridge: stone arch deck
+  const archH = 0.75, bspan = CW * 2 + 1.6;
+  const deck = new THREE.Shape();
+  deck.moveTo(-bspan / 2, 0);
+  for (let i = 0; i <= 20; i++) { const t = i / 20; deck.lineTo(-bspan / 2 + t * bspan, archH * Math.sin(Math.PI * t) + 0.12); }
+  deck.lineTo(bspan / 2, 0);
+  const hole = new THREE.Path(); hole.absellipse(0, 0, CW - 0.15, archH - 0.2, 0, Math.PI, false); deck.holes.push(hole);
+  const dg = new THREE.ExtrudeGeometry(deck, { depth: BW * 2, bevelEnabled: false, curveSegments: 24 });
+  dg.rotateY(Math.PI / 2); dg.translate(-BW, 0, CZ);
+  const stoneT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#9d968c'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) { c.fillStyle = ['#c9c2b6', '#bdb5a8', '#d3ccc0', '#b3ab9e'][(x + y * 3 + 8) % 4]; c.fillRect(x * 64 + (y % 2) * 32 + 3, y * 32 + 3, 58, 26); } }, { repeat: [1, 1] });
+  stoneT.repeat.set(0.6, 0.6);
+  mesh(dg, new THREE.MeshStandardMaterial({ map: stoneT, bumpMap: stoneT, bumpScale: 2, roughness: 0.85 }), { parent: scene });
+  const deckY = (z) => { const t = (z - (CZ - bspan / 2)) / bspan; return t <= 0 || t >= 1 ? 0 : archH * Math.sin(Math.PI * t) + 0.12; };
+  // rails
+  const red = mat(C.red, { roughness: 0.4 }), silver = mat(C.silver, { metalness: 0.85, roughness: 0.25 });
+  [-1, 1].forEach((sd) => {
+    const pts = [];
+    for (let i = 0; i <= 7; i++) {
+      const z = CZ - bspan / 2 + 0.25 + (i / 7) * (bspan - 0.5), y = deckY(z);
+      cyl(0.075, 0.085, 0.9, red, { x: sd * (BW - 0.1), y: y + 0.45, z, parent: scene }, 10);
+      ball(0.095, silver, { x: sd * (BW - 0.1), y: y + 0.95, z, parent: scene }, 12);
+      pts.push(new THREE.Vector3(sd * (BW - 0.1), y + 0.8, z));
+    }
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.045, 8), red, { parent: scene });
+    const pts2 = pts.map((v) => v.clone().setY(v.y - 0.4));
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 40, 0.03, 6), red, { parent: scene });
+  });
+
+  // ---------- flower beds (instanced so phones stay fast) ----------
+  const flowerGeo = new THREE.IcosahedronGeometry(0.075, 0);
+  const flowerPos = [];
+  const bed = (x, z, w, d) => {
+    mesh(new THREE.BoxGeometry(w, 0.18, d), mat(0x5b4636, { roughness: 1 }), { x, y: 0.09, z, parent: scene, cast: false });
+    mesh(new THREE.BoxGeometry(w - 0.1, 0.06, d - 0.1), mat(0x4f7d3c, { roughness: 1 }), { x, y: 0.2, z, parent: scene, cast: false });
+    const k = Math.round(w * d * 22);
+    for (let i = 0; i < k; i++) flowerPos.push([x + (rand() - 0.5) * (w - 0.2), 0.27 + rand() * 0.12, z + (rand() - 0.5) * (d - 0.2)]);
+    colliders.push({ x, z, r: Math.max(w, d) / 2 });
+  };
+  [[-4.2, CZ - 2.6, 3.2, 0.9], [4.2, CZ - 2.6, 3.2, 0.9], [-6.6, CZ + 2.7, 2.4, 0.9], [6.6, CZ + 2.7, 2.4, 0.9]].forEach((b) => bed(...b));
+  const flowerCols = [0xff6f91, 0xffffff, C.red, 0xf3cf63, 0xb48ae6, 0xff9e5e, 0xf7b6c8];
+  const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ roughness: 0.6 }), flowerPos.length);
+  flowerPos.forEach((fp, i) => { m4.compose(new THREE.Vector3(...fp), q4.identity(), one); flowers.setMatrixAt(i, m4); flowers.setColorAt(i, new THREE.Color(flowerCols[i % flowerCols.length])); });
+  scene.add(flowers);
+
+  // ---------- street lamps ----------
+  const lampMat = mat(0x22252b, { metalness: 0.5, roughness: 0.4 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xfff2d0, emissive: 0xffcf7a, emissiveIntensity: 1.3 });
+  [[-3.4, CZ + 2.4], [3.4, CZ + 2.4], [-2.2, CZ - 2.4], [2.2, CZ - 2.4]].forEach(([x, z]) => {
+    cyl(0.06, 0.09, 3.0, lampMat, { x, y: 1.5, z, parent: scene }, 10);
+    cyl(0.14, 0.14, 0.12, lampMat, { x, y: 3.05, z, parent: scene }, 10);
+    mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.36, 6), glowMat, { x, y: 3.28, z, parent: scene });
+    mesh(new THREE.ConeGeometry(0.22, 0.2, 6), lampMat, { x, y: 3.56, z, parent: scene });
+    colliders.push({ x, z, r: 0.25 });
+  });
+
+  // ---------- flower cart near the bridge ----------
+  {
+    const g = new THREE.Group(); g.position.set(-6.2, 0, 12.2); g.rotation.y = 0.7; scene.add(g);
+    box(1.5, 0.5, 0.8, mat(C.wood), { y: 0.7, parent: g });
+    [-1, 1].forEach((sd) => mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 20), mat(C.woodDark), { x: sd * 0.55, y: 0.34, z: 0.42, parent: g }));
+    for (let i = 0; i < 14; i++) ball(0.1, mat(flowerCols[i % 7]), { x: -0.6 + (i % 7) * 0.2, y: 1.02 + (i > 6 ? 0.08 : 0), z: i > 6 ? 0.15 : -0.15, parent: g }, 8);
+    colliders.push({ x: -6.2, z: 12.2, r: 1.0 });
+  }
+
   // ---------- wandering visitors (computer-controlled, not real people) ----------
   const npcs = [];
   for (let i = 0; i < 9; i++) {
     const c = chibi({ seed: 40 + i, cap: i % 3 === 0 ? [0xff7a2f, 0x7a62c9, C.red][i % 3] : undefined, backpack: i % 4 === 1 ? 0x3d7bd9 : undefined, long: i % 3 === 2 });
-    c.scale.setScalar(1.25);
+    c.scale.setScalar(1.05);
     const a = (i / 9) * Math.PI * 2;
-    c.position.set(Math.cos(a) * 8, 0, Math.sin(a) * 8);
+    c.position.set(Math.cos(a) * 6, 0, Math.sin(a) * 6 - 0.5);
     c.userData.target = null; c.userData.wait = rand() * 3;
     scene.add(c); npcs.push(c);
   }
-  const randPoint = () => { const a = Math.random() * Math.PI * 2, r = FOUNTAIN_R + 1.5 + Math.random() * (PLAZA_R - FOUNTAIN_R - 3); return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r); };
+  const blocked = (x, z) => Math.abs(z - CZ) < CW && Math.abs(x) > BW - 0.35;
+  const groundY = (x, z) => (Math.abs(x) <= BW && Math.abs(z - CZ) < bspan / 2 ? deckY(z) : 0);
+  const randPoint = () => { for (;;) { const a = Math.random() * Math.PI * 2, r = FOUNTAIN_R + 1.5 + Math.random() * (PLAZA_R - FOUNTAIN_R - 3); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!blocked(x, z) && Math.abs(z - CZ) > CW + 0.4) return new THREE.Vector3(x, 0, z); } };
 
   let clock = 0;
   return {
-    scene, pickables, colliders, shopSpots,
+    scene, pickables, colliders, shopSpots, blocked, groundY,
     spawn: new THREE.Vector3(0, 0, 11.5),
     update(dt) {
       clock += dt;
@@ -278,6 +363,7 @@ export function createVillage() {
         else if (dPos[i * 3 + 1] < 0.55) spawnDrop(i);
       }
       dGeo.attributes.position.needsUpdate = true;
+      water.color.setHSL(0.55, 0.45, 0.5 + Math.sin(clock * 0.8) * 0.02);
       npcs.forEach((c) => {
         const u = c.userData;
         if (!u.target) { u.wait -= dt; animateChibi(c, clock, 0); if (u.wait <= 0) u.target = randPoint(); return; }
@@ -286,7 +372,7 @@ export function createVillage() {
         if (dist < 0.3) { u.target = null; u.wait = 1 + Math.random() * 4; return; }
         d.normalize();
         const next = c.position.clone().addScaledVector(d, dt * 1.6);
-        if (Math.hypot(next.x, next.z) < FOUNTAIN_R + 0.6) { u.target = randPoint(); return; }
+        if (Math.hypot(next.x, next.z) < FOUNTAIN_R + 0.6 || blocked(next.x, next.z) || Math.abs(next.z - CZ) < CW + 0.2) { u.target = randPoint(); return; }
         c.position.copy(next);
         c.rotation.y = Math.atan2(d.x, d.z);
         animateChibi(c, clock, 1);
