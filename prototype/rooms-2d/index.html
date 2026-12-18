@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KOLLAB virtual pop-up</title>
+<meta name="claude:search" content="Preview of KOLLAB Saturday, a virtual K-beauty festival that opens on Saturdays. Check in at the red doors by picking a crew, building a face, and choosing a name and city, then get a member pass. Walk a pink lobby into a Beauty Room, a Brand Hall of brand booths, a KOLLAB Sound stage, a mirror Photo Club and a Korean-modern Founders Lounge, find hidden stars, score for your city, spin for coupons and enter a prize draw. Also called a virtual pop-up store or online beauty event.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* One look in both themes: white, KOLLAB red, black, silver foil. Display Instrument Serif, body Figtree. */
+:root{color-scheme:light;--red:#DC1F26;--red-d:#a8141a;--black:#0A0A0A;--white:#fff;--pink:#FFD9E2;--blush:#FFF1F4;--soft:#5f5f66;--yellow:#FFD84D;--foil:linear-gradient(110deg,#f4f5f7,#b9bcc4 30%,#fdfdfd 48%,#a9acb5 66%,#eceef1);--serif:"Instrument Serif",Georgia,serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--ko-title:"Figtree",system-ui,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--black);color:var(--black);font:500 15px/1.45 var(--body);overflow:hidden}
+img{max-width:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:800;font-size:.92rem;line-height:1.1;padding:.7rem 1.1rem;min-height:44px;border:1.5px solid var(--black);border-radius:999px;background:var(--red);color:#fff;cursor:pointer;text-decoration:none;box-shadow:3px 3px 0 var(--black)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--black)}
+.btn.ghost{background:#fff;color:var(--black)}
+.btn.dark{background:var(--black);color:#fff;box-shadow:3px 3px 0 var(--red)}
+.btn.sm{min-height:36px;padding:.4rem .8rem;font-size:.82rem}
+.btn:disabled{filter:grayscale(1);opacity:.55;cursor:default}
+.x{font-size:1.3rem;line-height:1;width:2.1rem;height:2.1rem;border:1.5px solid var(--black);border-radius:50%;background:#fff;color:var(--black);cursor:pointer;flex:none}
+.cap{font-size:.78rem;color:var(--soft);margin:0}
+.eyebrow{display:inline-block;font-size:.7rem;font-weight:900;letter-spacing:.08em;color:var(--red)}
+/* top bar */
+.bar{display:flex;align-items:center;gap:8px;background:var(--black);color:#fff;padding:7px max(10px,env(safe-area-inset-right,0px)) 7px max(10px,env(safe-area-inset-left,0px));overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.bar>*{flex:none}
+.bar .logo{height:20px;width:auto;display:block}
+.bar .when{font-size:.74rem;font-weight:800;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:.2rem .6rem;white-space:nowrap}
+.bar .sp{flex:1 1 auto}
+.chip{display:inline-flex;align-items:center;gap:.4rem;min-height:36px;padding:.25rem .7rem;border-radius:999px;border:1.5px solid #fff;background:transparent;color:#fff;font-weight:800;font-size:.8rem;cursor:pointer;white-space:nowrap}
+.chip b{background:var(--red);border-radius:999px;padding:.05rem .45rem;font-variant-numeric:tabular-nums}
+.chip.me{background:#fff;color:var(--black);padding-left:.25rem}
+.chip.me .av{width:28px;height:28px}
+.chip.icon{width:36px;padding:0;justify-content:center}
+.chip.icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.av{display:block;border-radius:50%;flex:none}
+/* stage + rooms */
+#stage{position:relative;overflow:hidden;background:#2a1720}
+.rstage{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:grab}
+.rbox{position:absolute;left:0;top:0;transition:transform .38s cubic-bezier(.5,0,.8,.4),opacity .38s}
+.rbox.zoom{transform:scale(1.9);opacity:0}
+.rbox.fade{animation:r-in .55s ease-out}
+@keyframes r-in{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+.rbox>img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:6px;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent;z-index:2}
+.pin i{position:relative;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--red);box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+.pin i::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid rgba(255,255,255,.9);animation:r-ring 1.8s ease-out infinite}
+@keyframes r-ring{from{transform:scale(.5);opacity:1}to{transform:scale(1.5);opacity:0}}
+.pin b{background:var(--black);color:#fff;font-weight:800;font-size:clamp(.7rem,1.2vw,.9rem);line-height:1.1;padding:.38rem .72rem;border-radius:999px;border:1.5px solid #fff;white-space:nowrap;box-shadow:3px 3px 0 var(--red)}
+.pin.door b{background:var(--red);box-shadow:3px 3px 0 var(--black)}
+.pin.open b{background:#fff;color:var(--black);border-style:dashed;border-color:var(--black);box-shadow:none}
+.pin:hover b{transform:translateY(-2px)}
+.star{position:absolute;transform:translate(-50%,-50%);width:clamp(26px,2.8vw,36px);height:clamp(26px,2.8vw,36px);background:none;border:0;padding:0;cursor:pointer;z-index:2;animation:r-tw 2.4s ease-in-out infinite}
+.star svg{width:100%;height:100%;fill:#fff;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #ffd6e0)}
+@keyframes r-tw{0%,100%{opacity:.4;transform:translate(-50%,-50%) scale(.8)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(20deg)}}
+.led{position:absolute;left:36%;top:33%;width:28%;z-index:1;pointer-events:none;text-align:center}
+.led .live{display:inline-flex;align-items:center;gap:.4rem;background:#000;color:#fff;border:2px solid #fe2c55;border-radius:999px;font-weight:900;font-size:clamp(.6rem,1.1vw,.9rem);padding:.28rem .7rem}
+.led .live i{width:.55rem;height:.55rem;border-radius:50%;background:#fe2c55;animation:r-blink 1.2s steps(2) infinite}
+@keyframes r-blink{50%{opacity:.35}}
+.led .eq{display:flex;justify-content:center;align-items:flex-end;gap:5%;height:clamp(28px,5vw,64px);margin-top:6%}
+.led .eq span{width:6%;background:#fff;border-radius:3px 3px 0 0;box-shadow:0 0 10px #fff;height:15%}
+.led.on .eq span{animation:r-eq .5s ease-in-out infinite alternate}
+.led .eq span:nth-child(2){animation-delay:-.3s}.led .eq span:nth-child(3){animation-delay:-.1s}.led .eq span:nth-child(4){animation-delay:-.4s}.led .eq span:nth-child(5){animation-delay:-.2s}.led .eq span:nth-child(6){animation-delay:-.35s}.led .eq span:nth-child(7){animation-delay:-.15s}
+@keyframes r-eq{from{height:15%}to{height:100%}}
+.amb{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.amb span{position:absolute;bottom:-10px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.8);opacity:0;animation:r-float linear infinite}
+@keyframes r-float{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-70vh);opacity:0}}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.fx .heart{position:absolute;bottom:-30px;font-size:26px;animation:r-up 2.4s ease-out forwards}
+@keyframes r-up{to{transform:translateY(-75vh) scale(1.4);opacity:0}}
+.fx .burst{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 14px 6px #fff;animation:r-burst .7s ease-out forwards}
+@keyframes r-burst{to{transform:scale(7);opacity:0}}
+.rhint{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:3;background:rgba(10,10,10,.8);color:#fff;font-size:.78rem;font-weight:700;padding:.38rem .85rem;border-radius:999px;white-space:nowrap;pointer-events:none;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:6px;justify-content:safe center;padding:8px max(10px,env(safe-area-inset-right,0px)) 10px max(10px,env(safe-area-inset-left,0px));overflow-x:auto;scrollbar-width:none;background:linear-gradient(transparent,rgba(10,10,10,.55))}
+.dock::-webkit-scrollbar{display:none}
+.dock button{flex:none;min-height:40px;padding:.35rem .85rem;border-radius:999px;border:1.5px solid #fff;background:rgba(10,10,10,.72);color:#fff;font-weight:800;font-size:.8rem;cursor:pointer;white-space:nowrap}
+.dock button[aria-current="true"]{background:var(--red);border-color:#fff}
+.rcard{position:absolute;left:12px;bottom:64px;z-index:5;width:min(350px,calc(100% - 24px));max-height:calc(100% - 84px);overflow:auto;background:#fff;border:1.5px solid var(--black);box-shadow:6px 6px 0 var(--red);padding:14px 14px 12px}
+.rcard>.x{position:absolute;right:8px;top:8px;z-index:2}
+.rcard h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:1.7rem;line-height:1.05;margin:0 34px 6px 0}
+.rcard p,.sheet p{margin:0 0 8px;font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e3e3e1;padding:.45rem 0;font-size:.88rem}
+.kv b{font-weight:800;text-align:right}
+.rcard.prodcard{padding:0}
+/* sheets */
+.sheet{position:absolute;right:0;top:0;bottom:0;z-index:8;width:min(400px,100%);background:#fff;border-left:1.5px solid var(--black);box-shadow:-8px 0 0 rgba(220,31,38,.9);padding:16px 16px 20px;overflow:auto;animation:s-in .28s ease-out}
+@keyframes s-in{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.sheet>.x{position:absolute;right:12px;top:12px}
+.sheet h3{font-size:2rem;margin-bottom:10px}
+.sheet h4{margin:16px 0 6px;font-size:.78rem;font-weight:900;letter-spacing:.06em}
+/* pass */
+.pass{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--red);color:#fff;border:1.5px solid var(--black);border-radius:14px;padding:14px;box-shadow:5px 5px 0 var(--black);overflow:hidden}
+.pass::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;background:var(--foil);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);opacity:.9}
+.pass .av{width:92px;height:92px;border:3px solid #fff;position:relative;z-index:1}
+.pass img{height:15px;width:auto;display:block}
+.pass>div:nth-child(2){padding-right:34px}
+.pass .k{font-size:.66rem;font-weight:900;letter-spacing:.1em;opacity:.9;display:block;margin-top:5px}
+.pass .n{font-family:var(--serif);font-size:1.9rem;line-height:1;display:block;overflow-wrap:anywhere}
+.pass .c{font-weight:900;font-size:.8rem;letter-spacing:.05em;display:block;margin-top:4px}
+.pass .f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;border-top:1.5px dashed rgba(255,255,255,.6);padding-top:8px;font-weight:800;font-size:.8rem;font-variant-numeric:tabular-nums;position:relative;z-index:1}
+.foil{background:var(--foil);color:var(--black);font-weight:900;font-size:.7rem;letter-spacing:.06em;padding:.2rem .55rem;border-radius:4px;border:1px solid var(--black)}
+/* leaderboard, quests */
+.lb{display:grid;gap:6px;margin:10px 0}
+.lb div{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.86rem;font-weight:700;position:relative;padding:.4rem .55rem;border:1.5px solid #e3e3e1;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+.lb div i{position:absolute;left:0;top:0;bottom:0;background:var(--pink);z-index:0;transition:width .6s}
+.lb div span,.lb div b{position:relative;z-index:1}
+.lb .me{border-color:var(--black);box-shadow:3px 3px 0 var(--red)}
+.lb .me i{background:#ffb3c2}
+.qs{display:grid;gap:6px;margin:10px 0;padding:0;list-style:none}
+.qs li{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:8px;align-items:center;padding:.5rem .6rem;border:1.5px solid #e3e3e1;border-radius:8px;font-size:.88rem;font-weight:700}
+.qs li u{width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid var(--black);display:grid;place-items:center;text-decoration:none;font-size:.8rem;font-weight:900}
+.qs li.done u{background:var(--red);border-color:var(--red);color:#fff}
+.qs li.done{background:var(--blush)}
+.wall{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0}
+.wall span{aspect-ratio:1/1;border-radius:50%;border:1.5px dashed #b9b9c2;background:var(--blush);display:block}
+.wall .av{width:100%;height:auto;aspect-ratio:1/1;box-shadow:0 0 0 2px var(--red)}
+.drum{border:1.5px solid var(--black);border-radius:12px;background:var(--black);color:#fff;text-align:center;padding:14px;margin:10px 0}
+.drum b{display:block;font-family:var(--serif);font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.drum span{font-size:.8rem;font-weight:700}
+/* intro */
+.intro{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:58px 14px 14px;overflow:auto}
+.intro .door{position:absolute;top:0;bottom:0;width:50.2%;background:var(--red);transition:transform 1.1s cubic-bezier(.7,0,.2,1);box-shadow:inset 0 0 0 10px var(--red-d),inset 0 0 0 12px rgba(255,255,255,.25)}
+.intro .door.l{left:0;border-right:2px solid var(--black)}.intro .door.r{right:0;border-left:2px solid var(--black)}
+.intro .door::before{content:"";position:absolute;top:50%;width:14px;height:90px;margin-top:-45px;border-radius:8px;background:var(--foil);border:1.5px solid var(--black)}
+.intro .door.l::before{right:18px}.intro .door.r::before{left:18px}
+.intro .door::after{content:"";position:absolute;inset:8% 14%;border:2px solid rgba(255,255,255,.28);border-radius:999px 999px 0 0}
+  .intro .door span{position:absolute;left:50%;top:50%;width:min(46%,230px);transform:translate(-50%,-50%);opacity:.16}
+.intro .door span img{display:block;width:100%}
+.marq{position:absolute;left:0;right:0;top:0;z-index:3;background:var(--black);color:#fff;border-bottom:2px solid #fff;overflow:hidden;white-space:nowrap;font-weight:900;font-size:.8rem;letter-spacing:.12em;padding:.45rem 0;transition:transform .5s}
+.marq div{display:inline-block;animation:m-run 22s linear infinite}
+@keyframes m-run{to{transform:translateX(-50%)}}
+.bulbs{position:absolute;left:0;right:0;top:34px;z-index:3;height:14px;background-image:radial-gradient(circle,#fff 0 4px,#ffe27a 4px 5px,transparent 6px);background-size:28px 14px;animation:kv-bl 1s steps(2) infinite;transition:opacity .4s}
+.intro.open .marq{transform:translateY(-110%)}.intro.open .bulbs{opacity:0}
+.intro.open .door.l{transform:translateX(-101%)}.intro.open .door.r{transform:translateX(101%)}
+.intro.open .icard{opacity:0;transform:scale(.94);pointer-events:none}
+.icard{position:relative;z-index:2;width:min(620px,100%);background:#fff;border:1.5px solid var(--black);border-radius:18px;box-shadow:8px 8px 0 var(--black);padding:18px;transition:opacity .4s,transform .4s;max-height:100%;overflow:auto}
+.icard h1{font-family:var(--serif);font-weight:400;font-size:clamp(2rem,6vw,3rem);line-height:1.02;margin:0 0 6px;text-wrap:balance}
+.icard h1 em{color:var(--red)}
+.icard h2{font-family:var(--serif);font-weight:400;font-size:1.8rem;line-height:1.05;margin:0 0 4px}
+.icard p{margin:0 0 10px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.hero .sq{width:96px;height:96px;border-radius:14px;border:1.5px solid var(--black);display:block}
+.cd{display:flex;gap:8px;margin:10px 0}
+.cd div{flex:1;border:1.5px solid var(--black);border-radius:10px;padding:.4rem;text-align:center;background:var(--blush)}
+.cd b{display:block;font-family:var(--serif);font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums}
+.cd span{font-size:.68rem;font-weight:800}
+.steps{display:flex;gap:5px;margin-bottom:12px}
+.steps i{flex:1;height:5px;border-radius:3px;background:#e3e3e1}
+.steps i.on{background:var(--red)}
+.crews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.crews button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px;border:1.5px solid var(--black);border-radius:12px;background:#fff;cursor:pointer}
+.crews button[aria-pressed="true"],.opts button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--red);background:var(--blush)}
+.crews .av{width:56px;height:56px}
+.crews b{display:block;font-weight:900}
+.crews span{display:block;font-size:.78rem;color:var(--soft);line-height:1.25}
+.face{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+#facePrev .av{width:132px;height:132px;border:3px solid var(--black)}
+.optl{font-size:.7rem;font-weight:900;letter-spacing:.06em;margin:8px 0 4px;display:block}
+.optl:first-child{margin-top:0}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-width:44px;min-height:40px;padding:.3rem .6rem;border:1.5px solid var(--black);border-radius:999px;background:#fff;font-weight:800;font-size:.8rem;cursor:pointer}
+.opts button.sw{width:40px;min-width:40px;padding:0;border-radius:50%}
+.field{display:block;margin-bottom:10px}
+.field span{display:block;font-size:.7rem;font-weight:900;letter-spacing:.06em;margin-bottom:4px}
+.field input{width:100%;font:inherit;font-size:16px;font-weight:700;padding:.65rem .8rem;border:1.5px solid var(--black);border-radius:10px;background:#fff;color:var(--black)}
+.inav{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+.reveal{animation:p-slam .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes p-slam{0%{transform:scale(2.2) rotate(-8deg);opacity:0}60%{transform:scale(.96) rotate(1deg);opacity:1}100%{transform:none}}
+/* toast, slam */
+.toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:30;background:var(--black);color:#fff;font-weight:700;font-size:.86rem;padding:.55rem 1rem;border-radius:999px;border:1.5px solid #fff;max-width:calc(100% - 24px);text-align:center}
+.slam{position:absolute;left:50%;top:44%;z-index:29;transform:translate(-50%,-50%);background:var(--red);color:#fff;border:2px solid #fff;box-shadow:6px 6px 0 var(--black);border-radius:14px;padding:.7rem 1.2rem;text-align:center;font-weight:900;pointer-events:none;animation:q-slam 1.9s ease-out forwards;width:max-content;max-width:calc(100% - 24px);font-size:.84rem}
+.slam b{display:block;font-family:var(--serif);font-weight:400;font-size:2rem;line-height:1}
+@keyframes q-slam{0%{transform:translate(-50%,-50%) scale(2.6) rotate(-14deg);opacity:0}18%{transform:translate(-50%,-50%) scale(.94) rotate(3deg);opacity:1}26%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+/* photo booth */
+.booth{position:absolute;inset:0;z-index:9;background:rgba(10,10,10,.86);display:flex;align-items:center;justify-content:center;gap:18px;padding:14px;overflow:auto;flex-wrap:wrap}
+.booth>.x{position:absolute;right:12px;top:12px}
+.shot{position:relative;height:min(74vh,580px);aspect-ratio:9/16;max-width:100%;border:3px solid #fff;box-shadow:8px 8px 0 var(--red);background:#000;flex:0 0 auto;container-type:size;overflow:hidden}
+.shot>img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .t{position:absolute;left:0;right:0;top:0;height:14%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;color:#fff}
+.shot .t img{height:4.2cqh;width:auto}
+.shot .t em{font-family:var(--serif);font-size:4.4cqh;line-height:.9}
+.shot .t .pill{background:#fff;color:var(--red);font-weight:900;font-size:1.9cqh;letter-spacing:.06em;padding:.5cqh 2cqh;border-radius:999px}
+.shot .b{position:absolute;left:0;right:0;bottom:0;height:13.5%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqh;color:#fff;text-align:center;padding:0 4cqw}
+.shot .b b{font-weight:900;font-size:2.3cqh;letter-spacing:.04em}
+.shot .b span{font-size:1.7cqh;font-weight:700}
+.shot .me{position:absolute;right:9%;bottom:17%;width:30%;transform:rotate(6deg);filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(4px 6px 6px rgba(0,0,0,.35))}
+.shot .me .av{width:100%;height:auto}
+.shot .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.shot .flash.on{animation:b-flash .6s ease-out}
+@keyframes b-flash{0%{opacity:1}100%{opacity:0}}
+.shot .count{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);font-size:7rem;color:#fff;text-shadow:0 0 20px rgba(0,0,0,.5)}
+.booth .side{display:flex;flex-direction:column;gap:10px;max-width:300px;color:#fff}
+.booth .side h3{font-family:var(--serif);font-weight:400;font-size:2rem;line-height:1;margin:0}
+.booth .side p{margin:0;font-size:.88rem}
+/* lucky spin */
+.spin{position:absolute;inset:0;z-index:9;overflow:auto;background:radial-gradient(circle at 50% 42%,#ff4257 0,#c30019 52%,#4f0009 100%);color:#fff;text-align:center;padding:14px;display:grid;place-items:center}
+.spin::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,rgba(255,226,122,.16) 0 9deg,transparent 9deg 18deg);animation:kv-rot 40s linear infinite;pointer-events:none}
+@keyframes kv-rot{to{transform:rotate(360deg)}}
+.spin-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+.spin h3{font-weight:900;font-size:clamp(1.35rem,4.2vw,2.1rem);margin:0;color:#ffe27a;text-shadow:0 3px 0 #6d000d;letter-spacing:.02em}
+.spin p{margin:0;font-weight:700;font-size:.92rem}
+.spin>.x{position:absolute;right:12px;top:12px;z-index:3}
+.spin canvas#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.bigwheel{position:relative;width:min(310px,72vw,58vh);aspect-ratio:1/1;max-width:100%;margin:8px 0 4px}
+.bigwheel canvas{width:100%;height:100%;border-radius:50%;transition:transform 4.4s cubic-bezier(.1,.75,.08,1);box-shadow:0 0 0 10px #f2b632,0 0 0 15px #7a4a00,0 14px 34px rgba(0,0,0,.55)}
+.bigwheel::before{content:"";position:absolute;left:50%;top:-22px;transform:translateX(-50%);border:15px solid transparent;border-top:30px solid #ffe27a;z-index:3;filter:drop-shadow(0 3px 0 #6d000d)}
+.bl{position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px #ffe27a;animation:kv-bl .8s steps(2) infinite;z-index:2}
+.bl:nth-child(even){animation-delay:.4s}
+@keyframes kv-bl{50%{opacity:.25}}
+.spin-go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%;aspect-ratio:1/1;border-radius:50%;border:4px solid #7a4a00;background:radial-gradient(circle at 35% 30%,#fff3b8,#f2b632 60%,#c98a00);color:#6d000d;font-weight:900;font-size:clamp(.9rem,3vw,1.15rem);cursor:pointer;z-index:3;box-shadow:0 4px 0 #7a4a00}
+.spin-go:disabled{filter:grayscale(.5);cursor:default}
+.coupon{background:#fff;color:var(--black);border:2.5px dashed var(--red);border-radius:12px;padding:.8rem 1.1rem;display:flex;flex-direction:column;gap:.35rem;align-items:center;min-width:min(280px,80vw)}
+.coupon b{font-weight:900;font-size:1.25rem;color:var(--red)}
+.coupon code{font-family:ui-monospace,Menlo,monospace;font-size:1.15rem;font-weight:800;letter-spacing:.08em;user-select:all}
+/* brand store */
+.store{position:absolute;inset:0;z-index:7;background:#f3e2b8;overflow:hidden}
+.store-top{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--yellow);border-bottom:1.5px solid var(--black)}
+.store-brand{font-family:var(--serif);font-size:1.7rem;line-height:1}
+.pstage{position:absolute;left:0;right:0;bottom:0;top:58px;overflow:hidden;touch-action:pan-y;cursor:grab;background:#f3e2b8}
+.pimgbox{position:absolute;left:0;top:0}
+.pimgbox>img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pimgbox video{position:absolute;left:33.9%;top:22.5%;width:32.2%;height:29.2%;object-fit:cover;background:#111;pointer-events:none}
+.pglow{position:absolute;left:33.9%;top:22.5%;width:32.2%;height:29.2%;box-shadow:0 0 40px 6px rgba(255,236,170,.55);pointer-events:none}
+.tvlive{position:absolute;left:34.6%;top:23.6%;z-index:2;display:inline-flex;align-items:center;gap:.4rem;background:#000;color:#fff;text-decoration:none;font-weight:800;font-size:clamp(.62rem,1.15vw,.92rem);padding:.32rem .7rem .32rem .55rem;border-radius:999px;border:2px solid #fe2c55;box-shadow:3px 3px 0 #25f4ee}
+.tvlive i{width:.6rem;height:.6rem;border-radius:50%;background:#fe2c55;animation:r-blink 1.2s steps(2) infinite}
+.hot{position:absolute;width:5.6%;transform:translate(-50%,-100%);background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.hot svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 6px rgba(80,50,0,.28));transition:transform .2s}
+.hot.img{width:auto}
+.hot.img img{display:block;height:auto;max-width:none;filter:drop-shadow(0 8px 6px rgba(0,0,0,.3));transition:transform .2s}
+.hot:hover svg,.hot.img:hover img{transform:translateY(-5%) scale(1.05)}
+.htag{position:absolute;bottom:104%;left:50%;transform:translateX(-50%) rotate(-3deg);background:var(--red);color:#fff;font-family:var(--serif);font-size:clamp(.8rem,1.6vw,1.25rem);line-height:1;padding:.25rem .5rem;border-radius:4px;white-space:nowrap;box-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.pcard{background:#fff;border:1.5px solid var(--black);display:flex;flex-direction:column;position:relative}
+.pbox{position:absolute;left:12px;bottom:12px;width:min(330px,calc(100% - 24px));z-index:3;box-shadow:6px 6px 0 var(--black);max-height:calc(100% - 78px);overflow:auto}
+.pbox>.x{position:absolute;left:8px;top:8px;z-index:2}
+.pcimg{aspect-ratio:16/9;max-width:100%;overflow:hidden;border-bottom:1.5px solid var(--black);background:#f5f5f5}
+.pcimg.cut{background:radial-gradient(circle at 50% 60%,#fff,#eee)}
+.pcimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pcimg.cut img{object-fit:contain;padding:8px}
+.ptag{position:absolute;top:10px;right:-6px;background:var(--red);color:#fff;font-family:var(--serif);font-size:1.35rem;line-height:1;padding:.3rem .6rem .34rem 1rem;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);transform:rotate(4deg)}
+.ptag s{font-family:var(--body);font-size:.7rem;margin-left:.3rem}
+.pinfo{padding:.7rem;display:flex;flex-direction:column;gap:.45rem}
+.pinfo h4{margin:0;font-weight:900;font-size:.95rem;line-height:1.3}
+.pinfo ul{margin:0;padding-left:1.05rem;font-size:.86rem}
+.pkeys{display:flex;flex-wrap:wrap;gap:4px}
+.pkeys span{font-size:.7rem;font-weight:800;border:1.5px solid var(--black);border-radius:999px;padding:.05rem .45rem;background:var(--yellow)}
+.pnote{font-size:.76rem;color:var(--soft)}
+.pinfo .btn{font-size:.84rem;padding:.5rem .8rem;min-height:40px}
+.cartbox{position:absolute;top:62px;right:12px;width:min(320px,calc(100% - 24px));background:#fff;border:1.5px solid var(--black);box-shadow:6px 6px 0 var(--black);padding:.8rem;z-index:4;display:flex;flex-direction:column;gap:.55rem;font-size:.88rem}
+.cline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;align-items:center;border-bottom:1.5px dashed var(--black);padding-bottom:.5rem}
+.qty{display:flex;align-items:center;gap:.4rem;font-variant-numeric:tabular-nums}
+.qty button{font-weight:800;width:1.9rem;height:1.9rem;border:1.5px solid var(--black);border-radius:50%;background:#fff;cursor:pointer}
+.ctotal{display:flex;justify-content:space-between;font-weight:800;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.crews{grid-template-columns:1fr}.face{grid-template-columns:1fr;justify-items:center}.face>div{justify-self:stretch}.hero{grid-template-columns:1fr}.hero .sq{width:72px;height:72px}.bar .when{display:none}}
+@media (max-height:480px){.icard{padding:12px}.icard h1{font-size:1.7rem}.hero .sq{width:64px;height:64px}.cd b{font-size:1.2rem}#facePrev .av{width:96px;height:96px}.crews .av{width:40px;height:40px}.crews span{display:none}.rcard{bottom:56px}.pass .av{width:64px;height:64px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <img class="logo" src="logo-white.png" alt="KOLLAB">
+    <span class="when">Saturdays · Grand opening Jan 30, 2027</span>
+    <button class="chip" type="button" data-sheet="about">Preview</button>
+    <span class="sp"></span>
+    <button class="chip" type="button" data-sheet="city" id="chipCity">City <b>–</b></button>
+    <button class="chip" type="button" data-sheet="quests" id="chipQuest">Quests <b>0/6</b></button>
+    <button class="chip" type="button" data-sheet="draw" id="chipDraw">Draw <b>0</b></button>
+    <button class="chip me" type="button" data-sheet="pass" id="chipMe">Pass</button>
+    <button class="chip icon" type="button" id="btnSound" aria-label="Sound on or off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndW" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+    <button class="chip icon" type="button" id="btnFs" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </header>
+  <main id="stage">
+    <div class="rstage" id="rStage"><div class="rbox" id="rBox"><img id="rImg" alt=""><div id="rHots"></div></div></div>
+    <div class="amb" id="amb" aria-hidden="true"></div>
+    <div class="fx" id="fx" aria-hidden="true"></div>
+    <div class="rhint" id="rHint" hidden></div>
+    <nav class="dock" id="dock" aria-label="Rooms">
+      <button type="button" data-room="lobby">Lobby</button>
+      <button type="button" data-room="beauty">Beauty Room</button>
+      <button type="button" data-room="brands">Brand Hall</button>
+      <button type="button" data-room="sound">KOLLAB Sound</button>
+      <button type="button" data-room="photo">Photo Club</button>
+      <button type="button" data-room="lounge">Founders Lounge</button>
+    </nav>
+    <div class="rcard" id="rCard" hidden></div>
+    <div class="store" id="store" hidden>
+      <div class="store-top"><button class="btn ghost sm" id="stBack" type="button">← Back</button><span class="store-brand" id="stBrand"></span><button class="btn dark sm" id="cartBtn" type="button">Cart <span id="cartN">0</span></button></div>
+      <div class="cartbox" id="cartBox" hidden></div>
+      <div class="pcard pbox" id="pBox" hidden></div>
+      <div class="pstage" id="pStage"><div class="pimgbox" id="pImgBox"><img id="pImg" alt="Brand store interior"><video id="pVid" muted loop playsinline preload="none"></video><div class="pglow"></div><a class="tvlive" href="https://www.tiktok.com/@kollab_la/live" target="_blank" rel="noopener"><i></i>LIVE on TikTok · Watch now</a><div id="pHots"></div></div></div>
+    </div>
+    <div class="booth" id="booth" hidden>
+      <button class="x" type="button" data-close="booth" aria-label="Close">×</button>
+      <div class="shot" id="shot"><img src="frame-base.webp" alt="Photo Club frame with the KOLLAB bunny in the mirror room"><div class="t" id="shT"></div><div class="me" id="shMe"></div><div class="b" id="shB"></div><div class="count" id="shCount" hidden></div><div class="flash" id="shFlash"></div></div>
+      <div class="side">
+        <h3>KOLLAB Photo Club</h3>
+        <p id="shMsg">Pick a frame, then take your photo.</p>
+        <div class="row"><button class="btn ghost sm" type="button" data-frame="sat" aria-pressed="true">Saturday frame</button><button class="btn ghost sm" type="button" data-frame="city" aria-pressed="false">City Club frame</button></div>
+        <div class="row"><button class="btn" type="button" id="shGo">Take photo</button></div>
+        <p class="cap" style="color:#ddd">Preview. The live version puts you in the frame with your camera or a selfie upload and saves a 1080 × 1920 story.</p>
+      </div>
+    </div>
+    <div class="spin" id="spin" hidden>
+      <button class="x" type="button" data-close="spin" aria-label="Close">×</button>
+      <canvas id="confetti"></canvas>
+      <div class="spin-in">
+        <h3>SATURDAY LUCKY SPIN</h3>
+        <p>One spin every Saturday. Win an instant coupon.</p>
+        <div class="bigwheel" id="bigWheel"><canvas id="wheelCv" width="640" height="640"></canvas><button class="spin-go" id="spinGo" type="button">SPIN</button></div>
+        <div class="coupon" id="coupon" hidden></div>
+      </div>
+    </div>
+    <div class="sheet" id="sheet" hidden></div>
+    <div class="intro" id="intro"><div class="door l"><span><img src="logo-stack-white.png" alt=""></span></div><div class="door r"><span><img src="logo-stack-white.png" alt=""></span></div><div class="marq" aria-hidden="true"><div>SHOP · PLAY · LISTEN · CONNECT · CREATE · KOLLAB SATURDAY · GRAND OPENING 01.30.2027 · SHOP · PLAY · LISTEN · CONNECT · CREATE · KOLLAB SATURDAY · GRAND OPENING 01.30.2027 · SHOP · PLAY · LISTEN · CONNECT · CREATE · KOLLAB SATURDAY · GRAND OPENING 01.30.2027 · SHOP · PLAY · LISTEN · CONNECT · CREATE · KOLLAB SATURDAY · GRAND OPENING 01.30.2027 · </div></div><div class="bulbs" aria-hidden="true"></div><div class="icard" id="icard"></div></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </main>
+</div>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[].slice.call(document.querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>('000'+n).slice(-4), PI=Math.PI;
+const OPEN=new Date(2027,0,30,10,0,0);
+
+/* ---------- saved state (this browser only) ---------- */
+const KEY='kollab.saturday.v2';
+let S={p:null,stars:{},q:{},pts:0,tix:0,spun:false,frame:'sat',mute:false};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- avatar ---------- */
+const SKIN=['#FFE0C7','#F6C9A0','#E0A878','#B97A4E','#7A4A2B'];
+const HAIRC=['#1b1412','#5a3521','#d9a441','#ff7fb0','#c8ccd2','#DC1F26'];
+const HAIRS=[['bob','Bob'],['long','Long'],['pony','Ponytail'],['bun','Bun'],['short','Short'],['curly','Curly']];
+const MOODS=[['smile','Smile'],['wink','Wink'],['wow','Wow'],['cool','Shades']];
+const CREWS={
+  glow:{n:'Glow Getter',d:'Skincare first. You read every ingredient list.',bg:'#FFD1DC',fit:'#ff8fb1'},
+  stage:{n:'Stage Kid',d:'Here for the music. Front row at KOLLAB Sound.',bg:'#2a2a31',fit:'#0A0A0A'},
+  snap:{n:'Photo Clubber',d:'Lives for the mirror shot. Camera roll is full.',bg:'#FFE27A',fit:'#ffffff'},
+  scout:{n:'Trend Scout',d:'First to find the next K-brand before it lands.',bg:'#CFE4FF',fit:'#DC1F26'}};
+const STARP='M12 0C12.8 7.5 16.5 11.2 24 12 16.5 12.8 12.8 16.5 12 24 11.2 16.5 7.5 12.8 0 12 7.5 11.2 11.2 7.5 12 0Z';
+let avN=0;
+function avatar(c,label){
+  const id='av'+(++avN),sk=SKIN[c.skin]||SKIN[1],hc=HAIRC[c.hc]||HAIRC[0],cr=CREWS[c.crew]||CREWS.glow,h=c.hair,ink='#1b1412';
+  let back='',front='<path d="M34 56Q32 28 60 27Q88 28 86 56Q80 42 60 42Q40 42 34 56Z" fill="'+hc+'"/>';
+  if(h==='long')back='<path d="M27 64Q22 22 60 20Q98 22 93 64L97 116H23Z" fill="'+hc+'"/>';
+  else if(h==='bob')back='<path d="M27 62Q23 22 60 20Q97 22 93 62L94 84Q60 92 26 84Z" fill="'+hc+'"/>';
+  else if(h==='pony')back='<path d="M30 58Q26 22 60 21Q94 22 90 58Z" fill="'+hc+'"/><path d="M86 38Q112 42 105 78Q101 94 92 84Q99 66 85 52Z" fill="'+hc+'"/>';
+  else if(h==='bun')back='<circle cx="60" cy="15" r="11" fill="'+hc+'"/><path d="M30 58Q26 22 60 21Q94 22 90 58Z" fill="'+hc+'"/>';
+  else if(h==='curly'){back=[[34,44,13],[29,62,12],[42,29,13],[60,23,14],[78,29,13],[86,44,13],[91,62,12]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="'+hc+'"/>').join('');front='<path d="M34 52Q36 30 60 29Q84 30 86 52Q74 40 60 42Q46 40 34 52Z" fill="'+hc+'"/>'}
+  else front='<path d="M34 54Q32 26 60 26Q90 27 86 54Q78 34 52 38Q40 40 34 54Z" fill="'+hc+'"/>';
+  const fit={glow:'<path d="M50 92Q60 104 70 92" fill="none" stroke="#fff" stroke-width="3"/><path d="M56 100v12M64 100v12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+    stage:'<path d="M46 92L60 114L74 92" fill="none" stroke="#DC1F26" stroke-width="3"/><path transform="translate(78 100) scale(.5)" d="'+STARP+'" fill="#d9dbe0"/>',
+    snap:'<path d="M38 94L80 126" stroke="#DC1F26" stroke-width="6"/>',
+    scout:'<path d="M48 92Q60 101 72 92" stroke="#fff" stroke-width="4" fill="none"/><rect x="74" y="103" width="13" height="13" rx="2" fill="#fff"/><path d="M78 106v7M83 106l-4 3.5 4 3.5" stroke="#DC1F26" stroke-width="1.8" fill="none"/>'}[c.crew]||'';
+  const acc={glow:'<path transform="translate(73 27) scale(.72)" d="'+STARP+'" fill="#fff" stroke="'+ink+'" stroke-width="1.6"/>',
+    stage:'<path d="M33 56Q33 22 60 22Q87 22 87 56" fill="none" stroke="#DC1F26" stroke-width="5"/><rect x="27" y="51" width="11" height="19" rx="5.5" fill="#DC1F26"/><rect x="82" y="51" width="11" height="19" rx="5.5" fill="#DC1F26"/>',
+    snap:'<path d="M32 46Q33 19 60 19Q87 19 88 46Z" fill="#DC1F26"/><rect x="30" y="41" width="60" height="10" rx="5" fill="#a8141a"/><circle cx="60" cy="17" r="5.5" fill="#fff"/>',
+    scout:'<path d="M33 44Q35 20 60 20Q85 20 87 44Z" fill="#0A0A0A"/><path d="M33 43H100Q100 50 88 50H33Z" fill="#0A0A0A"/><path transform="translate(54 26) scale(.5)" d="'+STARP+'" fill="#fff"/>'}[c.crew]||'';
+  const eye=(x,big)=>'<circle cx="'+x+'" cy="61" r="'+(big?4.6:3.7)+'" fill="'+ink+'"/><circle cx="'+(x+1.3)+'" cy="59.6" r="1.2" fill="#fff"/>';
+  let face=eye(50)+eye(70),mouth='<path d="M53 72Q60 79 67 72" stroke="#7a2a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  if(c.mood==='wink')face='<path d="M46 62Q50 57 54 62" stroke="'+ink+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+eye(70);
+  if(c.mood==='wow'){face=eye(50,1)+eye(70,1);mouth='<ellipse cx="60" cy="75" rx="3.6" ry="4.4" fill="#7a2a2a"/>'}
+  if(c.mood==='cool'){face='<rect x="40" y="55" width="18" height="12" rx="5.5" fill="#0A0A0A"/><rect x="62" y="55" width="18" height="12" rx="5.5" fill="#0A0A0A"/><path d="M57 59h6M40 59l-6-2M80 59l6-2" stroke="#0A0A0A" stroke-width="2.2"/><path d="M44 58l5 0" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>';mouth='<path d="M54 74Q62 78 67 72" stroke="#7a2a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'}
+  return '<svg class="av" viewBox="0 0 120 120" role="img" aria-label="'+esc(label||'Avatar')+'"><defs><clipPath id="'+id+'"><circle cx="60" cy="60" r="60"/></clipPath></defs><g clip-path="url(#'+id+')"><rect width="120" height="120" fill="'+cr.bg+'"/>'+back+
+    '<path d="M14 126Q16 96 46 92L74 92Q104 96 106 126Z" fill="'+cr.fit+'" stroke="'+ink+'" stroke-width="1.5"/>'+fit+
+    '<rect x="53" y="78" width="14" height="18" rx="5" fill="'+sk+'"/><circle cx="34.5" cy="60" r="5" fill="'+sk+'"/><circle cx="85.5" cy="60" r="5" fill="'+sk+'"/><ellipse cx="60" cy="58" rx="26" ry="28" fill="'+sk+'"/>'+
+    front+face+'<ellipse cx="43.5" cy="69.5" rx="5" ry="3" fill="#ff6f91" opacity=".42"/><ellipse cx="76.5" cy="69.5" rx="5" ry="3" fill="#ff6f91" opacity=".42"/>'+mouth+acc+'</g></svg>';
+}
+
+/* ---------- sound (made in the browser, starts only after a tap) ---------- */
+let AC=null,beatT=0,beatI=0;
+function ac(){if(S.mute)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(f,d,type,vol,t,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();t=t||a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const chime=()=>[880,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.28,'triangle',.07),i*90));
+const tick=()=>tone(520,.06,'square',.03);
+const BASS=[55,55,0,55,65.4,0,49,0,55,55,0,55,73.4,0,65.4,0],LEAD=[440,0,523,0,659,0,523,587,0,440,0,523,784,0,659,0];
+function beatStep(){const a=ac();if(!a)return;const i=beatI++%16;if(i%4===0)tone(150,.14,'sine',.3,0,45);if(i%2===1)tone(7000,.03,'square',.012);if(i%8===4)tone(1800,.06,'triangle',.05);if(BASS[i])tone(BASS[i]*2,.15,'sawtooth',.045);if(LEAD[i])tone(LEAD[i],.12,'square',.022)}
+function beat(on){clearInterval(beatT);beatT=0;const l=$('.led');if(l)l.classList.toggle('on',!!on);if(on&&ac()){beatI=0;beatT=setInterval(beatStep,125)}}
+
+/* ---------- toast, slam ---------- */
+let toastT=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
+function slam(big,small){const d=document.createElement('div');d.className='slam';const b=document.createElement('b');b.textContent=big;d.appendChild(b);d.appendChild(document.createTextNode(small));$('#stage').appendChild(d);setTimeout(()=>d.remove(),2000)}
+
+/* ---------- score: quests, city points, draw tickets ---------- */
+const CITIES=['Los Angeles','New York','Atlanta','Dallas','Miami','Chicago','Seattle','Seoul','Somewhere else'];
+const SAMPLE={'New York':[31,212],'Los Angeles':[28,131],'Seoul':[25,122],'Atlanta':[19,96],'Dallas':[17,88],'Miami':[14,74],'Chicago':[12,61],'Seattle':[9,47],'Somewhere else':[8,39]};
+const QUESTS=[['checkin','Check in at the doors','lobby'],['stars','Find all 6 hidden stars','lobby'],['booth','Visit a brand booth','brands'],['cheer','Cheer at KOLLAB Sound','sound'],['photo','Take a Photo Club shot','photo'],['spin','Spin the Lucky Wheel','lobby']];
+const founder=()=>!!(S.p&&S.p.no<=100);
+const nStars=()=>Object.keys(S.stars).length, nQ=()=>QUESTS.filter(q=>S.q[q[0]]).length;
+function standings(){return CITIES.map(c=>{const s=SAMPLE[c],mine=S.p&&S.p.city===c;return {c:c,m:s[0]+(mine?1:0),p:s[1]+(mine?S.pts:0),mine:mine}}).sort((a,b)=>b.p-a.p)}
+function rank(){const st=standings();for(let i=0;i<st.length;i++)if(st[i].mine)return i+1;return 0}
+function quest(id,label){if(S.q[id]||!S.p)return;const before=rank();S.q[id]=1;S.pts+=10;S.tix+=founder()?2:1;save();hud();chime();slam('+10 '+S.p.city,'Quest done: '+label+' · +'+(founder()?2:1)+' draw ticket'+(founder()?'s':''));const r=rank();if(r&&r<before)setTimeout(()=>{toast(S.p.city+' just moved up to No. '+r+' in the City Challenge.');chime()},2100)}
+function hud(){
+  if(!S.p)return;
+  $('#chipCity b').textContent='#'+rank();$('#chipQuest b').textContent=nQ()+'/6';$('#chipDraw b').textContent=S.tix;
+  $('#chipMe').innerHTML=avatar(S.p,'Your avatar')+'<span>'+esc(S.p.name)+'</span>';
+}
+
+/* ---------- rooms ---------- */
+const ROOMS={
+  lobby:{name:'Lobby',img:'room-lobby.webp',hint:'Tap a door to enter a room · drag to look around',alt:'KOLLAB festival lobby with chrome KOLLAB letters and red staircases',
+    pins:[['door',27,58,'Beauty Room','beauty'],['door',50,45,'KOLLAB Sound','sound'],['door',72,58,'Photo Club','photo'],['door',12,56,'Founders Lounge','lounge'],['door',88,56,'Brand Hall','brands'],['info',50,76,'Lucky Spin','spin']],star:[64,30]},
+  beauty:{name:'Beauty Room',img:'room-beauty.webp',hint:'Tap a glowing shelf to see a product',alt:'Pink beauty room with a wall of glowing arched product niches',
+    pins:[['prod',12,33,'Ampoule','c_amp'],['prod',22,43,'Calming Cream','c_cream'],['prod',33,53,'Rice Gel Cleanser','d_rice'],['prod',42,36,'Multi Balm','d_balm'],['prod',13,56,'Glow Serum','glow'],['prod',31,26,'Calming Lotion','calm'],['door',58,40,'Brand Hall','brands']],star:[64,37]},
+  brands:{name:'Brand Hall',img:'room-brands.webp',hint:'Each booth is a brand. Tap one to step inside.',alt:'Curved hall with five pastel arched brand booths on a red carpet',
+    pins:[['store',12.5,45,'ongredients','ong'],['store',32.5,49,'Ciel étoilé','ciel'],['store',50,50,'DE:MAF','demaf'],['open',67,49,'Your brand here','openbooth'],['open',87,45,'Guest host booth','guest']],star:[41,31]},
+  sound:{name:'KOLLAB Sound',img:'room-sound.webp',hint:'Tap the stage to start the beat',alt:'Concert stage with KOLLAB SOUND marquee letters and a crowd of mascots',
+    pins:[['info',50,62,'Play the beat','stage'],['info',24,74,'Cheer','cheer']],star:[86,78],led:true},
+  photo:{name:'Photo Club',img:'room-photo.webp',hint:'Press the red button to take your photo',alt:'Mirror photo room with red and pink arch mirrors',
+    pins:[['info',50,52,'Take a photo','booth'],['info',22,22,'Best Shot of the Week','best']],star:[94,37]},
+  lounge:{name:'Founders Lounge',img:'room-lounge.webp',hint:'The first 100 check-ins are Founding Members',alt:'Korean modern lounge with bojagi patchwork walls, a chrome norigae and moon jars',
+    pins:[['info',56,30,'Founders Wall','wall'],['info',50,80,'Insider prices','insider'],['info',82,52,'Founder perks','perks']],star:[17,71]}
+};
+const R={id:'lobby',x:null,from:'lobby'};
+function layout(){const st=$('#rStage'),b=$('#rBox'),W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;const sc=Math.max(W/1600,H/900),bw=1600*sc,bh=900*sc,mn=Math.min(0,W-bw);if(R.x===null)R.x=(W-bw)/2;R.x=Math.max(mn,Math.min(0,R.x));b.style.width=bw+'px';b.style.height=bh+'px';b.style.left=R.x+'px';b.style.top=((H-bh)/2)+'px'}
+function card(html,cls){const c=$('#rCard');c.className='rcard'+(cls?' '+cls:'');c.innerHTML='<button class="x" type="button" data-close="rCard" aria-label="Close">×</button>'+html;c.hidden=false;c.scrollTop=0}
+function burst(el){const r=el.getBoundingClientRect(),f=$('#fx').getBoundingClientRect(),d=document.createElement('span');d.className='burst';d.style.left=(r.left-f.left+r.width/2-5)+'px';d.style.top=(r.top-f.top+r.height/2-5)+'px';$('#fx').appendChild(d);setTimeout(()=>d.remove(),800)}
+function hearts(){const fx=$('#fx');for(let i=0;i<16;i++)setTimeout(()=>{const h=document.createElement('span');h.className='heart';h.textContent=i%3?'♥':'★';h.style.left=(8+Math.random()*84)+'%';h.style.fontSize=(18+Math.random()*20)+'px';h.style.color=['#ff4f8b','#DC1F26','#fff','#ffb3c7'][i%4];fx.appendChild(h);setTimeout(()=>h.remove(),2500)},i*90)}
+function showRoom(id){
+  const rm=ROOMS[id]||ROOMS.lobby;if(R.id==='sound'&&id!=='sound')beat(false);R.id=id;R.x=null;
+  const img=$('#rImg'),box=$('#rBox');img.alt=rm.alt;img.src=rm.img;box.classList.remove('zoom','fade');box.style.transformOrigin='';void box.offsetWidth;box.classList.add('fade');
+  let h=rm.pins.map(p=>'<button class="pin'+(p[0]==='door'||p[0]==='store'?' door':'')+(p[0]==='open'?' open':'')+'" type="button" data-k="'+p[0]+'" data-v="'+p[4]+'" style="left:'+p[1]+'%;top:'+p[2]+'%"><i></i><b>'+esc(p[3])+'</b></button>').join('');
+  if(rm.star&&!S.stars[id])h+='<button class="star" type="button" data-star="'+id+'" aria-label="Hidden star" style="left:'+rm.star[0]+'%;top:'+rm.star[1]+'%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+STARP+'"/></svg></button>';
+  if(rm.led)h+='<div class="led"><span class="live"><i></i>KOLLAB SOUND · SATURDAYS</span><div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>';
+  $('#rHots').innerHTML=h;$('#rHint').textContent=rm.hint;$('#rHint').hidden=false;$('#rCard').hidden=true;
+  $$('#dock [data-room]').forEach(b=>b.setAttribute('aria-current',String(b.getAttribute('data-room')===id)));
+  const cur=$('#dock [aria-current="true"]');if(cur&&cur.scrollIntoView)try{cur.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
+  setTimeout(layout,0)}
+function go(id,pin){if(id===R.id&&!pin){showRoom(id);return}const box=$('#rBox');if(pin){box.style.transformOrigin=pin.style.left+' '+pin.style.top;box.classList.remove('fade');box.classList.add('zoom');tone(300,.35,'sine',.05,0,700);setTimeout(()=>showRoom(id),360)}else showRoom(id)}
+function info(k){
+  if(k==='spin'){$('#coupon').hidden=true;drawSpin();$('#spin').hidden=false;return}
+  if(k==='stage'){const on=!beatT;beat(on);card('<span class="eyebrow">KOLLAB SOUND</span><h3>Live on the KOLLAB stage</h3><p>Invited artists play here on Saturdays. Walk up to the stage and the music starts.</p><div class="kv"><span>Artist lineup</span><b>Announced each week</b></div><p class="cap">'+(S.mute?'Sound is off. Turn it on in the top bar to hear the beat.':'You are hearing a demo beat made in the browser. Artist audio plays only with their written permission.')+'</p><div class="row"><button class="btn" type="button" data-act="beat">'+(on&&!S.mute?'Stop the beat':'Play the beat')+'</button><button class="btn ghost" type="button" data-act="cheer">Send a cheer</button><a class="btn dark" href="https://www.tiktok.com/@kollab_la/live" target="_blank" rel="noopener">TikTok LIVE</a></div>');return}
+  if(k==='cheer'){hearts();tone(660,.2,'triangle',.06);quest('cheer','Cheer at KOLLAB Sound');return}
+  if(k==='booth'){openBooth();return}
+  if(k==='best'){card('<span class="eyebrow">PHOTO CLUB</span><h3>Best Shot of the Week</h3><p>Take a photo in the mirror room and enter it. One shot goes up on the KOLLAB Sound screen and @kollab_la each week.</p><div class="row"><button class="btn" type="button" data-act="booth">Take a photo</button></div><p class="cap">Concept. How the weekly pick works is not final.</p>');return}
+  if(k==='wall'){let w='';for(let i=1;i<=100;i++)w+=(S.p&&i===S.p.no)?avatar(S.p,'You, spot '+i):'<span></span>';card('<span class="eyebrow">FOUNDERS WALL</span><h3>The first 100</h3><p>The first 100 people to check in on opening day become Founding Members, and their avatars stay on this wall.</p><div class="wall">'+w+'</div><p class="cap">Preview: you hold spot No. '+pad(S.p?S.p.no:1)+'. In the live version spots fill in check-in order and the count is shown here.</p>');return}
+  if(k==='perks'){card('<span class="eyebrow">FOUNDING MEMBER</span><h3>What the first 100 get</h3><div class="kv"><span>Early doors</span><b>In before everyone else</b></div><div class="kv"><span>Prize draw</span><b>2 tickets per quest</b></div><div class="kv"><span>Pass</span><b>Silver foil Founding badge</b></div><div class="kv"><span>Photo frame</span><b>Founding Member edition</b></div><div class="kv"><span>Insider prices</span><b>First look</b></div><p class="cap">Example perks. Final perks are set before opening.</p>');return}
+  if(k==='insider'){card('<span class="eyebrow">INSIDER PRICES</span><h3>Saturday only</h3><p>One product per brand opens at an insider price while the doors are open.</p>'+['c_cream','d_rice','glow'].map(i=>{const p=prod(i);return '<div class="kv"><span>'+esc(p.name)+'</span><b>'+usd(p.price)+' now</b></div>'}).join('')+'<p class="cap">Current kollab-la.com prices shown. Insider prices are set with each brand.</p>');return}
+  if(k==='openbooth'){card('<span class="eyebrow">BRAND HALL · OPEN BOOTH</span><h3>Your brand here</h3><p>From the second Saturday, K-brands take a booth: a branded store, product shelf, video wall and a TikTok LIVE slot.</p><div class="kv"><span>Next brand Saturday</span><b>Feb 27, 2027</b></div><div class="row"><a class="btn" href="https://www.instagram.com/kollab_la/" target="_blank" rel="noopener">@kollab_la</a></div><p class="cap">Brand enquiries: info@kollab-la.com</p>');return}
+  if(k==='guest'){card('<span class="eyebrow">BRAND HALL · GUEST BOOTH</span><h3>Guest host booth</h3><p>A rotating booth for creators and guest hosts who sell live for one Saturday.</p><p class="cap">Concept. Guest host terms are not final.</p>');return}
+}
+
+/* ---------- products, cart, brand stores ---------- */
+const PRODUCTS=[
+  {id:'calm',url:'',name:'Skin Barrier Calming Lotion',size:'150ml',price:22.5,reg:25,benefits:['Long-lasting hydration','Supports the skin’s moisture barrier','Comforts dry, dehydrated-feeling skin'],keys:['Panthenol','Centella Asiatica','Ceramides'],note:'Dermatologist-tested for sensitivity'},
+  {id:'baku',url:'',name:'BakuGlow Capsule Lotion',size:'150ml',price:25,reg:0,benefits:['Dual-function brightening and wrinkle care','Supports hydration, elasticity and glow'],keys:['Bakuchiol','Niacinamide','Panthenol'],note:'Non-comedogenic tested'},
+  {id:'glow',url:'',name:'Skin Barrier Glow Serum',size:'50ml',price:22,reg:25,benefits:['Brighter, more even-looking tone','Helps improve hydration and inner moisture','Balances the look of excess sebum'],keys:['Niacinamide','Glutathione','Ceramide NP'],note:'Irritation-tested on sensitive skin'},
+  {id:'sun',url:'',name:'Skin Barrier Moisture Sun Cream',size:'50ml',price:25,reg:0,benefits:['Broad Spectrum SPF 50','Helps protect from UVA and UVB','Helps maintain skin hydration'],keys:['Panthenol','Hyaluronic acid','Centella Asiatica'],note:'Suitable for all skin types'},
+  {id:'c_peel',cut:1,url:'https://kollab-la.com/products/ciel-etoile-peeling-in-foam-150g',name:'Peeling in Foam',size:'150g',price:45,reg:0,benefits:['Daily foaming cleanser','Gentle exfoliation with PHA and plant powders, no scrubbing'],keys:['PHA','Plant powders'],note:'Ciel étoilé'},
+  {id:'c_cream',cut:1,url:'https://kollab-la.com/products/ciel-etoile-calming-cream-50g',name:'Calming Cream',size:'50g',price:89,reg:107,benefits:['Rich finishing cream','Calms, firms and seals in moisture'],keys:['Finishing step'],note:'Ciel étoilé'},
+  {id:'c_toner',cut:1,url:'https://kollab-la.com/products/ciel-etoile-bubble-mask-toner-190ml',name:'Bubble Mask Toner',size:'190ml',price:45,reg:0,benefits:['Foaming toner','Doubles as a 20-second hydration mask'],keys:['PIXALIA™'],note:'Ciel étoilé'},
+  {id:'c_amp',cut:1,url:'https://kollab-la.com/products/ciel-etoile-blooming-capsule-ampoule-13g-3-set',name:'Blooming Capsule Ampoule',size:'13g × 3',price:89,reg:107,benefits:['Three-layer capsule serum','Three sealed bottles'],keys:['Capsule serum'],note:'Ciel étoilé'},
+  {id:'d_rice',cut:1,url:'https://kollab-la.com/products/demaf-rice-gel-cleanser-150ml',name:'Rice Gel Cleanser',size:'150ml',price:13.19,reg:21.99,benefits:['Gel second-wash cleanser','Made with rice water'],keys:['Rice water'],note:'DE:MAF'},
+  {id:'d_balm',cut:1,url:'https://kollab-la.com/products/de-maf-i-glow-jojoba-oil-multi-balm-2',name:'I Glow Jojoba Oil Multi Balm',size:'3.6g',price:13.79,reg:29.99,benefits:['Multi-use balm for eyes, lips and neck','30% jojoba oil'],keys:['Jojoba oil'],note:'DE:MAF'},
+  {id:'d_wash',cut:1,url:'https://kollab-la.com/products/de-maf-forest-for-rest-bubble-body-wash',name:'Forest for Rest Bubble Body Wash',size:'280ml',price:17.99,reg:29.99,benefits:['Hydrating bubble body wash'],keys:['Ceramide NP','Centella'],note:'DE:MAF'},
+  {id:'d_olive',cut:1,url:'https://kollab-la.com/products/de-maf-all-day-glow-im-so-jelly-olive-oil-cleanser',name:'All Day Glow I\'m So Jelly Olive Oil Cleanser',size:'150ml',price:29.99,reg:49.99,benefits:['Jelly-texture cleansing oil','Made for sensitive skin'],keys:['Olive oil','Rosemary'],note:'DE:MAF'}
+];
+const cart={};
+const usd=n=>'$'+n.toFixed(2), prod=id=>PRODUCTS.find(p=>p.id===id);
+const prodImg=id=>(prod(id).cut?'cut-':'prod-')+id+'.webp';
+function cardHTML(p){return '<div class="pcimg'+(p.cut?' cut':'')+'"><img alt="" src="'+prodImg(p.id)+'"></div><span class="ptag">'+usd(p.price)+(p.reg?'<s>'+usd(p.reg)+'</s>':'')+'</span><div class="pinfo"><h4>'+esc(p.name)+' '+esc(p.size)+'</h4><ul>'+p.benefits.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul><div class="pkeys">'+p.keys.map(k=>'<span>'+esc(k)+'</span>').join('')+'</div><span class="pnote">'+esc(p.note)+'</span>'+(p.url?'<a class="btn dark" href="'+p.url+'" target="_blank" rel="noopener">View on kollab-la.com</a>':'<span class="pnote">Product page: not on kollab-la.com yet</span>')+'<button class="btn" type="button" data-add="'+p.id+'">Add to cart</button></div>'}
+function renderCart(){const ids=Object.keys(cart);let n=0,sum=0,h='';ids.forEach(id=>{const p=prod(id);n+=cart[id];sum+=cart[id]*p.price;h+='<div class="cline"><span>'+esc(p.name)+' '+esc(p.size)+'</span><span class="qty"><button type="button" data-q="-1" data-id="'+id+'" aria-label="Decrease quantity">−</button>'+cart[id]+'<button type="button" data-q="1" data-id="'+id+'" aria-label="Increase quantity">+</button></span></div>'});$('#cartN').textContent=n;$('#cartBox').innerHTML=ids.length?h+'<div class="ctotal"><span>Total</span><span>'+usd(sum)+'</span></div><button class="btn" type="button" data-act="checkout">Checkout</button>':'<span>Your cart is empty.</span>'}
+const PS={w:2688,h:1520,x:null};
+const STORES={
+  ong:{title:'ongredients',img:'store-ongredients.webp',vid:'ongredients-ad.mp4',hots:[['calm',28.5,'#FFF3C4','pump'],['baku',42.7,'#4F86E8','pump'],['glow',57.2,'#F2CF7A','dropper'],['sun',71.5,'#FFFFFF','tube']]},
+  ciel:{title:'Ciel étoilé',img:'store-ciel.webp',hots:[['c_peel',28.4,10.5],['c_toner',42.7,5.2],['c_amp',57.2,3.6],['c_cream',71.5,8.2]]},
+  demaf:{title:'DE:MAF',img:'store-demaf.webp',hots:[['d_rice',28.4,5.4],['d_olive',42.7,5.8],['d_wash',57.2,5.0],['d_balm',71.5,5.6]]}};
+function bottleSVG(c,k){const cap=k==='dropper'?'<rect x="24" y="0" width="12" height="16" rx="6" fill="#1a1a1a"/><rect x="21" y="15" width="18" height="16" rx="2" fill="#2a2a2a"/>':k==='tube'?'<rect x="20" y="4" width="20" height="26" rx="3" fill="#fff" stroke="#d8d8d8"/>':'<rect x="25" y="0" width="16" height="5" rx="2" fill="#fff" stroke="#cfcfcf"/><rect x="27" y="4" width="6" height="14" fill="#fff" stroke="#cfcfcf"/><rect x="20" y="17" width="20" height="14" rx="3" fill="#fff" stroke="#cfcfcf"/>';
+  const body=k==='tube'?'<path d="M8 128 L52 128 L48 30 L12 30 Z" fill="'+c+'" stroke="rgba(0,0,0,.18)"/>':'<rect x="6" y="30" width="48" height="98" rx="10" fill="'+c+'" stroke="rgba(0,0,0,.18)"/><rect x="11" y="34" width="6" height="88" rx="3" fill="rgba(255,255,255,.45)"/>';
+  return '<svg viewBox="0 0 60 130" aria-hidden="true">'+cap+body+'<rect x="12" y="60" width="36" height="46" rx="3" fill="#fff"/><text x="30" y="73" text-anchor="middle" font-family="Georgia,serif" font-size="7.6" fill="#222">öngredients</text><rect x="12" y="86" width="36" height="6" fill="#F2C230"/><rect x="17" y="79" width="26" height="2" fill="#bbb"/></svg>'}
+function layoutPS(){const st=$('#pStage'),b=$('#pImgBox'),W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;const sc=Math.max(W/PS.w,H/PS.h),bw=PS.w*sc,bh=PS.h*sc,mn=Math.min(0,W-bw);if(PS.x===null)PS.x=(W-bw)/2;PS.x=Math.max(mn,Math.min(0,PS.x));b.style.width=bw+'px';b.style.height=bh+'px';b.style.setProperty('--pbw',(bw/100)+'px');b.style.left=PS.x+'px';b.style.top=((H-bh)/2)+'px'}
+function openStore(sid){const st=STORES[sid]||STORES.ong;beat(false);$('#pImg').src=st.img;$('#stBrand').textContent=st.title;$('#stBack').textContent='← Back to '+ROOMS[R.id].name;
+  const v=$('#pVid');if(st.vid){v.hidden=false;if(v.getAttribute('data-s')!==sid){v.src=st.vid;v.setAttribute('data-s',sid)}}else{try{v.pause()}catch(e){}v.hidden=true}$('.pglow').hidden=!st.vid;
+  $('#pHots').innerHTML=st.hots.map(h=>{const p=prod(h[0]);return h.length===4?'<button class="hot" type="button" data-pid="'+h[0]+'" style="left:'+h[1]+'%;top:72%" aria-label="'+esc(p.name)+'">'+bottleSVG(h[2],h[3])+'<span class="htag">'+usd(p.price)+'</span></button>':'<button class="hot img" type="button" data-pid="'+h[0]+'" style="left:'+h[1]+'%;top:72.4%" aria-label="'+esc(p.name)+'"><img alt="" src="'+prodImg(h[0])+'" style="width:calc('+h[2]+' * var(--pbw,10px))"><span class="htag">'+usd(p.price)+'</span></button>'}).join('');
+  $('#pBox').hidden=true;$('#cartBox').hidden=true;$('#rCard').hidden=true;renderCart();$('#store').hidden=false;PS.x=null;setTimeout(()=>{layoutPS();if(!v.hidden)try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}},0);quest('booth','Visit a brand booth')}
+function closeStore(){try{$('#pVid').pause()}catch(e){}$('#store').hidden=true}
+
+/* ---------- lucky spin ---------- */
+const SEG=[['10% OFF','#DC1F26','#fff','KOLLAB10'],['FREE SHIPPING','#F2B632','#3a2300','KOLLABSHIP'],['$5 OFF','#1D9B6C','#fff','KOLLAB5'],['FREE SAMPLE','#FF6FA3','#fff','KOLLABSAMPLE'],['15% OFF','#2F6BFF','#fff','KOLLAB15'],['MYSTERY GIFT','#8B45D6','#fff','KOLLABGIFT'],['$3 OFF','#FF8A1F','#fff','KOLLAB3'],['ONE MORE SPIN','#ffffff','#DC1F26','']];
+let spinRot=0,spinDrawn=false;
+function drawSpin(){if(spinDrawn)return;spinDrawn=true;const g=$('#wheelCv').getContext('2d'),Rr=320,n=SEG.length;for(let i=0;i<n;i++){const a0=-PI/2+(i-.5)*2*PI/n,a1=a0+2*PI/n;g.beginPath();g.moveTo(Rr,Rr);g.arc(Rr,Rr,Rr,a0,a1);g.closePath();g.fillStyle=SEG[i][1];g.fill();g.strokeStyle='#fff3b8';g.lineWidth=5;g.stroke();g.save();g.translate(Rr,Rr);g.rotate(-PI/2+i*2*PI/n);g.fillStyle=SEG[i][2];g.font='900 '+(SEG[i][0].length>10?30:40)+'px Figtree,Arial,sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText(SEG[i][0],Rr-22,0);g.restore()}
+  const bw=$('#bigWheel');for(let b=0;b<18;b++){const el=document.createElement('span');el.className='bl';const ba=b/18*2*PI;el.style.left='calc(50% + '+(Math.sin(ba)*52.5)+'% - 5px)';el.style.top='calc(50% - '+(Math.cos(ba)*52.5)+'% - 5px)';bw.insertBefore(el,bw.firstChild)}}
+function confetti(){const c=$('#confetti'),g=c.getContext('2d'),w=c.width=c.clientWidth,h=c.height=c.clientHeight,ps=[],t0=Date.now(),cols=['#ffe27a','#fff','#ff6fa3','#2f6bff','#1d9b6c','#ff8a1f'];for(let i=0;i<130;i++)ps.push({x:w/2,y:h*.42,vx:(Math.random()-.5)*11,vy:-Math.random()*11-2,s:4+Math.random()*6,c:cols[i%6],r:Math.random()*6});(function step(){g.clearRect(0,0,w,h);if(Date.now()-t0>2600)return;ps.forEach(p=>{p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.r+=.2;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);g.restore()});requestAnimationFrame(step)})()}
+$('#spinGo').addEventListener('click',function(){const b=this,n=SEG.length,idx=Math.floor(Math.random()*n);b.disabled=true;$('#coupon').hidden=true;spinRot=spinRot-(spinRot%360)+360*6+(360-idx*360/n);$('#wheelCv').style.transform='rotate('+spinRot+'deg)';const tk=setInterval(tick,140);setTimeout(()=>{clearInterval(tk);b.disabled=false;const s=SEG[idx],c=$('#coupon');if(!s[3])c.innerHTML='<b>Spin again!</b><span>You get another spin.</span>';else{c.innerHTML='<b>You won '+esc(s[0])+'!</b><code>'+s[3]+'</code><button class="btn sm" type="button" data-act="copy" data-code="'+s[3]+'">Copy code</button><span class="cap">Example code. The live version gives a real Shopify discount code.</span>';confetti();chime();quest('spin','Spin the Lucky Wheel')}c.hidden=false},4500)});
+
+/* ---------- photo booth ---------- */
+function frame(){const p=S.p||{name:'Guest',city:'Los Angeles',no:1};$$('[data-frame]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-frame')===S.frame)));
+  $('#shT').innerHTML='<img src="logo-white.png" alt="KOLLAB">'+(S.frame==='city'?'<span class="pill">'+esc(p.city.toUpperCase())+' CLUB</span>':'<em>Saturday</em>');
+  $('#shB').innerHTML=S.frame==='city'?'<b>'+(founder()?'FOUNDING MEMBER':'MEMBER')+'</b><span>'+esc(p.name)+' · No. '+pad(p.no)+' · 01.30.2027</span>':'<b>SHOP · PLAY · LISTEN · CONNECT · CREATE</b><span>KOLLAB Photo Club · kollab-la.com</span>';
+  $('#shMe').innerHTML=S.p?avatar(S.p,'Your avatar sticker'):''}
+function openBooth(){beat(false);$('#rCard').hidden=true;$('#shMsg').textContent='Pick a frame, then take your photo.';frame();$('#booth').hidden=false}
+$('#shGo').addEventListener('click',()=>{const c=$('#shCount');let n=3;c.hidden=false;c.textContent=n;tick();const t=setInterval(()=>{n--;if(n>0){c.textContent=n;tick();return}clearInterval(t);c.hidden=true;const f=$('#shFlash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');tone(1200,.08,'square',.05);$('#shMsg').textContent='Saved to your Photo Club. Press and hold the photo to save it to your phone.';quest('photo','Take a Photo Club shot')},700)});
+
+/* ---------- sheets: pass, city, quests, draw, about ---------- */
+function passHTML(p){return '<div class="pass">'+avatar(p,'Your avatar')+'<div><img src="logo-white.png" alt="KOLLAB"><span class="k">SATURDAY PASS · '+esc(CREWS[p.crew].n.toUpperCase())+'</span><span class="n">'+esc(p.name)+'</span><span class="c">'+esc(p.city.toUpperCase())+' CLUB</span></div><div class="f"><span>No. '+pad(p.no)+'</span>'+(p.no<=100?'<span class="foil">FOUNDING MEMBER · '+p.no+' OF 100</span>':'<span>MEMBER</span>')+'</div></div>'}
+function sheet(k){
+  const s=$('#sheet');let h='<button class="x" type="button" data-close="sheet" aria-label="Close">×</button>';
+  if(k==='pass'&&S.p)h+='<span class="eyebrow">YOUR PASS</span><h3>'+esc(S.p.name)+'</h3>'+passHTML(S.p)+'<h4>YOUR SATURDAY</h4><div class="kv"><span>Hidden stars</span><b>'+nStars()+' of 6</b></div><div class="kv"><span>Quests done</span><b>'+nQ()+' of 6</b></div><div class="kv"><span>Points for '+esc(S.p.city)+'</span><b>'+S.pts+'</b></div><div class="kv"><span>Prize draw tickets</span><b>'+S.tix+'</b></div><div class="row"><button class="btn ghost sm" type="button" data-act="edit">Change character</button><button class="btn ghost sm" type="button" data-act="reset">Start over</button></div><p class="cap" style="margin-top:10px">Preview: your pass is saved in this browser only. The live version ties it to a KOLLAB account.</p>';
+  if(k==='city'){const st=standings(),top=st[0].p;h+='<span class="eyebrow">CITY CHALLENGE</span><h3>Which city shows up?</h3><p>Every quest you finish scores for your city. The city on top when the doors close wins the next drop first.</p><div class="lb">'+st.map((r,i)=>'<div'+(r.mine?' class="me"':'')+'><i style="width:'+Math.round(r.p/top*100)+'%"></i><span>'+(i+1)+'</span><span>'+esc(r.c)+(r.mine?' · you':'')+'</span><b>'+r.p+' pts · '+r.m+'</b></div>').join('')+'</div><p class="cap">Sample standings for this preview: points, then members. Only your own points are real. The prize for the top city is an example.</p>'}
+  if(k==='quests')h+='<span class="eyebrow">SATURDAY QUESTS</span><h3>'+nQ()+' of 6 done</h3><p>Each quest gives +10 points to your city and a ticket for the prize draw.</p><ul class="qs">'+QUESTS.map(q=>'<li'+(S.q[q[0]]?' class="done"':'')+'><u>'+(S.q[q[0]]?'✓':'')+'</u><span>'+esc(q[1])+(q[0]==='stars'?' ('+nStars()+'/6)':'')+'</span>'+(S.q[q[0]]?'<b>+10</b>':'<button class="btn ghost sm" type="button" data-room="'+q[2]+'">Go</button>')+'</li>').join('')+'</ul>';
+  if(k==='draw')h+='<span class="eyebrow">SATURDAY PRIZE DRAW</span><h3>Win the K-beauty box</h3><p>One winner is drawn when the doors close. Every quest is a ticket'+(founder()?', and Founding Members get two':'')+'.</p><div class="kv"><span>Prize</span><b>KOLLAB K-beauty box (example)</b></div><div class="kv"><span>Your tickets</span><b>'+S.tix+'</b></div><div class="drum"><span id="drumL">Test the draw</span><b id="drumN">K-0000</b></div><div class="row"><button class="btn" type="button" data-act="draw"'+(S.tix?'':' disabled')+'>Run a test draw</button><button class="btn ghost" type="button" data-sheet="quests">Earn tickets</button></div><p class="cap" style="margin-top:10px">Test draw only, against a sample pool of 40 other tickets. A real draw needs official rules, a free way to enter and eligibility terms before launch.</p>';
+  if(k==='about')h+='<span class="eyebrow">ABOUT THIS PREVIEW</span><h3>What is real here</h3><p>This is a working preview of KOLLAB Saturday, the virtual pop-up that opens Saturdays from Jan 30, 2027.</p><div class="kv"><span>Products, prices, links</span><b>Real, from kollab-la.com</b></div><div class="kv"><span>City standings</span><b>Sample numbers</b></div><div class="kv"><span>Member number</span><b>Preview: always No. 0001</b></div><div class="kv"><span>Coupon codes, prize</span><b>Examples</b></div><div class="kv"><span>Cart checkout</span><b>Not connected yet</b></div><div class="kv"><span>Stage music</span><b>Demo beat, no artist audio</b></div><p class="cap">Your character and progress are saved in this browser only.</p>';
+  s.innerHTML=h;s.hidden=false;s.scrollTop=0;$('#rCard').hidden=true}
+function testDraw(){const n=$('#drumN'),l=$('#drumL');if(!n)return;const pool=S.tix+40,win=Math.floor(Math.random()*pool),mine=win<S.tix;let i=0;l.textContent='Drawing…';const t=setInterval(()=>{n.textContent='K-'+pad(Math.floor(Math.random()*9999));tick();if(++i>18){clearInterval(t);n.textContent=mine?'K-'+pad(win+1):'K-'+pad(1000+win);l.textContent=mine?'That is your ticket. You win the test draw!':'Not your ticket this time. More quests, more tickets.';if(mine){chime();hearts()}}},110)}
+
+/* ---------- check-in at the doors ---------- */
+let D=null,step=0;
+function cdHTML(){const ms=OPEN-new Date();if(ms<=0)return '<p><b>Doors are open on Saturdays.</b></p>';const d=Math.floor(ms/864e5),hr=Math.floor(ms%864e5/36e5),mi=Math.floor(ms%36e5/6e4);return '<div class="cd"><div><b>'+d+'</b><span>DAYS</span></div><div><b>'+hr+'</b><span>HOURS</span></div><div><b>'+mi+'</b><span>MIN</span></div></div>'}
+function opts(key,list,sw){return '<div class="opts">'+list.map((o,i)=>{const v=sw?i:o[0],on=D[key]===v;return sw?'<button class="sw" type="button" data-set="'+key+'" data-val="'+i+'" aria-pressed="'+on+'" aria-label="'+key+' '+(i+1)+'" style="background:'+o+'"></button>':'<button type="button" data-set="'+key+'" data-val="'+o[0]+'" aria-pressed="'+on+'">'+o[1]+'</button>'}).join('')+'</div>'}
+function intro(){
+  const c=$('#icard'),bar='<div class="steps">'+[1,2,3,4].map(i=>'<i'+(i<=step?' class="on"':'')+'></i>').join('')+'</div>';let h='';
+  if(step===0)h='<div class="hero"><img class="sq" src="logo-sq.webp" alt="KOLLAB"><div><span class="eyebrow">A VIRTUAL K-BEAUTY FESTIVAL</span><h1>The doors open <em>on Saturdays.</em></h1></div></div><p>Shop the brand booths, catch the stage, take a Photo Club shot and score for your city. Grand opening Saturday, January 30, 2027.</p>'+cdHTML()+'<div class="inav"><span class="cap">Takes 30 seconds. No sign-up in this preview.</span><button class="btn" type="button" data-step="1">Check in</button></div>';
+  if(step===1)h=bar+'<span class="eyebrow">STEP 1 OF 3</span><h2>Pick your crew</h2><p>Your crew sets your look for the day.</p><div class="crews">'+Object.keys(CREWS).map(k=>'<button type="button" data-set="crew" data-val="'+k+'" aria-pressed="'+(D.crew===k)+'">'+avatar(Object.assign({},D,{crew:k}),CREWS[k].n)+'<span><b>'+CREWS[k].n+'</b><span>'+CREWS[k].d+'</span></span></button>').join('')+'</div><div class="inav"><button class="btn ghost" type="button" data-step="0">Back</button><button class="btn" type="button" data-step="2">Next: your face</button></div>';
+  if(step===2)h=bar+'<span class="eyebrow">STEP 2 OF 3</span><h2>Make your face</h2><div class="face"><div id="facePrev">'+avatar(D,'Your avatar')+'</div><div><span class="optl">SKIN</span>'+opts('skin',SKIN,1)+'<span class="optl">HAIR</span>'+opts('hair',HAIRS)+'<span class="optl">HAIR COLOR</span>'+opts('hc',HAIRC,1)+'<span class="optl">MOOD</span>'+opts('mood',MOODS)+'</div></div><div class="inav"><button class="btn ghost" type="button" data-step="1">Back</button><button class="btn" type="button" data-step="3">Next: name and city</button></div>';
+  if(step===3)h=bar+'<span class="eyebrow">STEP 3 OF 3</span><h2>Name tag and city</h2><label class="field"><span>YOUR NAME ON THE PASS</span><input id="inName" type="text" maxlength="14" autocomplete="nickname" placeholder="Up to 14 letters" value="'+esc(D.name||'')+'"></label><span class="optl">REP YOUR CITY IN THE CITY CHALLENGE</span>'+opts('city',CITIES.map(c=>[c,c]))+'<div class="inav"><button class="btn ghost" type="button" data-step="2">Back</button><button class="btn" type="button" data-step="4">Print my pass</button></div>';
+  if(step===4)h=bar+'<span class="eyebrow">YOU ARE IN</span><h2>'+(D.no<=100?'Founding Member No. '+D.no+' of 100':'Welcome to KOLLAB Saturday')+'</h2><div class="reveal">'+passHTML(D)+'</div><p style="margin-top:12px">The first 100 check-ins hold a Founding Member pass. Finish quests to score for '+esc(D.city)+' and collect prize draw tickets.</p><div class="inav"><button class="btn ghost" type="button" data-step="3">Back</button><button class="btn" type="button" data-step="5">Open the doors</button></div>';
+  c.innerHTML=h;c.scrollTop=0}
+function startIntro(edit){D=Object.assign({crew:'glow',skin:1,hair:'bob',hc:0,mood:'smile',name:'',city:'Los Angeles',no:1},S.p||{});step=edit?1:0;$('#intro').classList.remove('open');$('#intro').hidden=false;intro()}
+function finishIntro(){const first=!S.p;S.p=D;save();hud();showRoom('lobby');$('#intro').classList.add('open');tone(120,.9,'sawtooth',.05,0,60);chime();setTimeout(hearts,700);setTimeout(()=>{$('#intro').hidden=true;if(first||!S.q.checkin)quest('checkin','Check in at the doors');else toast('Pass updated.')},1150)}
+$('#icard').addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]'),se=e.target.closest('[data-set]');
+  if(se){const k=se.getAttribute('data-set'),v=se.getAttribute('data-val');D[k]=(k==='skin'||k==='hc')?Number(v):v;const nm=$('#inName');if(nm)D.name=nm.value.trim();tick();intro();return}
+  if(!st)return;const n=Number(st.getAttribute('data-step')),nm=$('#inName');if(nm)D.name=nm.value.trim();
+  if(n===4&&!D.name){toast('Add a name for your pass.');nm&&nm.focus();return}
+  if(n===5){finishIntro();return}step=n;tick();intro()});
+$('#icard').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='inName'){e.preventDefault();const b=$('#icard [data-step="4"]');b&&b.click()}});
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;let m;
+  if((m=t.closest('[data-close]'))){const id=m.getAttribute('data-close');$('#'+id).hidden=true;return}
+  if((m=t.closest('[data-sheet]'))){if(!S.p&&m.getAttribute('data-sheet')!=='about')return;sheet(m.getAttribute('data-sheet'));return}
+  if((m=t.closest('[data-room]'))){$('#sheet').hidden=true;closeStore();$('#booth').hidden=true;$('#spin').hidden=true;go(m.getAttribute('data-room'));return}
+  if((m=t.closest('[data-star]'))){const id=m.getAttribute('data-star');S.stars[id]=1;S.pts+=5;save();burst(m);m.remove();chime();hud();const n=nStars();toast('Star '+n+' of 6 found · +5 for '+S.p.city);if(n>=6)setTimeout(()=>quest('stars','Find all 6 hidden stars'),900);return}
+  if((m=t.closest('.pin'))){const k=m.getAttribute('data-k'),v=m.getAttribute('data-v');$('#rHint').hidden=true;
+    if(k==='door'){go(v,m);return}
+    if(k==='store'){openStore(v);return}
+    if(k==='prod'){card(cardHTML(prod(v)),'prodcard');return}
+    info(v);return}
+  if((m=t.closest('[data-pid]'))){const p=prod(m.getAttribute('data-pid'));$('#pBox').innerHTML='<button class="x" type="button" data-close="pBox" aria-label="Close">×</button>'+cardHTML(p);$('#pBox').hidden=false;return}
+  if((m=t.closest('[data-add]'))){const id=m.getAttribute('data-add');cart[id]=(cart[id]||0)+1;renderCart();tick();toast(prod(id).name+' added to cart.');return}
+  if((m=t.closest('[data-q]'))){const id=m.getAttribute('data-id');cart[id]=(cart[id]||0)+Number(m.getAttribute('data-q'));if(cart[id]<=0)delete cart[id];renderCart();return}
+  if((m=t.closest('[data-frame]'))){S.frame=m.getAttribute('data-frame');save();frame();return}
+  if((m=t.closest('[data-act]'))){const a=m.getAttribute('data-act');
+    if(a==='beat'){info('stage');return}
+    if(a==='cheer'){info('cheer');return}
+    if(a==='booth'){openBooth();return}
+    if(a==='checkout'){toast('Preview only. The live version goes to Shopify checkout.');return}
+    if(a==='draw'){testDraw();return}
+    if(a==='edit'){$('#sheet').hidden=true;startIntro(true);return}
+    if(a==='reset'){S={p:null,stars:{},q:{},pts:0,tix:0,spun:false,frame:'sat',mute:S.mute};save();$('#sheet').hidden=true;beat(false);showRoom('lobby');startIntro(false);return}
+    if(a==='copy'){const code=m.getAttribute('data-code'),ok=()=>toast('Coupon code copied.'),no=()=>toast('Press and hold the code to copy it.');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok,no);else no();return}}
+});
+$('#stBack').addEventListener('click',closeStore);
+$('#cartBtn').addEventListener('click',()=>{$('#cartBox').hidden=!$('#cartBox').hidden});
+$('#btnSound').addEventListener('click',function(){S.mute=!S.mute;save();this.setAttribute('aria-pressed',String(!S.mute));$('#sndW').style.display=S.mute?'none':'';if(S.mute)beat(false);else tick()});
+$('#btnFs').addEventListener('click',()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>toast('Full screen is not available here.'));else toast('Full screen is not available here.')}catch(e){toast('Full screen is not available here.')}});
+
+/* ---------- drag to look around, resize, ambient ---------- */
+function pan(stage,obj,fn,skip){let d=null;stage.addEventListener('pointerdown',e=>{if(e.target.closest(skip))return;d={x:e.clientX,o:obj.x}});stage.addEventListener('pointermove',e=>{if(!d)return;obj.x=d.o+(e.clientX-d.x);fn();$('#rHint').hidden=true});['pointerup','pointercancel','pointerleave'].forEach(n=>stage.addEventListener(n,()=>{d=null}))}
+pan($('#rStage'),R,layout,'.pin,.star');pan($('#pStage'),PS,layoutPS,'.hot,.tvlive');
+const ro=window.ResizeObserver?new ResizeObserver(()=>{layout();layoutPS()}):null;if(ro)ro.observe($('#stage'));window.addEventListener('resize',()=>{layout();layoutPS()});
+$('#amb').innerHTML=Array.from({length:14},(_,i)=>'<span style="left:'+(4+i*7)+'%;animation-duration:'+(9+i%5*2)+'s;animation-delay:-'+(i*1.3)+'s"></span>').join('');
+
+/* ---------- boot ---------- */
+$('#btnSound').setAttribute('aria-pressed',String(!S.mute));$('#sndW').style.display=S.mute?'none':'';
+showRoom('lobby');
+if(S.p){$('#intro').hidden=true;hud()}else startIntro(false);
+}
+</script>
+</body>
+</html>
