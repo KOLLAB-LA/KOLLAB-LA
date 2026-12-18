@@ -7,6 +7,13 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0A0A">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- Saved to the home screen, the city opens full screen with no browser bars -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KOLLAB City">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -72,6 +79,7 @@
 
 <!-- Village UI (shown after you arrive in a village) -->
 <nav class="tools" id="tools" hidden>
+  <button type="button" class="tbtn" id="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button type="button" class="tbtn" id="mapBtn">Map</button>
   <button type="button" class="tbtn" id="listBtn">Shop list</button>
   <button type="button" class="tbtn cartbtn" id="cartBtn" aria-label="Cart">
@@ -81,6 +89,20 @@
 </nav>
 <div class="labels" id="labels" aria-hidden="true"></div>
 <div class="stick" id="stick" hidden aria-hidden="true"><i></i></div>
+<div class="zoombtns" id="zoomBtns" hidden>
+  <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+  <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
+</div>
+
+<section class="sheet" id="a2hsSheet" hidden role="dialog" aria-labelledby="a2Title">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="a2Title">Full screen on <i>iPhone</i></h2>
+  <ol class="steps">
+    <li>Tap the <b>Share</b> button <span class="shareico" aria-hidden="true">&#x2191;</span> at the bottom of Safari.</li>
+    <li>Choose <b>Add to Home Screen</b>.</li>
+    <li>Open <b>KOLLAB City</b> from your home screen. It opens full screen.</li>
+  </ol>
+</section>
 
 <section class="panel" id="shopPanel" hidden role="dialog" aria-labelledby="spTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>

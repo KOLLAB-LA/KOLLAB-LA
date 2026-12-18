@@ -473,8 +473,8 @@ export function createHongdae(CITY) {
 
   // ----- camera -----
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 700);
-  const view = { target: new THREE.Vector3(), pos: new THREE.Vector3(), base: null, focus: null, k: 0, fov: 30, fogNear: 70, fogFar: 190 };
-  const follow = { on: false, k: 1, yaw: 0, pitch: 0.27, dist: 6.5, at: new THREE.Vector3(), from: null, portrait: false };
+  const view = { target: new THREE.Vector3(), pos: new THREE.Vector3(), base: null, focus: null, k: 0, fov: 30, fogNear: 70, fogFar: 190, zoom: 1, pan: new THREE.Vector3() };
+  const follow = { on: false, k: 1, yaw: 0, pitch: 0.27, dist: 6.5, yawGoal: 0, pitchGoal: 0.27, distGoal: 6.5, at: new THREE.Vector3(), from: null, portrait: false };
   const colliders = pickables.filter((m) => m.userData.shop);
   const camRay = new THREE.Raycaster();
   function fit(w, h) {
@@ -516,11 +516,16 @@ export function createHongdae(CITY) {
     if (!view.focus) { view.target.copy(target); view.pos.copy(camera.position); }
   }
   function focusOn(p) { view.focus = p ? p.clone() : null; }
+  function clampPan() {
+    const lim = 34 * (1 - view.zoom) + 2;
+    view.pan.x = THREE.MathUtils.clamp(view.pan.x, -lim, lim); view.pan.z = THREE.MathUtils.clamp(view.pan.z, -lim, lim * 0.6);
+  }
   function setFollow(on, yaw) {
-    if (on === follow.on) { if (yaw !== undefined) follow.yaw = yaw; return; }
+    if (on === follow.on) { if (yaw !== undefined) follow.yawGoal = yaw; return; }
     follow.on = on; follow.k = 0;
     follow.from = { pos: camera.position.clone(), target: view.target.clone(), fov: camera.fov };
-    if (yaw !== undefined) follow.yaw = yaw;
+    if (yaw !== undefined) follow.yaw = follow.yawGoal = yaw;
+    view.zoom = 1; view.pan.set(0, 0, 0);
     if (!on) { view.focus = null; camera.fov = view.fov; camera.updateProjectionMatrix(); scene.fog.near = view.fogNear; scene.fog.far = view.fogFar; }
   }
   const fT = new THREE.Vector3(), fP = new THREE.Vector3(), fD = new THREE.Vector3();
@@ -578,6 +583,15 @@ export function createHongdae(CITY) {
     walkStart: new THREE.Vector3(-9, 0, RIVER_Z - 2.6),
     walkStartYaw: Math.atan2(5 + 9, S.z - 9 - (RIVER_Z - 2.6)),
     fit, focusOn, sail, setFollow, follow,
+    zoomMap(k, at) {
+      const z0 = view.zoom, z1 = THREE.MathUtils.clamp(z0 * k, 0.3, 1);
+      if (z1 === z0) return;
+      if (at) { const c = view.base.target.clone().add(view.pan); view.pan.addScaledVector(at.clone().sub(c), 1 - z1 / z0); view.pan.y = 0; }
+      view.zoom = z1; if (z1 >= 0.999) view.pan.multiplyScalar(0);
+      clampPan();
+    },
+    panMap(dx, dz) { view.pan.x += dx; view.pan.z += dz; clampPan(); },
+    get mapZoom() { return view.zoom; },
     setSky(mode, instant = false) { skyTo = mode === 'evening' ? 1 : 0; if (instant) { skyK = skyTo; applyLook(skyK); } },
     get skyK() { return skyK; },
     update(dt, t) {
@@ -617,6 +631,9 @@ export function createHongdae(CITY) {
       boat.userData.flag.rotation.y = Math.sin(t * 3) * 0.2;
       staff.forEach((c, i) => { animateChibi(c, t + i, 0); const arm = c.userData.arms[1]; arm.rotation.z = c.userData.waving ? 2.4 + Math.sin(t * 8) * 0.35 : 0.12; });
       if (follow.on) {
+        const ek = Math.min(1, dt * 6);
+        let dy = follow.yawGoal - follow.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        follow.yaw += dy * ek; follow.pitch += (follow.pitchGoal - follow.pitch) * ek; follow.dist += (follow.distGoal - follow.dist) * ek;
         followGoal();
         const fov = follow.portrait ? 58 : 48;
         if (follow.k < 1) {
@@ -628,7 +645,7 @@ export function createHongdae(CITY) {
           camera.fov = follow.from.fov + (fov - follow.from.fov) * e;
           scene.fog.near = view.fogNear + (28 - view.fogNear) * e; scene.fog.far = view.fogFar + (130 - view.fogFar) * e;
         } else {
-          view.pos.lerp(fP, Math.min(1, dt * 9)); view.target.lerp(fT, Math.min(1, dt * 12));
+          view.pos.lerp(fP, Math.min(1, dt * 5)); view.target.lerp(fT, Math.min(1, dt * 7));
           camera.fov = fov; scene.fog.near = 28; scene.fog.far = 130;
         }
         camera.updateProjectionMatrix();
@@ -643,8 +660,9 @@ export function createHongdae(CITY) {
         camera.position.copy(view.pos); camera.lookAt(view.target);
         return;
       }
-      const goalT = view.focus ? view.base.target.clone().lerp(view.focus, 0.15) : view.base.target;
-      const goalP = view.focus ? view.base.pos.clone().sub(view.base.target).multiplyScalar(0.93).add(goalT) : view.base.pos;
+      const baseT = view.base.target.clone().add(view.pan);
+      const goalT = view.focus ? baseT.clone().lerp(view.focus, 0.15) : baseT;
+      const goalP = view.base.pos.clone().sub(view.base.target).multiplyScalar(view.zoom * (view.focus ? 0.93 : 1)).add(goalT);
       view.target.lerp(goalT, Math.min(1, dt * 3)); view.pos.lerp(goalP, Math.min(1, dt * 3));
       camera.position.copy(view.pos); camera.lookAt(view.target);
     },

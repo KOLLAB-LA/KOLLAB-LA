@@ -105,3 +105,13 @@ canvas{touch-action:none}
 @media (max-width:520px){.tools{top:calc(max(12px,env(safe-area-inset-top)) + 46px)}}
 .cat.open{color:#DC1F26;font-weight:800}
 .cat:not(.open){color:#8a8a8a}
+/* zoom buttons: an easy, no-gesture way to zoom (bigger targets for older visitors) */
+.zoombtns{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:5}
+.zoombtns[hidden]{display:none}
+.zoombtns button{width:52px;height:52px;border-radius:50%;border:2px solid var(--black,#0A0A0A);background:#fff;font:700 28px/1 var(--sans);color:var(--black,#0A0A0A);box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation}
+.zoombtns button:active{transform:scale(.94)}
+#fsBtn{display:grid;place-items:center;padding-left:12px;padding-right:12px}
+#fsBtn[hidden]{display:none}
+.steps{margin:6px 0 4px;padding-left:22px;line-height:1.6}
+.steps li{margin:6px 0}
+.shareico{display:inline-grid;place-items:center;width:22px;height:22px;border:2px solid currentColor;border-radius:5px;font-size:13px;font-weight:700;vertical-align:-4px}

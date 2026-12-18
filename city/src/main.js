@@ -104,15 +104,40 @@ function pick(e) {
 }
 const walking = () => village && village.follow.on;
 let lookDrag = null, lastLook = -1e9;
+// fingers on the screen: one finger turns (walk) or slides (map) the view, two fingers pinch to zoom
+const touches = new Map();
+let pinch = null;
+const pinchDist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+const pinchMid = () => { const [a, b] = [...touches.values()]; return { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }; };
+function groundAt(e) {
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const p = new THREE.Vector3();
+  return ray.ray.intersectPlane(groundPlane, p) ? p : null;
+}
+// zoom by a factor (k > 1 = farther), in walk view or map view
+function zoomBy(k, e) {
+  if (!village) return;
+  if (walking()) { const f = village.follow; f.distGoal = THREE.MathUtils.clamp(f.distGoal * k, 3.2, 16); }
+  else village.zoomMap(k, e ? groundAt(e) : null);
+}
 canvas.addEventListener('pointerdown', (e) => {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2 && active !== gate) {
+    pinch = { d: pinchDist() }; clearTimeout(pressTimer); down = null; lookDrag = null; return;
+  }
+  if (touches.size > 2) return;
   down = { x: e.clientX, y: e.clientY }; longPressed = false;
-  if (active !== gate && walking()) { lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); }
+  if (active !== gate) { lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); }
   if (active !== gate && e.pointerType !== 'mouse') {
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => { const h = pick(e); if (h && h.object.userData.shop) { longPressed = true; setHover(h.object.userData.shop); } }, 450);
   }
 });
+const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+canvas.addEventListener('pointercancel', (e) => { lift(e); lookDrag = null; down = null; });
 canvas.addEventListener('pointerup', (e) => {
+  lift(e);
   clearTimeout(pressTimer);
   if (lookDrag && lookDrag.id === e.pointerId) lookDrag = null;
   if (!down) return;
@@ -130,15 +155,27 @@ canvas.addEventListener('pointerup', (e) => {
   else if (u.dock) goToDock();
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (lookDrag && lookDrag.id === e.pointerId && walking()) {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size === 2) {
+    const d = pinchDist(); if (d > 10 && pinch.d > 10) zoomBy(pinch.d / d, pinchMid());
+    pinch.d = d; return;
+  }
+  if (lookDrag && lookDrag.id === e.pointerId && village) {
     const dx = e.clientX - lookDrag.x, dy = e.clientY - lookDrag.y;
     lookDrag.x = e.clientX; lookDrag.y = e.clientY;
-    if (Math.hypot(e.clientX - down?.x, e.clientY - down?.y) > 6 || !down) {
+    if (Math.hypot(e.clientX - down?.x, e.clientY - down?.y) > 8 || !down) {
       clearTimeout(pressTimer);
-      const f = village.follow;
-      f.yaw -= dx * 0.006;
-      f.pitch = THREE.MathUtils.clamp(f.pitch + dy * 0.004, 0.08, 0.95);
-      lastLook = performance.now();
+      if (walking()) {
+        // gentle turn: slower than before and eased in the camera, so it never whips around
+        const f = village.follow;
+        f.yawGoal -= dx * 0.0042;
+        f.pitchGoal = THREE.MathUtils.clamp(f.pitchGoal + dy * 0.003, 0.1, 0.9);
+        lastLook = performance.now();
+      } else if (village.mapZoom < 0.999) {
+        // map view zoomed in: slide the map under the finger
+        const a = groundAt({ clientX: e.clientX - dx, clientY: e.clientY - dy }), b = groundAt(e);
+        if (a && b) village.panMap(a.x - b.x, a.z - b.z);
+      }
     }
   }
   if (active === gate || e.pointerType !== 'mouse') return;
@@ -169,10 +206,14 @@ function showMarker(x, z) {
 }
 // wheel zoom
 canvas.addEventListener('wheel', (e) => {
-  if (!walking()) return;
+  if (!village || active === gate) return;
   e.preventDefault();
-  village.follow.dist = THREE.MathUtils.clamp(village.follow.dist * (1 + Math.sign(e.deltaY) * 0.1), 3.5, 16);
+  // trackpads send many small steps, mouse wheels a few big ones: scale by the amount, capped
+  const step = THREE.MathUtils.clamp(e.deltaY * (e.deltaMode === 1 ? 16 : 1), -120, 120) / 100;
+  zoomBy(Math.exp(step * 0.12), e);
 }, { passive: false });
+// browsers' own page zoom gestures (Safari) would fight the pinch: block them
+['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
 // keyboard: WASD / arrows
 const keys = new Set();
 addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('input,textarea,select')) return; const k = e.key.toLowerCase(); if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) { keys.add(k); if (walking()) e.preventDefault(); } });
@@ -286,7 +327,7 @@ function enterVillage(create, arrived = false) {
   active = village;
   setPlayer({ scene: villageId, x: me.position.x, z: me.position.z, ry: me.rotation.y });
   $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
-  $('tools').hidden = false;
+  $('tools').hidden = false; $('zoomBtns').hidden = false;
   buildLabels();
   updateCartCount();
   resize();
@@ -470,11 +511,8 @@ function updateWalk(dt) {
       me.rotation.y += diff * Math.min(1, dt * 14);
     }
     moving = true; walkT += dt * Math.min(1.6, walk ? walk.speed / 4 : 1);
-    // in walking view, let the camera drift behind the avatar unless the visitor is looking around
-    if (walking() && performance.now() - lastLook > 2500) {
-      const f = village.follow, goal = me.rotation.y + Math.PI; let d = goal - f.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      f.yaw += d * Math.min(1, dt * 1.2);
-    }
+    // the camera no longer swings around by itself while walking (it made some visitors dizzy);
+    // it only turns when the visitor drags, or gently when a shop opens
   }
   if (marker && marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 1 - marker.userData.t / 1.2); marker.scale.setScalar(1 + marker.userData.t * 0.5); if (marker.userData.t > 1.2) marker.visible = false; }
   const gy = onDock(me.position) ? 0.05 : village.heightAt ? village.heightAt(me.position.x, me.position.z) : 0;
@@ -510,7 +548,7 @@ function openShop(id) {
     it.append(sw, b, sm, bt); box.append(it);
   });
   openSheet('shopPanel');
-  if (walking()) { village.follow.yaw = me.rotation.y + Math.PI; lastLook = -1e9; }
+  if (walking()) { village.follow.yawGoal = me.rotation.y + Math.PI; lastLook = -1e9; }
   else village.focusOn(village.shops.get(id).door);
 }
 function tickPopup() {
@@ -607,3 +645,23 @@ window.__kc = {
   setSky: (m, instant) => village && village.setSky(m, instant), openBoard: () => openBoard(), openList: () => openList(), walking: () => !!walk,
   enterNow: async () => { enterVillage(await VILLAGES[villageId].load()); },
 };
+
+// ---------- full screen + zoom buttons ----------
+(function screenControls() {
+  const root = document.documentElement;
+  const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const btn = $('fsBtn');
+  // already opened from the home screen, or no way to go full screen and not an iPhone: no button
+  if (standalone || (!canFs && !isIOS)) btn.hidden = true;
+  const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  btn.addEventListener('click', () => {
+    if (!canFs) { openSheet('a2hsSheet'); return; } // iPhone Safari can't hide its bars from a page
+    if (inFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' })?.catch?.(() => {});
+  });
+  const zoomStep = (k) => zoomBy(k, walking() ? null : { clientX: innerWidth / 2, clientY: innerHeight / 2 });
+  $('zoomIn').addEventListener('click', () => zoomStep(0.75));
+  $('zoomOut').addEventListener('click', () => zoomStep(1 / 0.75));
+})();
