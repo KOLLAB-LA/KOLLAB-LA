@@ -10,6 +10,18 @@ An always-open KOLLAB city on the web: a K-beauty "virtual pop-up that never end
 - **Brands join:** from Feb 2027 (an Edition 2 date of Sat Feb 27, 2027 was set for the brand pitch). With an always-open city, packages may become monthly booth rent instead of per-Saturday fees. Chloe has not decided this yet.
 - **Exit plan:** the platform itself should be sellable. It must collect owned members, visit data, creators and brands, connected to Shopify, and scale as a business.
 
+## Update, Dec 17, 2026 (later the same day): KOLLAB City
+
+Full plan (Korean): https://claude.ai/artifact/QDSwRdsNAjLx1LmqpvxDrU — ask Chloe to share it if you cannot open it.
+
+- **It is now a city.** Look: Korean alley mixed with a modern red/silver pop-up street (hanok roof tiles, chrome signs, Hangul + English neon, pojangmacha-style booths).
+- **Weekdays = department store.** The everyday shop replaces the generic e-commerce feel with an easy, photo-backdrop department store like the Brand Hall screen (arched brand booths, one tap into a brand store). Floors (draft): 1F Skin Hall, 2F Color & Hair, 3F K-Food Alley (mukbang room), 4F Life & Goods, Rooftop KOLLAB Sound (music room). Keep normal Shopify product pages for search, ads and accessibility.
+- **Secret Room.** In the middle of the city, locked on weekdays (countdown, notify-me sign-up). Opens only on Saturday (draft: 10am-10pm PT) into the full 3D metaverse: characters walk, shop, talk (safe chat), take photos together, watch the stage. Pop-up selling with Saturday-only insider prices is the main point. Rooms of 50-100 visitors.
+- **Mukbang and music rooms.** Regular live channels (draft: Tue mukbang, Thu music, Sat main event). Streams stay on TikTok / YouTube / Instagram; the city shows schedule, "live now" and links. Food vendors need separate food rules checked; music needs artist permission.
+- **Dropshipping vendors.** Vendors ship from their own US stock. Shopify Collective for US Shopify brands, plus a multi-vendor marketplace app (Shipturtle, Puppet Vendors or Onport) for others: vendor portal, commission, automatic payouts. KOLLAB may become a marketplace facilitator for sales tax (CPA to check). Cosmetics vendors must meet MoCRA registration/listing (or be exempt).
+- **Revenue (proposals, not decided):** sales commission, monthly booth rent, Saturday pop-up slots ($500/$1,000/$2,500 idea), live operation package, mukbang/music sponsorship, city ads.
+- **Phases (proposed):** by Jan 30 weekday department store + Secret Room lock/countdown + first 3D city with other visitors visible + first Saturday live; February login, safe chat, vendors, mukbang/music, pitch deck rework; March on booth editor, vendor street, city ads, ZEPETO world, brand reports.
+
 ## Experience (from Chloe's requests)
 
 - Intro: pick a character (crew), build a face, set a name, choose a city.
