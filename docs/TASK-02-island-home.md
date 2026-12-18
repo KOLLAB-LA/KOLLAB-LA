@@ -104,6 +104,15 @@ SKINCARE, MAKEUP, HAIR, FRAGRANCE, BODY, WELLNESS, CAFE(K-Food), POP-UP(이달�
 - **로그인:** Shopify 고객 계정과 연결하는 방향(ARCHITECTURE.md). 마케팅 동의 상태는 Shopify 고객 정보의 이메일/SMS 마케팅 동의 값과 맞춥니다.
 - **문구는 자리만:** 안내문·약관·개인정보처리방침의 실제 문구는 Chloe와 변호사 확인 전까지 "[DRAFT — legal review]"로 표시하고, 실제 개인정보는 승인 전까지 저장하지 않습니다(미리보기에서는 샘플만).
 
+
+## 내 프로필 패널 (Chloe 선택: D안, 2026-12-18 02:04)
+
+디자인: https://claude.ai/artifact/MKgbs2FT2UgnCokxUQ772B 의 "D · Tabbed side sheet" (PC). 휴대폰은 같은 내용을 "E · Phone bottom sheet" 형태로.
+- 오른쪽에 뜨는 검정 패널, 마을은 뒤에 계속 보임. 상단: 캐릭터, 이름, 코인 잔액($ 환산).
+- 탭: Me(바로가기·공지·내 아이템) / Coins(잔액, 이번 팝업 적립 진행률 x/3,000, 적립 내역, 결제에 쓰기) / Explore(방문한·안 간 가게와 마을, 안 간 곳 누르면 걸어감) / Live(지금 라이브 중인 가게, 시크릿 코드 입력칸) / Friends(친구, 초대 코드 복사).
+- 하단 고정: KOLLAB Instagram·TikTok 링크.
+- KOLLAB 디자인 시스템 색·서체 사용. 숫자는 모두 실제 데이터에서, 샘플은 "Sample" 표시.
+
 ## 지켜야 할 것
 
 `CLAUDE.md`와 `TASK-01`의 규칙 그대로입니다. 특히: `main` 건드리지 않기, workers.dev 미리보기에만 배포, 돈 드는 설정·도메인 연결은 Chloe 승인 후, 숫자 지어내지 않기, Chloe 얼굴 금지.
