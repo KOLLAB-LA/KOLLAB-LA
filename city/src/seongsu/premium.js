@@ -5,6 +5,7 @@
 // Textures are made by us (city/public/tex), so there is no licence to track.
 import * as THREE from 'three';
 import { mat, box, cyl, ball, mesh, canvasTex } from '../common.js';
+import { gardenBed } from './garden.js';
 
 const loader = new THREE.TextureLoader();
 const texCache = new Map();
@@ -85,6 +86,14 @@ function letterTex(text) {
     g.fillStyle = '#7a5a2c'; g.fillText(spaced, w / 2 + 3, h / 2 + 4); // shadow edge
     const gr = g.createLinearGradient(0, 30, 0, 130); gr.addColorStop(0, '#f3dcaa'); gr.addColorStop(0.5, '#c99a52'); gr.addColorStop(1, '#f0d29a');
     g.fillStyle = gr; g.fillText(spaced, w / 2, h / 2);
+  });
+}
+function boardTex(text) {
+  return canvasTex(1024, 160, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0A0A0A'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let fs = 118; do { g.font = `700 ${fs}px "Times New Roman", Georgia, serif`; fs -= 4; } while (g.measureText(text).width > w - 90 && fs > 40);
+    g.fillText(text.split('').join('\u200a'), w / 2, h / 2 + 6);
   });
 }
 function bladeTex(text) {
@@ -228,16 +237,19 @@ export function premiumGroundFloor(group, { W, D, FLOOR, wallM, name }) {
   }
 
   // ---- signs and lamps on the wall ----
-  const lt = letterTex(name);
-  const letters = new THREE.MeshStandardMaterial({ map: lt, transparent: true, metalness: 0.6, roughness: 0.35, emissive: 0xffd9a0, emissiveMap: lt, emissiveIntensity: 0.15 });
-  const lp = mesh(new THREE.PlaneGeometry(2.3, 0.36), letters, { x: 0.6, y: gTop + 0.37, z: fz + 0.1, cast: false, parent: group });
+  // brand name board: white face, black letters, brass edge, lit at night
+  const bt0 = boardTex(name);
+  const boardM = new THREE.MeshStandardMaterial({ map: bt0, emissive: 0xffffff, emissiveMap: bt0, emissiveIntensity: 0.12, roughness: 0.5 });
+  boardM.userData.mult = 0.5; glowMats.push(boardM);
+  box(2.62, 0.4, 0.06, brass, { x: 0.55, y: gTop + 0.36, z: fz + 0.1, parent: group });
+  const lp = mesh(new THREE.PlaneGeometry(2.54, 0.34), boardM, { x: 0.55, y: gTop + 0.36, z: fz + 0.135, cast: false, parent: group });
   lp.userData.keep = true;
   // blade sign on a brass bracket at the left corner
   const bx = -W / 2 + 0.25;
-  cyl(0.015, 0.015, 0.7, brass, { x: bx, y: 2.9, z: fz + 0.35, rx: Math.PI / 2, parent: group }, 8);
+  cyl(0.015, 0.015, 0.95, brass, { x: bx, y: 3.02, z: fz + 0.47, rx: Math.PI / 2, parent: group }, 8);
   const bt = bladeTex(name);
   const face = new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6 }), edge = mat(0xfbfaf8);
-  const blade = box(0.04, 0.32, 0.62, [face, face, edge, edge, edge, edge], { x: bx, y: 2.7, z: fz + 0.4, parent: group });
+  const blade = box(0.05, 0.42, 0.86, [face, face, edge, edge, edge, edge], { x: bx, y: 2.75, z: fz + 0.52, parent: group });
   blade.userData.keep = true;
   // wall sconces either side of the window
   const lampGlow = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe0b0, emissiveIntensity: 1.2, roughness: 0.4 });
@@ -246,6 +258,11 @@ export function premiumGroundFloor(group, { W, D, FLOOR, wallM, name }) {
     const x = sd * (gw / 2 + 0.42);
     box(0.1, 0.16, 0.04, brass, { x, y: 2.1, z: fz + 0.02, parent: group });
     cyl(0.07, 0.05, 0.22, lampGlow, { x, y: 2.24, z: fz + 0.12, cast: false, parent: group }, 14);
+  }
+  // planter beds either side of the door
+  for (const sd of [-1, 1]) {
+    const bed = gardenBed(1.55, 0.52, { h: 0.45, seed: sd > 0 ? 5 : 2, hydrangeas: 3, tulips: 16 });
+    bed.position.set(sd * 1.75, 0, fz + 0.42); group.add(bed);
   }
   return { glowMats, liveAt: { x: -W / 2 + 0.78, y: gTop + 0.37 } };
 }

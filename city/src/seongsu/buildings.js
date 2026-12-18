@@ -148,7 +148,7 @@ export function shopBuilding(shop, opts = {}) {
   if (premium) {
     // realistic test: real ground floor (room behind glass), upper floors as before
     const b = body(W, D, H - FLOOR, 0.25, 0.25, wallM); b.position.y = FLOOR; group.add(b);
-    const pf = premiumGroundFloor(group, { W, D, FLOOR, wallM, name: shop.name });
+    const pf = premiumGroundFloor(group, { W, D, FLOOR, wallM, name: shop.brand || shop.name });
     glow.interior.push(...pf.glowMats);
     ls = liveSign();
     live = box(1.0, 0.38, 0.06, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -1.45, y: pf.liveAt.y, z: D / 2 + 0.11, parent: group });
@@ -256,7 +256,7 @@ export function shopBuilding(shop, opts = {}) {
   }
 
   // Planters by the door
-  for (const sd of [-1, 1]) {
+  if (!premium) for (const sd of [-1, 1]) {
     const x = sd * (W / 2 + 0.05);
     cyl(0.3, 0.24, 0.45, mat(0xf5f1ee, { roughness: 0.7 }), { x, y: 0.22, z: fz + 0.45, parent: group }, 14);
     flowers.push([x, 0.45, fz + 0.45, 0.45, 0.45, 'pot']);
