@@ -8,6 +8,7 @@ import { Trees, fountain, lamp, bench, flowerArch, StringLights, streetClock, li
 import { buildRiver, ferry, railway, train, RIVER_Z, DOCK, riverGlow } from './river.js';
 import { skyDome, petals, blendLook } from './sky.js';
 import { NavGrid } from './nav.js';
+import { loadKit, place, megakitEnabled } from './megakit.js';
 
 export const PLAZA = { x: 0, z: -2.8, r: 8.5 };
 
@@ -79,7 +80,9 @@ export function createSeongsu(CITY) {
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
   const flowers = new FlowerField(9000);
-  const trees = new Trees();
+  const MK = megakitEnabled();
+  const trees = new Trees({ mk: MK });
+  const beds = [], lawns = [];
   const strings = new StringLights();
   const nav = new NavGrid(-27, -13.2, 27, RIVER_Z + 6.5, 0.5);
 
@@ -153,7 +156,8 @@ export function createSeongsu(CITY) {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     box(w, 0.28, d, edge, { x: cx, y: 0.14, z: cz, parent: root });
     box(w - 0.12, 0.06, d - 0.12, mat(0x6b4f3a, { roughness: 1 }), { x: cx, y: 0.29, z: cz, parent: root, cast: false });
-    flowers.addRect(cx, cz, w - 0.2, d - 0.2, 0.3, 34, seed);
+    flowers.addRect(cx, cz, w - 0.2, d - 0.2, 0.3, MK ? 16 : 34, seed);
+    beds.push([x0, z0, x1, z1, seed]);
     nav.rect(x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, 1);
   };
   bed(-2.4 - 1.1, 0.0, -2.6, 6.2, 101); bed(2.6, 0.0, 3.5, 6.2, 102);
@@ -163,13 +167,14 @@ export function createSeongsu(CITY) {
   bed(-8.0, 8.6, -3.2, 9.5, 111); bed(3.2, 8.6, 8.0, 9.5, 112);
   // wild flower meadows on the lawns
   const meadow = [[-14.5, -9.2, -5.5, -5.8], [12.5, -9.2, 22.5, -5.8], [-14.8, 0.2, -10.0, 4.5], [9.6, 0.2, 15.0, 4.5], [-8.6, 1.5, -4.0, 7.6], [4.2, 1.5, 8.6, 7.6], [-26, -9.4, -23, 3.0], [23, -9.4, 26, 3.0], [-27, 3, -24, 9.6], [24, 3, 27, 9.6]];
+  lawns.push(...meadow);
   meadow.forEach(([x0, z0, x1, z1], i) => flowers.addRect((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.0, 5, 300 + i));
 
   // ----- trees -----
   const cherries = [[-14.5, -7.4], [14.8, -7.6], [-6.4, 4.8], [6.4, 4.6], [-13.2, 2.8], [12.6, 2.6], [-25.5, 5.5], [25.5, 5.5], [-25.6, -8.6], [25.8, -8.6], [-7.0, -11.6], [7.0, -11.6], [-29, 11.5], [29, 11.5]];
   cherries.forEach(([x, z], i) => { trees.cherry(x, z, 1 + (i % 3) * 0.12, i + 1); nav.disc(x, z, 0.5, 1); });
   // tree crowns as simple spheres, so the walking camera stays out of them
-  const crowns = cherries.map(([x, z], i) => { const sc = 1 + (i % 3) * 0.12; return [new THREE.Vector3(x, 3.2 * sc, z), 2.1 * sc]; });
+  const crowns = cherries.map(([x, z], i) => { const sc = 1 + (i % 3) * 0.12; return MK ? [new THREE.Vector3(x, 3.4 * sc, z), 2.5 * sc] : [new THREE.Vector3(x, 3.2 * sc, z), 2.1 * sc]; });
   crowns.push([new THREE.Vector3(-9.4, 1.4, -7.4), 2.4]); // stage
   for (let i = 0; i < 16; i++) { const x = -40 + i * 5.3 + (i % 2) * 1.5, z = -21 - (i % 3) * 2.2; if (i % 4 === 1) trees.cherry(x, z, 1.1, 50 + i); else trees.green(x, z, 1.0 + (i % 4) * 0.12, 50 + i); }
   for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) trees.green(sx * (30 + (i % 2) * 3), -15 + i * 4.5, 1.2, 120 + i + (sx > 0 ? 10 : 0));
@@ -208,6 +213,31 @@ export function createSeongsu(CITY) {
   // ----- build instanced bits, then batch the static meshes -----
   trees.build(root);
   flowers.build(root);
+  // MegaKit garden: real-looking flower clumps in the beds, flowering bushes, grass tufts on the lawns
+  if (MK) loadKit().then((kit) => {
+    const f3 = [], f4 = [], bushF = [], bush = [], grass = [], plant = [];
+    beds.forEach(([x0, z0, x1, z1, seed]) => {
+      const r = rng(seed + 50), w = x1 - x0, d = z1 - z0, long = Math.max(w, d), n = Math.max(2, Math.round(long / 0.75));
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n, j = (r() - 0.5) * 0.25;
+        const x = w > d ? x0 + t * w : (x0 + x1) / 2 + j, z = w > d ? (z0 + z1) / 2 + j : z0 + t * d;
+        (r() < 0.5 ? f3 : f4).push([x, 0.3, z, 0.26 + r() * 0.08, r() * 6.28]);
+      }
+      // a flowering bush at each end of the bed
+      const ends = w > d ? [[x0 - 0.15, (z0 + z1) / 2], [x1 + 0.15, (z0 + z1) / 2]] : [[(x0 + x1) / 2, z0 - 0.15], [(x0 + x1) / 2, z1 + 0.15]];
+      ends.forEach(([x, z]) => bushF.push([x, 0, z, 0.55 + r() * 0.1, r() * 6.28]));
+    });
+    lawns.forEach(([x0, z0, x1, z1], k) => {
+      const r = rng(700 + k), area = (x1 - x0) * (z1 - z0), n = Math.round(area * 0.9);
+      for (let i = 0; i < n; i++) grass.push([x0 + r() * (x1 - x0), 0, z0 + r() * (z1 - z0), 0.35 + r() * 0.25, r() * 6.28]);
+      for (let i = 0; i < Math.round(area * 0.08); i++) plant.push([x0 + r() * (x1 - x0), 0, z0 + r() * (z1 - z0), 0.45 + r() * 0.2, r() * 6.28]);
+      // a couple of green bushes in the lawn corners
+      bush.push([x0 + 0.6, 0, z0 + 0.6, 0.6 + r() * 0.15, r() * 6.28], [x1 - 0.6, 0, z1 - 0.6, 0.6 + r() * 0.15, r() * 6.28]);
+    });
+    place(root, kit, 'Flower_3_Group', f3); place(root, kit, 'Flower_4_Group', f4);
+    place(root, kit, 'Bush_Common_Flowers', bushF); place(root, kit, 'Bush_Common_Flowers', bush);
+    place(root, kit, 'Grass_Common_Short', grass, { shadow: false }); place(root, kit, 'Plant_1', plant, { shadow: false });
+  }).catch((e) => console.warn('MegaKit garden skipped', e));
   strings.build(root);
   batchStatic(root);
 

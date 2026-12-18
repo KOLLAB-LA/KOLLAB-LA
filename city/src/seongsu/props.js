@@ -1,5 +1,6 @@
 // Street furniture and landmarks for the village: trees, fountain, lamps, benches, arches, clocks, the LIVE NOW board, the stage.
 import * as THREE from 'three';
+import { loadKit, place } from './megakit.js';
 import { mat, box, cyl, ball, mesh, rng, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
 
@@ -17,8 +18,18 @@ const iron = () => mat(0x1d1d1f, { roughness: 0.45, metalness: 0.6 });
 
 // ---------- Trees (instanced foliage) ----------
 export class Trees {
-  constructor() { this.blobs = { cherry: [], green: [] }; this.group = new THREE.Group(); }
+  // mk = true: only remember the spots; build() places Quaternius MegaKit trees (CC0) there,
+  // and falls back to the simple code-built trees if the models fail to load.
+  constructor({ mk = false } = {}) { this.blobs = { cherry: [], green: [] }; this.group = new THREE.Group(); this.mk = mk; this.spots = { cherry: [], green: [] }; }
   cherry(x, z, s = 1, seed = 1) {
+    this.spots.cherry.push([x, z, s, seed]);
+    if (!this.mk) this._cherry(x, z, s, seed);
+  }
+  green(x, z, s = 1, seed = 2) {
+    this.spots.green.push([x, z, s, seed]);
+    if (!this.mk) this._green(x, z, s, seed);
+  }
+  _cherry(x, z, s = 1, seed = 1) {
     const r = rng(seed);
     const trunkM = mat(0x5b3d31, { roughness: 0.9 });
     const t = cyl(0.13 * s, 0.2 * s, 2.2 * s, trunkM, { x, y: 1.1 * s, z, parent: this.group }, 8);
@@ -29,7 +40,7 @@ export class Trees {
       this.blobs.cherry.push([x + Math.cos(a) * d, (2.6 + r() * 1.3) * s, z + Math.sin(a) * d, (0.55 + r() * 0.4) * s, r()]);
     }
   }
-  green(x, z, s = 1, seed = 2) {
+  _green(x, z, s = 1, seed = 2) {
     const r = rng(seed);
     cyl(0.12 * s, 0.18 * s, 1.6 * s, mat(0x5b4331, { roughness: 0.9 }), { x, y: 0.8 * s, z, parent: this.group }, 7);
     for (let i = 0; i < 7; i++) {
@@ -38,6 +49,29 @@ export class Trees {
     }
   }
   build(parent) {
+    if (this.mk) {
+      this.ready = loadKit().then((kit) => this._buildKit(parent, kit)).catch((e) => {
+        console.warn('MegaKit trees failed, using simple trees', e);
+        this.mk = false;
+        for (const a of this.spots.cherry) this._cherry(...a);
+        for (const a of this.spots.green) this._green(...a);
+        this._buildSimple(parent);
+      });
+      return;
+    }
+    this._buildSimple(parent);
+  }
+  _buildKit(parent, kit) {
+    const ch = [[], []], gr = [[], [], []];
+    this.spots.cherry.forEach(([x, z, s, seed]) => { const r = rng(seed + 900); ch[seed % 2].push([x, -0.05, z, s * (0.62 + r() * 0.08), r() * 6.28, 1.35]); });
+    this.spots.green.forEach(([x, z, s, seed]) => { const r = rng(seed + 700); gr[seed % 3].push([x, -0.05, z, s * (0.56 + r() * 0.1), r() * 6.28, 1.25]); });
+    place(parent, kit, 'CommonTree_1', ch[0], { cherry: true });
+    place(parent, kit, 'CommonTree_3', ch[1], { cherry: true });
+    place(parent, kit, 'CommonTree_1', gr[0]);
+    place(parent, kit, 'CommonTree_3', gr[1]);
+    place(parent, kit, 'CommonTree_4', gr[2]);
+  }
+  _buildSimple(parent) {
     parent.add(this.group);
     const geo = new THREE.IcosahedronGeometry(1, 1);
     const make = (list, base, spread) => {
