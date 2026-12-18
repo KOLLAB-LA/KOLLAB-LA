@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mat, box, cyl, ball, mesh, rng } from '../common.js';
 import { plasterTex, interiorTex, textCanvas, fitFont } from './util.js';
+import { plasterMaterial, premiumGroundFloor } from './premium.js';
 
 export const W = 5.2, D = 4.6, FLOOR = 3.25;
 
@@ -97,7 +98,8 @@ export function shopBuilding(shop, opts = {}) {
   const group = new THREE.Group();
   const floors = shop.floors || 1;
   const H = floors * FLOOR + 0.35;
-  const wallM = mat(new THREE.Color(shop.color).getHex(), { map: plasterTex(), roughness: 0.92 });
+  const premium = !!opts.premium && (opts.variant || 'box') === 'box';
+  const wallM = premium ? plasterMaterial(new THREE.Color(shop.color).getHex()) : mat(new THREE.Color(shop.color).getHex(), { map: plasterTex(), roughness: 0.92 });
   const trimHex = new THREE.Color(shop.trim || '#ffffff').getHex();
   const trimM = mat(trimHex, { roughness: 0.6 });
   const white = mat(0xffffff, { roughness: 0.6 });
@@ -142,41 +144,56 @@ export function shopBuilding(shop, opts = {}) {
   }
 
   // Main body
-  const rr = variant === 'round' ? 1.5 : 0.25;
-  group.add(body(W, D, H, 0.25, rr, wallM));
-  box(W + 0.12, 0.22, D + 0.12, mat(0xe9e4e2, { roughness: 0.9 }), { y: 0.11, parent: group }); // plinth
+  let live, ls, screen;
+  if (premium) {
+    // realistic test: real ground floor (room behind glass), upper floors as before
+    const b = body(W, D, H - FLOOR, 0.25, 0.25, wallM); b.position.y = FLOOR; group.add(b);
+    const pf = premiumGroundFloor(group, { W, D, FLOOR, wallM, name: shop.name });
+    glow.interior.push(...pf.glowMats);
+    ls = liveSign();
+    live = box(1.0, 0.38, 0.06, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -1.45, y: pf.liveAt.y, z: D / 2 + 0.11, parent: group });
+    live.userData.keep = true;
+    const scr = W / 2 - 0.3;
+    box(0.4, 0.76, 0.05, mat(0x111111, { roughness: 0.3, metalness: 0.4 }), { x: scr, y: 1.35, z: D / 2 + 0.03, parent: group });
+    screen = mesh(new THREE.PlaneGeometry(0.34, 0.68), new THREE.MeshBasicMaterial({ map: screenTex(shop.name, 1), toneMapped: false }), { x: scr, y: 1.35, z: D / 2 + 0.06, cast: false, parent: group });
+    screen.userData.keep = true;
+  } else {
+    const rr = variant === 'round' ? 1.5 : 0.25;
+    group.add(body(W, D, H, 0.25, rr, wallM));
+    box(W + 0.12, 0.22, D + 0.12, mat(0xe9e4e2, { roughness: 0.9 }), { y: 0.11, parent: group }); // plinth
 
-  // Storefront glass with a lit interior behind
-  const gw = variant === 'round' ? W - 3.0 : W - 1.1, gh = 2.2;
-  mesh(new THREE.PlaneGeometry(gw, gh), interiorMat(r() * 3 | 0), { y: 0.3 + gh / 2, z: fz + 0.015, cast: false, parent: group });
-  box(gw, gh, 0.02, glass(), { y: 0.3 + gh / 2, z: fz + 0.06, cast: false, parent: group });
-  // frames and mullions
-  box(gw + 0.14, 0.1, 0.1, trimM, { y: 0.3, z: fz + 0.06, parent: group });
-  box(gw + 0.14, 0.1, 0.1, trimM, { y: 0.3 + gh, z: fz + 0.06, parent: group });
-  for (const k of [-0.5, -0.17, 0.17, 0.5]) box(0.08, gh, 0.1, trimM, { x: k * gw, y: 0.3 + gh / 2, z: fz + 0.06, parent: group });
-  // door handle bar
-  box(0.03, 0.6, 0.05, mat(0xd3d3d3, { metalness: 0.8, roughness: 0.3 }), { x: 0.12 * gw, y: 1.2, z: fz + 0.1, parent: group });
+    // Storefront glass with a lit interior behind
+    const gw = variant === 'round' ? W - 3.0 : W - 1.1, gh = 2.2;
+    mesh(new THREE.PlaneGeometry(gw, gh), interiorMat(r() * 3 | 0), { y: 0.3 + gh / 2, z: fz + 0.015, cast: false, parent: group });
+    box(gw, gh, 0.02, glass(), { y: 0.3 + gh / 2, z: fz + 0.06, cast: false, parent: group });
+    // frames and mullions
+    box(gw + 0.14, 0.1, 0.1, trimM, { y: 0.3, z: fz + 0.06, parent: group });
+    box(gw + 0.14, 0.1, 0.1, trimM, { y: 0.3 + gh, z: fz + 0.06, parent: group });
+    for (const k of [-0.5, -0.17, 0.17, 0.5]) box(0.08, gh, 0.1, trimM, { x: k * gw, y: 0.3 + gh / 2, z: fz + 0.06, parent: group });
+    // door handle bar
+    box(0.03, 0.6, 0.05, mat(0xd3d3d3, { metalness: 0.8, roughness: 0.3 }), { x: 0.12 * gw, y: 1.2, z: fz + 0.1, parent: group });
 
-  // Striped awning
-  const awTex = stripeAwning(shop.trim && shop.trim !== '#ffffff' ? shop.trim : '#f39fb0', '#ffffff');
-  const awning = box(gw + 0.3, 0.06, 1.0, new THREE.MeshStandardMaterial({ map: awTex, roughness: 0.85 }), { y: 2.72, z: fz + 0.48, rx: 0.32, parent: group });
-  awning.castShadow = true;
-  // scalloped edge
-  for (let i = 0; i < 9; i++) ball(0.12, mat(0xffffff, { roughness: 0.85 }), { x: (i / 8 - 0.5) * (gw + 0.1), y: 2.53, z: fz + 0.95, parent: group }, 8).scale.set(1, 0.6, 0.4);
+    // Striped awning
+    const awTex = stripeAwning(shop.trim && shop.trim !== '#ffffff' ? shop.trim : '#f39fb0', '#ffffff');
+    const awning = box(gw + 0.3, 0.06, 1.0, new THREE.MeshStandardMaterial({ map: awTex, roughness: 0.85 }), { y: 2.72, z: fz + 0.48, rx: 0.32, parent: group });
+    awning.castShadow = true;
+    // scalloped edge
+    for (let i = 0; i < 9; i++) ball(0.12, mat(0xffffff, { roughness: 0.85 }), { x: (i / 8 - 0.5) * (gw + 0.1), y: 2.53, z: fz + 0.95, parent: group }, 8).scale.set(1, 0.6, 0.4);
 
-  // Sign band with the lit name sign and the LIVE ON sign
-  const signW = W - 2.05;
-  box(signW, 0.52, 0.08, nameSign(shop.name), { x: 0.75, y: 3.06, z: fz + 0.05, parent: group });
-  const ls = liveSign();
-  const live = box(1.18, 0.44, 0.06, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -W / 2 + 0.78, y: 3.06, z: fz + 0.06, parent: group });
-  live.userData.keep = true;
+    // Sign band with the lit name sign and the LIVE ON sign
+    const signW = W - 2.05;
+    box(signW, 0.52, 0.08, nameSign(shop.name), { x: 0.75, y: 3.06, z: fz + 0.05, parent: group });
+    ls = liveSign();
+    live = box(1.18, 0.44, 0.06, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -W / 2 + 0.78, y: 3.06, z: fz + 0.06, parent: group });
+    live.userData.keep = true;
 
-  // Little digital screen beside the glass
-  const scr = variant === 'round' ? W / 2 - 1.15 : W / 2 - 0.28;
-  box(0.44, 0.84, 0.06, mat(0x111111, { roughness: 0.4 }), { x: scr, y: 1.42, z: fz + 0.04, parent: group });
-  const screen = mesh(new THREE.PlaneGeometry(0.38, 0.76), new THREE.MeshBasicMaterial({ map: screenTex(shop.name, r() * 3 | 0), toneMapped: false }), { x: scr, y: 1.42, z: fz + 0.075, cast: false, parent: group });
-  screen.userData.keep = true;
+    // Little digital screen beside the glass
+    const scr = variant === 'round' ? W / 2 - 1.15 : W / 2 - 0.28;
+    box(0.44, 0.84, 0.06, mat(0x111111, { roughness: 0.4 }), { x: scr, y: 1.42, z: fz + 0.04, parent: group });
+    screen = mesh(new THREE.PlaneGeometry(0.38, 0.76), new THREE.MeshBasicMaterial({ map: screenTex(shop.name, r() * 3 | 0), toneMapped: false }), { x: scr, y: 1.42, z: fz + 0.075, cast: false, parent: group });
+    screen.userData.keep = true;
 
+  }
   // Band between floors
   box(W + 0.16, 0.16, D + 0.16, trimM, { y: FLOOR + 0.12, parent: group });
 

@@ -106,7 +106,7 @@ export function createSeongsu(CITY) {
   const shops = new Map();
   CITY.shops.forEach((s) => {
     const [x, z, ry, variant, roof] = SLOTS[s.slot];
-    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5 });
+    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5, premium: s.id === 'skincare' && new URLSearchParams(location.search).get('real') !== '0' });
     b.group.position.set(x, 0, z); b.group.rotation.y = ry;
     root.add(b.group); b.group.updateMatrixWorld(true);
     // flowers belonging to the building (window boxes, pots, roof)
@@ -315,7 +315,7 @@ export function createSeongsu(CITY) {
     sun.color.copy(L.sun); sun.intensity = L.sunI; sun.position.set(...L.sunPos);
     scene.environmentIntensity = L.env;
     rv.water.color.copy(L.water);
-    glow.interior.forEach((m) => (m.emissiveIntensity = L.interior));
+    glow.interior.forEach((m) => (m.emissiveIntensity = L.interior * (m.userData.mult || 1)));
     [...glow.signs, ...riverGlow.signs].forEach((m) => (m.emissiveIntensity = L.signs));
     if (lights.lamp) lights.lamp.emissiveIntensity = L.lamp;
     if (lights.bulbs) lights.bulbs.emissiveIntensity = L.bulbs;
