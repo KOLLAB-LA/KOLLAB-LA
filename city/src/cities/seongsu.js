@@ -8,7 +8,7 @@ export const CITY = {
   nameKo: '성수',
   // Where other villages are; the ferry signpost lists these. None are open yet.
   villages: [
-    { id: 'hongdae', name: 'HONGDAE', note: 'Busking stage on the hill' },
+    { id: 'hongdae', name: 'HONGDAE', note: 'Busking stage on the hill', open: true },
     { id: 'bukchon', name: 'BUKCHON', note: 'Hanok lanes and stays' },
     { id: 'mangwon', name: 'MANGWON', note: 'Long market alley' },
     { id: 'hannam', name: 'HANNAM', note: 'Galleries and scent' },

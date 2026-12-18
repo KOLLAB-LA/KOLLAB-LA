@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { createGate } from './gate.js';
 import { chibi, animateChibi, addNameTag, applyEnvironment } from './common.js';
-import { CITY } from './cities/seongsu.js';
+import { CITY as SEONGSU } from './cities/seongsu.js';
+import { CITY as HONGDAE } from './cities/hongdae.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 
@@ -39,6 +40,13 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 // ---------- gate status from the server ----------
 let status = null, clockOffset = 0;
 const params = new URLSearchParams(location.search);
+// Villages that are open. Each one is its own module, loaded when the visitor gets there.
+const VILLAGES = {
+  seongsu: { city: SEONGSU, ko: '\uc131\uc218', title: 'Seongsu', load: () => import('./seongsu/index.js').then((m) => m.createSeongsu) },
+  hongdae: { city: HONGDAE, ko: '\ud64d\ub300', title: 'Hongdae', load: () => import('./hongdae/index.js').then((m) => m.createHongdae) },
+};
+let villageId = VILLAGES[params.get('village')] ? params.get('village') : 'seongsu';
+let CITY = VILLAGES[villageId].city;
 async function loadStatus() {
   const q = new URLSearchParams();
   if (params.get('preview')) q.set('preview', params.get('preview'));
@@ -138,7 +146,9 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), gp = new THR
 function walkToGround(e) {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (!ray.ray.intersectPlane(groundPlane, gp) || riding) return;
+  if (riding) return;
+  if (village.groundHit) { const p = village.groundHit(ray); if (!p) return; gp.copy(p); }
+  else if (!ray.ray.intersectPlane(groundPlane, gp)) return;
   const [x, z] = village.nav.nearestFree(gp.x, gp.z);
   showMarker(x, z);
   walkTo(new THREE.Vector3(x, 0, z));
@@ -149,7 +159,7 @@ function showMarker(x, z) {
     marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 32), new THREE.MeshBasicMaterial({ color: 0xDC1F26, transparent: true, depthWrite: false }));
     marker.rotation.x = -Math.PI / 2; village.scene.add(marker);
   }
-  marker.position.set(x, 0.06, z); marker.userData.t = 0; marker.visible = true;
+  marker.position.set(x, (village.heightAt ? village.heightAt(x, z) : 0) + 0.06, z); marker.userData.t = 0; marker.visible = true;
 }
 // wheel zoom
 canvas.addEventListener('wheel', (e) => {
@@ -236,12 +246,12 @@ form.addEventListener('submit', async (e) => {
 function startOpening() {
   closeSheets();
   $('hint').hidden = true;
-  const villageReady = import('./seongsu/index.js'); // start loading while the doors open
+  const villageReady = VILLAGES[villageId].load(); // start loading while the doors open
   gate.open(async () => {
     $('fade').classList.add('on');
-    const mod = await villageReady;
+    const create = await villageReady;
     await new Promise((r) => setTimeout(r, 500));
-    enterVillage(mod);
+    enterVillage(create);
     $('fade').classList.remove('on');
   });
 }
@@ -251,33 +261,41 @@ const labels = new Map();
 let cityState = null, hoverId = null;
 const cart = (() => { try { return JSON.parse(localStorage.getItem('kc.cart') || '[]'); } catch { return []; } })();
 
-function enterVillage(mod) {
-  village = mod.createSeongsu(CITY);
+let cityTimer = null;
+function enterVillage(create, arrived = false) {
+  const old = village;
+  village = create(CITY);
   renderer.toneMapping = THREE.NeutralToneMapping;
   applyEnvironment(renderer, village.scene, 0.5);
   camera = village.camera;
-  me = chibi({ seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, cap: null, hair: 0x2a1d16, long: true });
-  me.scale.setScalar(1.15);
-  if (player.name) addNameTag(me, player.name);
+  if (!me) {
+    me = chibi({ seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, cap: null, hair: 0x2a1d16, long: true });
+    me.scale.setScalar(1.15);
+    if (player.name) addNameTag(me, player.name);
+  }
+  walk = null; riding = false; marker = null;
   me.position.copy(village.arrival);
   me.rotation.y = Math.PI;
   village.scene.add(me);
   active = village;
-  setPlayer({ scene: 'seongsu', x: me.position.x, z: me.position.z, ry: me.rotation.y });
-  $('where').textContent = 'SEONGSU \u00b7 \uc131\uc218';
+  setPlayer({ scene: villageId, x: me.position.x, z: me.position.z, ry: me.rotation.y });
+  $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
   $('tools').hidden = false;
   buildLabels();
   updateCartCount();
   resize();
   const forced = params.get('sky');
   village.setSky(forced === 'evening' ? 'evening' : 'day', true);
+  cityState = null;
   loadCity();
-  setInterval(loadCity, 5 * 60 * 1000);
-  // free the gate scene's GPU memory
-  gate.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-  $('hint').textContent = 'Welcome to Seongsu'; $('hint').hidden = false;
+  if (!cityTimer) cityTimer = setInterval(loadCity, 5 * 60 * 1000);
+  // free the previous scene's GPU memory (the gate, or the village we sailed from)
+  (old ? old.scene : gate.scene).traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  $('hint').textContent = `Welcome to ${VILLAGES[villageId].title}`; $('hint').hidden = false;
+  const v = village;
   setTimeout(() => {
-    if (!riding && !walk) { me.position.copy(village.walkStart); me.rotation.y = Math.PI; }
+    if (village !== v) return;
+    if (!riding && !walk) { me.position.copy(village.walkStart); me.rotation.y = village.walkStartYaw ?? Math.PI; }
     setWalkMode(true);
     $('hint').textContent = isTouch ? 'Drag to look around \u00b7 stick or tap to walk' : 'Drag to look around \u00b7 WASD or click to walk';
     setTimeout(() => ($('hint').hidden = true), 6000);
@@ -339,6 +357,7 @@ function openBoard() { refreshBoard(); openSheet('boardSheet'); }
 // labels over each shop
 function buildLabels() {
   const box = $('labels');
+  box.textContent = ''; labels.clear(); hoverId = null;
   for (const s of CITY.shops) {
     const el = document.createElement('div'); el.className = 'lbl';
     el.append(document.createTextNode(s.name));
@@ -452,7 +471,9 @@ function updateWalk(dt) {
     }
   }
   if (marker && marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 1 - marker.userData.t / 1.2); marker.scale.setScalar(1 + marker.userData.t * 0.5); if (marker.userData.t > 1.2) marker.visible = false; }
-  me.position.y = onDock(me.position) ? 0.05 : 0;
+  const gy = onDock(me.position) ? 0.05 : village.heightAt ? village.heightAt(me.position.x, me.position.z) : 0;
+  me.position.y += (gy - me.position.y) * Math.min(1, dt * 14);
+  if (Math.abs(gy - me.position.y) > 1.2) me.position.y = gy;
   animateChibi(me, walkT + performance.now() / 4000, moving ? 1 : 0);
   if (moving) setPlayer({ x: me.position.x, z: me.position.z, ry: me.rotation.y, moving });
 }
@@ -499,7 +520,9 @@ function openFerry() {
   const ul = $('villageList'); ul.textContent = '';
   for (const v of CITY.villages) {
     const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span'), sm = document.createElement('small'), r = document.createElement('span');
-    b.type = 'button'; a.textContent = v.name; sm.textContent = v.note; a.append(sm); r.textContent = 'Coming soon'; r.className = 'cat';
+    const here = v.id === villageId, open = !!(v.open && VILLAGES[v.id]);
+    b.type = 'button'; a.textContent = v.name; sm.textContent = v.note; a.append(sm); r.textContent = here ? 'You are here' : open ? 'Open \u00b7 Sail' : 'Coming soon'; r.className = open && !here ? 'cat open' : 'cat';
+    if (here) b.disabled = true;
     b.append(a, r); b.addEventListener('click', () => sailTo(v)); li.append(b); ul.append(li);
   }
   openSheet('ferrySheet');
@@ -510,8 +533,19 @@ function sailTo(v) {
   village.staff.forEach((c) => (c.userData.waving = true));
   // step aboard
   village.boat.add(me); me.position.set(0.3, 0.38, -1.8); me.rotation.y = 0;
+  const target = v.open && VILLAGES[v.id];
+  const ready = target ? target.load() : null;
   village.sail(() => {
     $('fade').classList.add('on');
+    if (ready) {
+      ready.then((create) => setTimeout(() => {
+        villageId = v.id; CITY = target.city;
+        enterVillage(create, true);
+        me.position.copy(village.arrival); me.rotation.y = Math.PI;
+        setTimeout(() => $('fade').classList.remove('on'), 150);
+      }, 500));
+      return;
+    }
     setTimeout(() => {
       $('snName').textContent = v.name.charAt(0) + v.name.slice(1).toLowerCase();
       $('snNote').textContent = v.note + '.';
@@ -565,5 +599,5 @@ window.__kc = {
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
   goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),
   setSky: (m, instant) => village && village.setSky(m, instant), openBoard: () => openBoard(), openList: () => openList(), walking: () => !!walk,
-  enterNow: async () => { const mod = await import('./seongsu/index.js'); enterVillage(mod); },
+  enterNow: async () => { enterVillage(await VILLAGES[villageId].load()); },
 };

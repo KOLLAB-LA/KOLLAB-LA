@@ -24,7 +24,7 @@ function rippleNormal() {
   return t;
 }
 
-export function buildRiver(root, flowers, strings) {
+export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = null } = {}) {
   const water = new THREE.MeshStandardMaterial({ color: 0x6fb2c4, roughness: 0.12, metalness: 0.15, normalMap: rippleNormal(), normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.2 });
   const wm = mesh(new THREE.PlaneGeometry(200, 60), water, { y: -0.85, z: RIVER_Z + 30, rx: -Math.PI / 2, cast: false });
   wm.userData.keep = true; root.add(wm);
@@ -91,7 +91,7 @@ export function buildRiver(root, flowers, strings) {
   // signpost to other villages
   const sp = new THREE.Group(); sp.position.set(DOCK.x1 - 0.7, 0, DOCK.z0 + 3.6); root.add(sp);
   cyl(0.07, 0.08, 2.6, mat(0x6e5038), { y: 1.3, parent: sp }, 8);
-  const arrows = [['HONGDAE', 1], ['BUKCHON', -1], ['MANGWON', 1], ['HANNAM', -1]];
+  const arrows = (places || ['HONGDAE', 'BUKCHON', 'MANGWON', 'HANNAM']).map((n, i) => [n, i % 2 ? -1 : 1]);
   arrows.forEach(([name, dir], i) => {
     const t = textCanvas(256, 64, (g, w, h) => {
       g.fillStyle = '#8a6644'; g.beginPath(); g.moveTo(0, 6); g.lineTo(w - 30, 6); g.lineTo(w - 4, h / 2); g.lineTo(w - 30, h - 6); g.lineTo(0, h - 6); g.closePath(); g.fill();
@@ -108,7 +108,7 @@ export function buildRiver(root, flowers, strings) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#fffaf0'; g.shadowColor = 'rgba(255,214,150,1)'; g.shadowBlur = 30;
     g.font = '400 170px "Instrument Serif", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SEONGSU', w / 2, h / 2 - 8);
+    g.fillText(name, w / 2, h / 2 - 8);
     g.shadowBlur = 0; g.fillStyle = '#DC1F26'; g.fillRect(w / 2 - 60, h - 26, 120, 8);
   });
   const sgm = new THREE.MeshStandardMaterial({ map: st, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: 0.5, transparent: true, alphaTest: 0.05 });

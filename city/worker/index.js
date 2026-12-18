@@ -1,6 +1,6 @@
 import { gateStatus } from './gate.js';
 import { validate, saveVisitor } from './visitors.js';
-import { cityState } from './city.js';
+import { cityState, CITY_SHOPS } from './city.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -49,7 +49,7 @@ export default {
     if (url.pathname === '/api/city') {
       if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
       const id = url.searchParams.get('id') || 'seongsu';
-      if (id !== 'seongsu') return json({ error: 'not found' }, 404);
+      if (!CITY_SHOPS[id]) return json({ error: 'not found' }, 404);
       return json(await cityState(env, id));
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);

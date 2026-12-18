@@ -103,3 +103,4 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fc4ea;font-family:va
 .stick i{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);border:3px solid var(--red,#DC1F26)}
 canvas{touch-action:none}
 @media (max-width:520px){.tools{top:calc(max(12px,env(safe-area-inset-top)) + 46px)}}
+.cat.open{color:#DC1F26;font-weight:800}

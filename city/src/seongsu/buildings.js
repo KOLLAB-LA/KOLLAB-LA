@@ -21,7 +21,7 @@ export function glass() {
 }
 
 let interiorMats = [];
-function interiorMat(v) {
+export function interiorMat(v) {
   if (!interiorMats[v]) {
     const t = interiorTex(v);
     interiorMats[v] = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.9 });
@@ -47,7 +47,7 @@ function body(w, d, h, r, rFront, material) {
   return mesh(g, material);
 }
 
-function stripeAwning(c1, c2) {
+export function stripeAwning(c1, c2) {
   return textCanvas(256, 64, (g, w, h) => {
     for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c2 : c1; g.fillRect(i * w / 8, 0, w / 8, h); }
     g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(0, h - 10, w, 10);
@@ -67,7 +67,7 @@ function nameSign(text, light = '#fff3dc') {
   return m;
 }
 
-function liveSign() {
+export function liveSign() {
   const make = (on) => textCanvas(256, 96, (g, w, h) => {
     g.fillStyle = on ? '#DC1F26' : '#3a2a2c'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 26); g.fill();
     g.strokeStyle = on ? '#ffd2d4' : '#6b5557'; g.lineWidth = 5; g.stroke();
@@ -79,7 +79,7 @@ function liveSign() {
 }
 
 const ADS = [['NEW IN', '#f7a8c0', '#ffe0ea'], ['TODAY\u2019S PICK', '#c9a7ec', '#efe4ff'], ['SAMPLE', '#9fd3c7', '#e3f6f0']];
-function screenTex(shopName, k) {
+export function screenTex(shopName, k) {
   const [line, a, b] = ADS[k % ADS.length];
   return textCanvas(128, 224, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, b); gr.addColorStop(1, a);
@@ -264,7 +264,7 @@ export function shopBuilding(shop, opts = {}) {
   return finish(group, shop, H + (kind === 'pergola' ? 1.7 : kind === 'dome' ? 1.3 : 0.4), { live, ls, screen, flowers, popupY: null });
 }
 
-function finish(group, shop, height, { live, ls, screen, flowers, popupY }) {
+export function finish(group, shop, height, { live, ls, screen, flowers, popupY }) {
   // invisible tap target
   const hitM = new THREE.MeshBasicMaterial(); hitM.visible = false;
   const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, height + 0.5, D + 2.0), hitM);

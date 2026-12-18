@@ -5,7 +5,10 @@ import { zonedParts, zonedTime, gateStatus } from './gate.js';
 import { skyPlan } from './sun.js';
 
 const TZ = 'America/Los_Angeles';
-const SHOP_IDS = ['skincare', 'makeup', 'hair', 'fragrance', 'body', 'wellness', 'cafe', 'popup', 'creator', 'gifts', 'vendors', 'sound'];
+export const CITY_SHOPS = {
+  seongsu: ['skincare', 'makeup', 'hair', 'fragrance', 'body', 'wellness', 'cafe', 'popup', 'creator', 'gifts', 'vendors', 'sound'],
+  hongdae: ['liveclub', 'vinyl', 'karaoke', 'makeupwear', 'streetwear', 'records', 'nail', 'coffee', 'guitar'],
+};
 
 function laOffsetMin(ms) {
   const p = zonedParts(ms, TZ);
@@ -19,14 +22,19 @@ function nextAt(now, hour) {
   return t;
 }
 
-function sample(now) {
+function sample(now, cityId) {
   const step = 5 * 60000, r = (t) => Math.ceil(t / step) * step;
   const iso = (t) => new Date(t).toISOString();
   const gate = gateStatus(now, { timeZone: TZ, day: 6, openHour: 13, closeHour: 17 });
   return {
     sample: true,
     popupEndsAt: gate.closesAt,
-    shops: {
+    shops: cityId === 'hongdae' ? {
+      liveclub: { status: 'live', endsAt: iso(r(now + 60 * 60000)), url: '' },
+      makeupwear: { status: 'live', endsAt: iso(r(now + 35 * 60000)), url: '' },
+      karaoke: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' },
+      streetwear: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' },
+    } : {
       makeup: { status: 'live', endsAt: iso(r(now + 90 * 60000)), url: '' },
       skincare: { status: 'live', endsAt: iso(r(now + 45 * 60000)), url: '' },
       fragrance: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' },
@@ -36,10 +44,10 @@ function sample(now) {
 }
 
 // Only keep known fields so whatever is stored can't leak into the page.
-function clean(raw) {
+function clean(raw, cityId) {
   const out = { sample: !!raw.sample, popupEndsAt: null, shops: {} };
   if (typeof raw.popupEndsAt === 'string' && !Number.isNaN(Date.parse(raw.popupEndsAt))) out.popupEndsAt = new Date(raw.popupEndsAt).toISOString();
-  for (const id of SHOP_IDS) {
+  for (const id of CITY_SHOPS[cityId] || []) {
     const s = raw.shops && raw.shops[id];
     if (!s || (s.status !== 'live' && s.status !== 'next')) continue;
     const o = { status: s.status };
@@ -58,7 +66,7 @@ export async function cityState(env, cityId, now = Date.now()) {
   if (env.VISITORS) {
     try { raw = await env.VISITORS.get('live:' + cityId, 'json'); } catch { raw = null; }
   }
-  const live = clean(raw || sample(now));
+  const live = clean(raw || sample(now, cityId), cityId);
   const sky = skyPlan(now, {
     eveningStart: env.SKY_EVENING_START || 'sunset',
     leadMinutes: Number(env.SKY_LEAD_MINUTES ?? 45),
