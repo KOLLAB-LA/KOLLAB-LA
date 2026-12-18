@@ -88,8 +88,11 @@ function pick(e) {
   ray.setFromCamera(ndc, camera);
   return ray.intersectObjects(active.pickables, false)[0] || null;
 }
+const walking = () => village && village.follow.on;
+let lookDrag = null, lastLook = -1e9;
 canvas.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY }; longPressed = false;
+  if (active !== gate && walking()) { lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); }
   if (active !== gate && e.pointerType !== 'mouse') {
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => { const h = pick(e); if (h && h.object.userData.shop) { longPressed = true; setHover(h.object.userData.shop); } }, 450);
@@ -97,6 +100,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   clearTimeout(pressTimer);
+  if (lookDrag && lookDrag.id === e.pointerId) lookDrag = null;
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   down = null;
@@ -104,7 +108,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (moved > 10) return;
   const hit = pick(e);
   if (active === gate) { if (hit) onGateTap(); return; }
-  if (!hit) return;
+  if (!hit) { if (walking()) walkToGround(e); return; }
   const u = hit.object.userData;
   if (u.shop) goToShop(u.shop);
   else if (u.boardRow) goToShop(u.boardRow);
@@ -112,11 +116,72 @@ canvas.addEventListener('pointerup', (e) => {
   else if (u.dock) goToDock();
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (lookDrag && lookDrag.id === e.pointerId && walking()) {
+    const dx = e.clientX - lookDrag.x, dy = e.clientY - lookDrag.y;
+    lookDrag.x = e.clientX; lookDrag.y = e.clientY;
+    if (Math.hypot(e.clientX - down?.x, e.clientY - down?.y) > 6 || !down) {
+      clearTimeout(pressTimer);
+      const f = village.follow;
+      f.yaw -= dx * 0.006;
+      f.pitch = THREE.MathUtils.clamp(f.pitch + dy * 0.004, 0.08, 0.95);
+      lastLook = performance.now();
+    }
+  }
   if (active === gate || e.pointerType !== 'mouse') return;
   const h = pick(e), u = h && h.object.userData;
   setHover(u && u.shop ? u.shop : null);
   canvas.style.cursor = u && (u.shop || u.board || u.boardRow || u.dock) ? 'pointer' : '';
 });
+
+// tap on open ground: walk there
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), gp = new THREE.Vector3();
+function walkToGround(e) {
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(groundPlane, gp) || riding) return;
+  const [x, z] = village.nav.nearestFree(gp.x, gp.z);
+  showMarker(x, z);
+  walkTo(new THREE.Vector3(x, 0, z));
+}
+let marker = null;
+function showMarker(x, z) {
+  if (!marker) {
+    marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 32), new THREE.MeshBasicMaterial({ color: 0xDC1F26, transparent: true, depthWrite: false }));
+    marker.rotation.x = -Math.PI / 2; village.scene.add(marker);
+  }
+  marker.position.set(x, 0.06, z); marker.userData.t = 0; marker.visible = true;
+}
+// wheel zoom
+canvas.addEventListener('wheel', (e) => {
+  if (!walking()) return;
+  e.preventDefault();
+  village.follow.dist = THREE.MathUtils.clamp(village.follow.dist * (1 + Math.sign(e.deltaY) * 0.1), 3.5, 16);
+}, { passive: false });
+// keyboard: WASD / arrows
+const keys = new Set();
+addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('input,textarea,select')) return; const k = e.key.toLowerCase(); if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) { keys.add(k); if (walking()) e.preventDefault(); } });
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+// on-screen stick for phones
+const stick = { x: 0, y: 0, id: null };
+(function makeStick() {
+  const el = $('stick'), knob = el.querySelector('i');
+  const set = (e) => {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
+    let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    stick.x = dx; stick.y = dy; knob.style.transform = `translate(${dx * R * 0.55}px, ${dy * R * 0.55}px)`;
+  };
+  el.addEventListener('pointerdown', (e) => { stick.id = e.pointerId; el.setPointerCapture(e.pointerId); set(e); });
+  el.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) set(e); });
+  const end = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+})();
+function setWalkMode(on) {
+  village.setFollow(on, on ? me.rotation.y + Math.PI : undefined);
+  $('mapBtn').textContent = on ? 'Map' : 'Walk';
+  $('stick').hidden = !(on && isTouch);
+  document.body.classList.toggle('walkmode', on);
+}
 
 function onGateTap() {
   if (!status || gate.isBusy()) return;
@@ -210,8 +275,13 @@ function enterVillage(mod) {
   setInterval(loadCity, 5 * 60 * 1000);
   // free the gate scene's GPU memory
   gate.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-  $('hint').textContent = 'Tap a shop to walk there'; $('hint').hidden = false;
-  setTimeout(() => ($('hint').hidden = true), 5000);
+  $('hint').textContent = 'Welcome to Seongsu'; $('hint').hidden = false;
+  setTimeout(() => {
+    if (!riding && !walk) { me.position.copy(village.walkStart); me.rotation.y = Math.PI; }
+    setWalkMode(true);
+    $('hint').textContent = isTouch ? 'Drag to look around \u00b7 stick or tap to walk' : 'Drag to look around \u00b7 WASD or click to walk';
+    setTimeout(() => ($('hint').hidden = true), 6000);
+  }, +(params.get('intro') || 2400));
 }
 
 async function loadCity() {
@@ -286,7 +356,9 @@ const lv = new THREE.Vector3();
 function placeLabels() {
   for (const [id, el] of labels) {
     const s = village.shops.get(id);
+    const far = walking() && s.labelPos.distanceTo(camera.position) > 34;
     lv.copy(s.labelPos).project(camera);
+    el.style.visibility = (lv.z > 1 || far) ? 'hidden' : '';
     const x = (lv.x * 0.5 + 0.5) * innerWidth, y = (-lv.y * 0.5 + 0.5) * innerHeight;
     el.style.transform = `translate(${x | 0}px, ${y | 0}px) translate(-50%, -100%)`;
   }
@@ -321,7 +393,7 @@ function walkTo(target, done) {
   closeSheets();
   const path = village.nav.find(me.position.x, me.position.z, target.x, target.z).map(([x, z]) => new THREE.Vector3(x, 0, z));
   let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
-  const speed = THREE.MathUtils.clamp(len / 2.0, 3.2, 11);
+  const speed = walking() ? THREE.MathUtils.clamp(len / 3.0, 4.2, 7.5) : THREE.MathUtils.clamp(len / 2.0, 3.2, 11);
   walk = { path, i: 1, speed, done };
   if (path.length < 2 || len < 0.2) { walk = null; done && done(); }
 }
@@ -334,8 +406,35 @@ function goToDock() {
   walkTo(village.dockPoint, () => { faceTowards(village.boat.position.x, village.boat.position.z); openFerry(); });
 }
 function faceTowards(x, z) { me.rotation.y = Math.atan2(x - me.position.x, z - me.position.z); }
+const mv = new THREE.Vector3();
 function updateWalk(dt) {
   let moving = false;
+  // free movement from keys or the stick, relative to the camera
+  if (walking() && !riding && village.follow.k >= 1) {
+    let fx = 0, fz = 0;
+    if (keys.has('w') || keys.has('arrowup')) fz += 1;
+    if (keys.has('s') || keys.has('arrowdown')) fz -= 1;
+    if (keys.has('a') || keys.has('arrowleft')) fx -= 1;
+    if (keys.has('d') || keys.has('arrowright')) fx += 1;
+    fx += stick.x; fz -= stick.y;
+    const m = Math.hypot(fx, fz);
+    if (m > 0.15) {
+      if (walk) { walk = null; }
+      closeSheetsSoft();
+      const yaw = village.follow.yaw, sp = 4.6 * Math.min(1, m) * dt;
+      // forward = away from the camera
+      const ffx = -Math.sin(yaw), ffz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      mv.set(ffx * fz + rx * fx, 0, ffz * fz + rz * fx).normalize();
+      const nx = me.position.x + mv.x * sp, nz = me.position.z + mv.z * sp;
+      const nav = village.nav;
+      if (nav.free(nx, nz)) { me.position.x = nx; me.position.z = nz; }
+      else if (nav.free(nx, me.position.z)) me.position.x = nx;
+      else if (nav.free(me.position.x, nz)) me.position.z = nz;
+      const want = Math.atan2(mv.x, mv.z); let diff = want - me.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      me.rotation.y += diff * Math.min(1, dt * 12);
+      moving = true; walkT += dt * 1.3;
+    }
+  }
   if (walk) {
     const p = walk.path[walk.i];
     const dx = p.x - me.position.x, dz = p.z - me.position.z, d = Math.hypot(dx, dz), step = walk.speed * dt;
@@ -346,7 +445,13 @@ function updateWalk(dt) {
       me.rotation.y += diff * Math.min(1, dt * 14);
     }
     moving = true; walkT += dt * Math.min(1.6, walk ? walk.speed / 4 : 1);
+    // in walking view, let the camera drift behind the avatar unless the visitor is looking around
+    if (walking() && performance.now() - lastLook > 2500) {
+      const f = village.follow, goal = me.rotation.y + Math.PI; let d = goal - f.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      f.yaw += d * Math.min(1, dt * 1.2);
+    }
   }
+  if (marker && marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 1 - marker.userData.t / 1.2); marker.scale.setScalar(1 + marker.userData.t * 0.5); if (marker.userData.t > 1.2) marker.visible = false; }
   me.position.y = onDock(me.position) ? 0.05 : 0;
   animateChibi(me, walkT + performance.now() / 4000, moving ? 1 : 0);
   if (moving) setPlayer({ x: me.position.x, z: me.position.z, ry: me.rotation.y, moving });
@@ -378,7 +483,8 @@ function openShop(id) {
     it.append(sw, b, sm, bt); box.append(it);
   });
   openSheet('shopPanel');
-  village.focusOn(village.shops.get(id).door);
+  if (walking()) { village.follow.yaw = me.rotation.y + Math.PI; lastLook = -1e9; }
+  else village.focusOn(village.shops.get(id).door);
 }
 function tickPopup() {
   if (!panelShop || !panelShop.popup || !cityState) return;
@@ -436,8 +542,9 @@ function frame() {
   countT += dt; if (countT > 0.25) { countT = 0; if (active === gate) tickCountdown(); }
   if (active === gate) active.update(dt);
   else {
-    village.update(dt, t);
     updateWalk(dt);
+    me.getWorldPosition(village.follow.at);
+    village.update(dt, t);
     secT += dt; if (secT > 1) { secT = 0; tickClocks(); tickPopup(); }
     boardT += dt; if (boardT > 30) { boardT = 0; refreshBoard(); }
     renderer.toneMappingExposure = village.scene.userData.exposure || 0.92;
@@ -451,7 +558,10 @@ document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(do
 loadStatus().then(() => { tickCountdown(); $('loading').classList.add('off'); });
 
 // Small hooks for automated screenshots and tests.
+function closeSheetsSoft() { const open = document.querySelector('.sheet:not([hidden]),.panel:not([hidden])'); if (open) closeSheets(); }
+$('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
 window.__kc = {
+  setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
   goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),
   setSky: (m, instant) => village && village.setSky(m, instant), openBoard: () => openBoard(), openList: () => openList(), walking: () => !!walk,

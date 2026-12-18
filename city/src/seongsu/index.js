@@ -168,6 +168,9 @@ export function createSeongsu(CITY) {
   // ----- trees -----
   const cherries = [[-14.5, -7.4], [14.8, -7.6], [-6.4, 4.8], [6.4, 4.6], [-13.2, 2.8], [12.6, 2.6], [-25.5, 5.5], [25.5, 5.5], [-25.6, -8.6], [25.8, -8.6], [-7.0, -11.6], [7.0, -11.6], [-29, 11.5], [29, 11.5]];
   cherries.forEach(([x, z], i) => { trees.cherry(x, z, 1 + (i % 3) * 0.12, i + 1); nav.disc(x, z, 0.5, 1); });
+  // tree crowns as simple spheres, so the walking camera stays out of them
+  const crowns = cherries.map(([x, z], i) => { const sc = 1 + (i % 3) * 0.12; return [new THREE.Vector3(x, 3.2 * sc, z), 2.1 * sc]; });
+  crowns.push([new THREE.Vector3(-9.4, 1.4, -7.4), 2.4]); // stage
   for (let i = 0; i < 16; i++) { const x = -40 + i * 5.3 + (i % 2) * 1.5, z = -21 - (i % 3) * 2.2; if (i % 4 === 1) trees.cherry(x, z, 1.1, 50 + i); else trees.green(x, z, 1.0 + (i % 4) * 0.12, 50 + i); }
   for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) trees.green(sx * (30 + (i % 2) * 3), -15 + i * 4.5, 1.2, 120 + i + (sx > 0 ? 10 : 0));
 
@@ -218,11 +221,15 @@ export function createSeongsu(CITY) {
 
   // ----- camera: fixed, looking down over the whole village -----
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 700);
-  const view = { target: new THREE.Vector3(), pos: new THREE.Vector3(), base: null, focus: null, k: 0 };
+  const view = { target: new THREE.Vector3(), pos: new THREE.Vector3(), base: null, focus: null, k: 0, fov: 30, fogNear: 70, fogFar: 190 };
+  // Close-up "walk around" camera that sits behind and above the avatar.
+  const follow = { on: false, k: 1, yaw: 0, pitch: 0.27, dist: 6.5, at: new THREE.Vector3(), from: null, portrait: false };
+  const colliders = pickables.filter((m) => m.userData.shop);
+  const camRay = new THREE.Raycaster();
   function fit(w, h) {
     camera.aspect = w / h;
     const portrait = h > w;
-    camera.fov = portrait ? 34 : 30;
+    camera.fov = portrait ? 34 : 30; view.fov = camera.fov; follow.portrait = portrait;
     camera.updateProjectionMatrix();
     const pitch = portrait ? 1.22 : 0.62, yaw = 0;
     const pts = [];
@@ -261,10 +268,42 @@ export function createSeongsu(CITY) {
       target.addScaledVector(right, -offX * scale * camera.aspect);
     }
     view.base = { target: target.clone(), pos: camera.position.clone() };
-    scene.fog.near = dist * 1.5; scene.fog.far = dist * 4.5;
+    view.fogNear = dist * 1.5; view.fogFar = dist * 4.5;
+    if (!follow.on) { scene.fog.near = view.fogNear; scene.fog.far = view.fogFar; }
+    if (follow.on) return;
     if (!view.focus) { view.target.copy(target); view.pos.copy(camera.position); }
   }
   function focusOn(p) { view.focus = p ? p.clone() : null; }
+  // Switch between the whole-village view and the walking camera.
+  function setFollow(on, yaw) {
+    if (on === follow.on) { if (yaw !== undefined) follow.yaw = yaw; return; }
+    follow.on = on; follow.k = 0;
+    follow.from = { pos: camera.position.clone(), target: view.target.clone(), fov: camera.fov };
+    if (yaw !== undefined) follow.yaw = yaw;
+    if (!on) { view.focus = null; camera.fov = view.fov; camera.updateProjectionMatrix(); scene.fog.near = view.fogNear; scene.fog.far = view.fogFar; }
+  }
+  const fT = new THREE.Vector3(), fP = new THREE.Vector3(), fD = new THREE.Vector3();
+  function followGoal() {
+    const dist = follow.dist * (follow.portrait ? 1.2 : 1);
+    fT.copy(follow.at); fT.y += 1.5;
+    fD.set(Math.sin(follow.yaw) * Math.cos(follow.pitch), Math.sin(follow.pitch), Math.cos(follow.yaw) * Math.cos(follow.pitch));
+    // keep the camera in front of walls between it and the avatar
+    camRay.set(fT, fD); camRay.far = dist;
+    const hit = camRay.intersectObjects(colliders, false)[0];
+    let near = hit ? hit.distance : dist;
+    for (const [c, r] of crowns) {
+      // ray-sphere: first entry point along the ray
+      const ox = fT.x - c.x, oy = fT.y - c.y, oz = fT.z - c.z;
+      const b = ox * fD.x + oy * fD.y + oz * fD.z, cc = ox * ox + oy * oy + oz * oz - r * r, disc = b * b - cc;
+      if (disc < 0) continue;
+      const t0 = -b - Math.sqrt(disc);
+      if (cc < 0) continue; // the avatar is under this crown: ignore it
+      if (t0 > 0 && t0 < near) near = t0;
+    }
+    const d = near < dist ? Math.max(1.6, near - 0.4) : dist;
+    fP.copy(fT).addScaledVector(fD, d);
+    if (fP.y < 0.6) fP.y = 0.6;
+  }
 
   // ----- sky blending -----
   let skyK = 0, skyTo = 0;
@@ -299,7 +338,9 @@ export function createSeongsu(CITY) {
     dockPoint: new THREE.Vector3(DOCK.x1 - 0.6, 0.05, DOCK.z0 + 3.4),
     boardPoint: new THREE.Vector3(9.0 - 0.3, 0, -5.6),
     arrival: new THREE.Vector3((DOCK.x0 + DOCK.x1) / 2 - 0.6, 0.05, DOCK.z0 + 1.4),
-    fit, focusOn, sail,
+    // where the walking view starts: just inside the flower arch, looking up the main path to the fountain
+    walkStart: new THREE.Vector3(0, 0, 3.2),
+    fit, focusOn, sail, setFollow, follow,
     setSky(mode, instant = false) { skyTo = mode === 'evening' ? 1 : 0; if (instant) { skyK = skyTo; applyLook(skyK); } },
     get skyK() { return skyK; },
     update(dt, t) {
@@ -326,6 +367,35 @@ export function createSeongsu(CITY) {
       boat.userData.flag.rotation.y = Math.sin(t * 3) * 0.2;
       // staff idle / wave
       staff.forEach((c, i) => { animateChibi(c, t + i, 0); const arm = c.userData.arms[1]; arm.rotation.z = c.userData.waving ? 2.4 + Math.sin(t * 8) * 0.35 : 0.12; });
+      // camera: walking view
+      if (follow.on) {
+        followGoal();
+        const fov = follow.portrait ? 58 : 48;
+        if (follow.k < 1) {
+          follow.k = Math.min(1, follow.k + dt / 2.6);
+          const e = follow.k * follow.k * (3 - 2 * follow.k);
+          view.pos.copy(follow.from.pos).lerp(fP, e);
+          view.pos.y += Math.sin(e * Math.PI) * 4; // gentle swoop
+          view.target.copy(follow.from.target).lerp(fT, e);
+          camera.fov = follow.from.fov + (fov - follow.from.fov) * e;
+          scene.fog.near = view.fogNear + (28 - view.fogNear) * e; scene.fog.far = view.fogFar + (130 - view.fogFar) * e;
+        } else {
+          view.pos.lerp(fP, Math.min(1, dt * 9)); view.target.lerp(fT, Math.min(1, dt * 12));
+          camera.fov = fov; scene.fog.near = 28; scene.fog.far = 130;
+        }
+        camera.updateProjectionMatrix();
+        camera.position.copy(view.pos); camera.lookAt(view.target);
+        return;
+      }
+      if (follow.k < 1 && follow.from) {
+        // flying back up to the whole-village view
+        follow.k = Math.min(1, follow.k + dt / 1.8);
+        const e = follow.k * follow.k * (3 - 2 * follow.k);
+        view.pos.copy(follow.from.pos).lerp(view.base.pos, e); view.target.copy(follow.from.target).lerp(view.base.target, e);
+        camera.fov = follow.from.fov + (view.fov - follow.from.fov) * e; camera.updateProjectionMatrix();
+        camera.position.copy(view.pos); camera.lookAt(view.target);
+        return;
+      }
       // camera ease
       const goalT = view.focus ? view.base.target.clone().lerp(view.focus, 0.15) : view.base.target;
       const goalP = view.focus ? view.base.pos.clone().sub(view.base.target).multiplyScalar(0.93).add(goalT) : view.base.pos;
