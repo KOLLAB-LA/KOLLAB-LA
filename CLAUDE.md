@@ -6,6 +6,8 @@ This repo branch holds the KOLLAB virtual pop-up / metaverse project, handed ove
 
 **Next: `docs/TASK-03-coins-and-waitlist.md`** — KOLLAB coins earned in mini-games and redeemable for real products on Shopify (store credit or discount codes), and a pre-launch waitlist that emails a unique entry code. Report a comparison and the values Chloe must decide before building.
 
+**Then: `docs/TASK-04-hongdae-village.md`** — HONGDAE, the second village (design locked Dec 18, 2026; main reference `docs/design/reference/40-hongdae-stair-star-tunnel-overview.jpg`): terraced music town on a hill, KOLLAB STAGE truss stage with a marquee bulb sign, star light arch tunnel on the one staircase next to the COFFEE slot, ferry from Seongsu. All shop sign text is placeholder and must come from shop data (brand names); the LIVE ON sign is a separate object beside each brand sign, in every village.
+
 ## Who you work for
 
 Chloe Chun, CEO of KOLLAB Los Angeles (K-beauty pop-up and retail platform) and SkoopMarketing.

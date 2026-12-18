@@ -124,6 +124,11 @@ SKINCARE, MAKEUP, HAIR, FRAGRANCE, BODY, WELLNESS, CAFE(K-Food), POP-UP(이달�
 - 간판 이름표(가게 이름)는 항상 화면을 향하게(빌보드).
 - 홍대 기준 이미지: docs/design/reference/31-hongdae-signs-visible-day.jpg
 
+
+## 간판 글자와 LIVE ON 표식 (Chloe 2026-12-18 02:28 — 모든 마을 공통)
+- 이미지 속 가게 간판 글자는 모두 자리표시(Sample). 실제로는 입점 브랜드명/로고가 가게 데이터에서 들어감. 긴 이름도 잘리지 않게 자동 맞춤.
+- LIVE ON 표식은 브랜드 간판과 분리된 별도 물체로, 간판 옆에 따로 붙이고 라이브 중일 때만 켬. 자세한 규칙: docs/TASK-04-hongdae-village.md
+
 ## 지켜야 할 것
 
 `CLAUDE.md`와 `TASK-01`의 규칙 그대로입니다. 특히: `main` 건드리지 않기, workers.dev 미리보기에만 배포, 돈 드는 설정·도메인 연결은 Chloe 승인 후, 숫자 지어내지 않기, Chloe 얼굴 금지.
