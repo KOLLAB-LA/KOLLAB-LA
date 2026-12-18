@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KOLLAB City</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="KOLLAB City 3D view"></canvas>
+
+<header class="top">
+  <img class="logo" src="/brand/logo-red.png" alt="KOLLAB">
+  <span class="where" id="where">Secret Gate</span>
+  <span class="chip" id="previewChip" hidden>Preview</span>
+</header>
+
+<div class="hint" id="hint">Tap the gate</div>
+
+<section class="sheet" id="gateSheet" hidden role="dialog" aria-labelledby="gsTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="gsTitle">The gate is <i>locked.</i></h2>
+  <p id="gsText">Opens Saturday 10AM PT.</p>
+  <div class="count" id="gsCount">--</div>
+  <p class="small">KOLLAB City opens its Secret Gate every Saturday for live shopping and insider prices.</p>
+</section>
+
+<section class="sheet shop" id="shopSheet" hidden role="dialog" aria-labelledby="shTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <div class="shophead"><span class="tag">Sample</span><span class="cat" id="shCat"></span></div>
+  <h2 id="shTitle"></h2>
+  <p class="small">Sample shop and sample products. Real vendors and Shopify products come next.</p>
+  <div class="items" id="shItems"></div>
+</section>
+
+<section class="sheet" id="signSheet" hidden role="dialog" aria-labelledby="sgTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="sgTitle">More villages <i>soon.</i></h2>
+  <ul class="villages">
+    <li><b>Beauty Lane</b><span>Coming soon</span></li>
+    <li><b>K-Food Alley</b><span>Coming soon</span></li>
+    <li><b>Sound Hill</b><span>Coming soon</span></li>
+    <li><b>Flower &amp; Scent Garden</b><span>Coming soon</span></li>
+    <li><b>Creator Avenue</b><span>Coming soon</span></li>
+    <li><b>Hanok Stay</b><span>Coming soon</span></li>
+  </ul>
+</section>
+
+<button class="enter" id="enterBtn" type="button" hidden>Enter shop</button>
+<div class="stick" id="stick" hidden><div class="knob" id="knob"></div></div>
+<div class="keys" id="keys" hidden>WASD or arrow keys to walk · drag to look</div>
+<div class="fade" id="fade"></div>
+<div class="loading" id="loading">Loading KOLLAB City…</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
