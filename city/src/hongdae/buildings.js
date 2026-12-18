@@ -6,7 +6,7 @@ import { glow, glass, interiorMat, stripeAwning, liveSign, screenTex, finish, W,
 
 export const FLOOR = 3.6;
 
-const WALLS = {
+export const WALLS = {
   concrete: { color: 0xa9a7a3, tex: 'concrete' },
   concrete2: { color: 0xb9b2c6, tex: 'concrete' },
   concrete3: { color: 0xf0efed, tex: 'plaster' },
@@ -16,10 +16,15 @@ const WALLS = {
   pink2: { color: 0xc9d4dc, tex: 'plaster' },
   yellow: { color: 0xf4d46c, tex: 'plaster' },
   terracotta: { color: 0xe0a184, tex: 'plaster' },
+  teal: { color: 0x7fb8a8, tex: 'plaster' },
+  rose: { color: 0xe9a3b0, tex: 'plaster' },
+  ochre: { color: 0xe8c25a, tex: 'plaster' },
+  stone: { color: 0xcfc8bd, tex: 'concrete' },
+  redbrick: { color: 0xd9b8a8, tex: 'brick' },
 };
 
 let concrete = null, brick = null;
-function concreteTex() {
+export function concreteTex() {
   if (concrete) return concrete;
   const r = rng(77);
   concrete = textCanvas(512, 512, (g, w, h) => {
@@ -34,7 +39,7 @@ function concreteTex() {
   concrete.wrapS = concrete.wrapT = THREE.RepeatWrapping; concrete.repeat.set(1.3, 1.3);
   return concrete;
 }
-function brickTexture() {
+export function brickTexture() {
   if (brick) return brick;
   const r = rng(31);
   brick = textCanvas(512, 512, (g, w, h) => {
@@ -79,6 +84,20 @@ function neonMat(text, color, vertical) {
   return m;
 }
 
+// warm lit shop board (cream face, dark letters), for the older streets
+function warmMat(text) {
+  const t = textCanvas(512, 128, (g, w, h) => {
+    g.fillStyle = '#2a211b'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fbf3df'; g.fillRect(8, 8, w - 16, h - 16);
+    g.strokeStyle = '#8a6a44'; g.lineWidth = 4; g.strokeRect(14, 14, w - 28, h - 28);
+    g.fillStyle = '#2a211b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    fitFont(g, text, w - 80, 800, 64); g.fillText(text, w / 2, h / 2 + 3);
+  });
+  const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.6 });
+  glow.signs.push(m);
+  return m;
+}
+
 const darkSteel = mat(0x1e1f22, { roughness: 0.45, metalness: 0.6 });
 const acM = mat(0xeeeeea, { roughness: 0.55 });
 const grilleM = mat(0x8a8d90, { roughness: 0.5, metalness: 0.4 });
@@ -115,15 +134,15 @@ export function hongdaeShop(shop, opts = {}) {
   box(0.03, 0.7, 0.05, mat(0xd3d3d3, { metalness: 0.8, roughness: 0.3 }), { x: 0.05 * gw, y: 1.2, z: fz + 0.11, parent: group });
 
   // awning (striped for the record shops and the cafe, plain dark otherwise)
-  if (shop.id === 'vinyl' || shop.id === 'coffee' || shop.id === 'records') {
-    const at = stripeAwning(shop.id === 'records' ? '#DC1F26' : '#1d1d1f', '#ffffff');
+  if (shop.awning || shop.id === 'vinyl' || shop.id === 'coffee' || shop.id === 'records') {
+    const at = stripeAwning(shop.awning || (shop.id === 'records' ? '#DC1F26' : '#1d1d1f'), '#ffffff');
     box(gw + 0.3, 0.06, 1.0, new THREE.MeshStandardMaterial({ map: at, roughness: 0.85 }), { y: 2.78, z: fz + 0.48, rx: 0.3, parent: group });
   } else {
     box(gw + 0.3, 0.08, 0.7, darkSteel, { y: 2.72, z: fz + 0.35, parent: group });
   }
 
   // horizontal neon name sign + LIVE ON
-  box(W - 1.9, 0.62, 0.1, neonMat(shop.name, neon, false), { x: 0.6, y: 3.15, z: fz + 0.06, parent: group });
+  box(W - 1.9, 0.62, 0.1, shop.sign === 'warm' ? warmMat(shop.name) : neonMat(shop.name, neon, false), { x: 0.6, y: 3.15, z: fz + 0.06, parent: group });
   const ls = liveSign();
   const live = box(1.1, 0.42, 0.06, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -W / 2 + 0.72, y: 3.15, z: fz + 0.07, parent: group });
   live.userData.keep = true;
