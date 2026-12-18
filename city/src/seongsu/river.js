@@ -91,13 +91,13 @@ export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = 
   // signpost to other villages
   const sp = new THREE.Group(); sp.position.set(DOCK.x1 - 0.7, 0, DOCK.z0 + 3.6); root.add(sp);
   cyl(0.07, 0.08, 2.6, mat(0x6e5038), { y: 1.3, parent: sp }, 8);
-  const arrows = (places || ['HONGDAE', 'BUKCHON', 'MANGWON', 'HANNAM']).map((n, i) => [n, i % 2 ? -1 : 1]);
+  const arrows = (places || ['HONGDAE', 'EULJIRO', 'CHEONGDAM', 'JEJU', 'BUKCHON', 'MANGWON']).slice(0, 6).map((n, i) => [n, i % 2 ? -1 : 1]);
   arrows.forEach(([name, dir], i) => {
     const t = textCanvas(256, 64, (g, w, h) => {
       g.fillStyle = '#8a6644'; g.beginPath(); g.moveTo(0, 6); g.lineTo(w - 30, 6); g.lineTo(w - 4, h / 2); g.lineTo(w - 30, h - 6); g.lineTo(0, h - 6); g.closePath(); g.fill();
       g.fillStyle = '#fff6e8'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, name, w - 60, 800, 34); g.fillText(name, (w - 26) / 2, h / 2 + 2);
     });
-    const a = box(1.15, 0.29, 0.05, new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }), { x: dir * 0.5, y: 2.35 - i * 0.36, parent: sp });
+    const a = box(1.15, 0.29, 0.05, new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }), { x: dir * 0.5, y: 2.42 - i * 0.31, parent: sp });
     if (dir < 0) a.rotation.y = Math.PI;
   });
   sp.rotation.y = -0.5;
