@@ -4,6 +4,8 @@ This repo branch holds the KOLLAB virtual pop-up / metaverse project, handed ove
 
 **Current task: `docs/TASK-02-island-home.md`** — SEONGSU, the first 3D village (design locked: pretty pastel flower-filled modern boutique town, reference `docs/design/reference/26-seongsu-pretty-golden-hour.jpg`, day look `25`, golden-hour look `26` in the LA evening; village names are Seoul neighborhoods, shops inside are categories/brands), one avatar, tap-to-walk. The Secret Gate lives only in the 2D department-store site; passing it brings you to Seongsu. Seongsu has NO gate: other villages are reached from a river ferry dock with a signpost. Build it on top of the TASK-01 work (branch `claude/task-01-secret-gate`, the moon gate and Vendor Market Square). Style is decided: 3D game style (see `docs/design/reference/`). No red paper lanterns anywhere.
 
+**Next: `docs/TASK-03-coins-and-waitlist.md`** — KOLLAB coins earned in mini-games and redeemable for real products on Shopify (store credit or discount codes), and a pre-launch waitlist that emails a unique entry code. Report a comparison and the values Chloe must decide before building.
+
 ## Who you work for
 
 Chloe Chun, CEO of KOLLAB Los Angeles (K-beauty pop-up and retail platform) and SkoopMarketing.
