@@ -21,7 +21,40 @@
     // Sky: when the village switches to the sunset look. "sunset" follows the real LA sunset
     // (starting SKY_LEAD_MINUTES before it); or set a fixed LA time such as "17:30".
     "SKY_EVENING_START": "sunset",
-    "SKY_LEAD_MINUTES": "45"
+    "SKY_LEAD_MINUTES": "45",
+    // KOLLAB coins (Master Plan V3): 100 coins = $1; one pop-up pays at most 3,500 coins ($35, Chloe Dec 19).
+    // Per-action amounts are the plan's EXAMPLES until KOLLAB confirms them; COINS_CONFIRMED "yes" drops the Sample label.
+    "COINS_POPUP_CAP": "3500",
+    "COINS_SIGNUP": "300",
+    "COINS_CHECKIN": "100",
+    "COINS_SHOP": "20",
+    "COINS_VILLAGE": "100",
+    "COINS_LIVE": "50",
+    "COINS_LIVE_MAX": "300",
+    "COINS_INVITE": "500",
+    "COINS_PASSPORT": "200",
+    "COINS_CALENDAR": "50",
+    "COINS_SMS": "100",
+    "COINS_IG_POST": "200",
+    "COINS_FRIEND_RSVP": "100",
+    "COINS_FRIEND_RSVP_MAX": "5",
+    "COINS_VOTE": "20",
+    "COINS_CONFIRMED": "no",
+    "FOUNDERS_LIMIT": "100",
+    "WAITLIST_BUMP": "20",
+    // Member data season: everything members do is stored under this prefix. "test" while KOLLAB tries it out;
+    // switch to "s1" when RSVPs are announced, so test accounts don't take Founders Member numbers. Nothing is deleted.
+    "MEMBER_SEASON": "test",
+    // Opening day (1차 오픈). Empty until the date is decided. Example for Feb 6, 2027 2:06 PM PT:
+    // EVENT_OPEN_AT "2027-02-06T22:06:00Z", EVENT_CLOSE_AT "2027-02-07T04:06:00Z",
+    // EVENT_PREVIEW_AT "2027-02-06T03:00:00Z" + EVENT_PREVIEW_END_AT "2027-02-06T03:30:00Z" (Friday 7:00–7:30 PM PT, Founders + creators).
+    "EVENT_NAME": "KOLLAB City Opening Day",
+    "EVENT_OPEN_AT": "",
+    "EVENT_CLOSE_AT": "",
+    "EVENT_PREVIEW_AT": "",
+    "EVENT_PREVIEW_END_AT": "",
+    "DROP_MINUTE": "6",
+    "PUBLIC_URL": "https://kollab-la.com/pages/city"
   }
   // Live shows per shop: put JSON in the VISITORS KV namespace under the key "live:seongsu", e.g.
   // {"popupEndsAt":"2027-01-30T01:00:00Z","shops":{"makeup":{"status":"live","endsAt":"...","url":"https://www.tiktok.com/@kollab_la/live"},

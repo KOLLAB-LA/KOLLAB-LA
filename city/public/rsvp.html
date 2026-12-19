@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RSVP · KOLLAB City</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--red:#DC1F26;--black:#0A0A0A;--silver:#D3D3D3;--serif:"Instrument Serif",Georgia,serif;--sans:"NanumSquare",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:#fff;font:16px/1.5 var(--sans)}
+a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 40px}
+header{display:flex;justify-content:space-between;align-items:center}
+header img{height:22px}
+.hero{padding:34px 0 18px}
+.hero h1{font:400 56px/0.98 var(--serif);margin:0}.hero h1 i{color:var(--red)}
+.when{display:inline-block;margin-top:14px;background:var(--red);border-radius:999px;padding:6px 14px;font-weight:900;font-size:15px}
+.lead{color:#cfcfcf;font-weight:600;margin:14px 0 0}
+.banner{background:#1b1b1b;border:2px solid var(--red);border-radius:14px;padding:10px 14px;margin:14px 0 0;font-weight:800}
+.card{background:#fff;color:var(--black);border-radius:22px;padding:20px 18px;margin-top:18px}
+.card h2{font:400 32px/1 var(--serif);margin:0 0 6px}.card h2 i{color:var(--red)}
+.sub{color:#666;font-size:13px;font-weight:600;margin:4px 0 10px}
+label.f{display:grid;gap:5px;font-weight:800;font-size:14px;margin-top:10px}label.f small{color:#777;font-weight:600}
+input,select{font:inherit;font-weight:600;font-size:16px;min-height:46px;padding:0 14px;border:2px solid var(--black);border-radius:12px;background:#fff;color:var(--black);width:100%}
+input:focus,select:focus{outline:3px solid var(--red);outline-offset:1px}
+.check{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:13px;line-height:1.4;margin-top:12px;font-weight:600}
+.check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--red)}
+.err{color:var(--red);font-size:12px;font-weight:800;margin:3px 0 0}.err:empty{display:none}
+.go{display:grid;place-items:center;width:100%;margin-top:14px;min-height:52px;border:0;border-radius:999px;background:var(--red);color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer;text-decoration:none}
+.go:disabled{opacity:.55}
+.ghost{display:inline-grid;place-items:center;min-height:42px;padding:0 16px;border:2px solid var(--black);border-radius:999px;background:#fff;color:var(--black);font:inherit;font-weight:900;font-size:14px;cursor:pointer;text-decoration:none}
+.chars{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.chars button{border:2px solid #ddd;border-radius:12px;background:#fafafa;font:inherit;padding:8px 4px;cursor:pointer;text-align:center}
+.chars button b{display:block;font-size:14px}.chars button small{font-size:11px;color:#666;font-weight:700}
+.chars button.on{border-color:var(--red);background:#fff4f4}
+.place{display:flex;justify-content:space-between;align-items:center;background:var(--black);color:#fff;border-radius:16px;padding:14px 16px}
+.place b{font-size:36px;font-weight:900}.place span{color:#bbb;font-weight:700;font-size:13px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.badge{background:var(--black);color:#fff;font-weight:900;font-size:12px;border-radius:999px;padding:4px 10px}.badge.red{background:var(--red)}
+.coins{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:900;font-size:18px}
+.k{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-size:15px}
+.tasks{list-style:none;padding:0;margin:8px 0 0}
+.tasks li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.tasks li .st{width:26px;height:26px;border-radius:50%;border:2px solid #ccc;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff}
+.tasks li.done .st{background:var(--red);border-color:var(--red)}
+.tasks li b{font-size:15px}.tasks li small{display:block;color:#777;font-weight:600;font-size:12px}
+.tasks .amt{color:var(--red);font-weight:900}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.code{display:flex;justify-content:space-between;align-items:center;background:#f4f4f4;border-radius:12px;padding:10px 14px;margin-top:8px}.code b{font-size:22px;letter-spacing:.08em}
+textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-radius:10px;padding:10px;min-height:92px}
+.rank{list-style:none;padding:0;margin:8px 0 0;counter-reset:r}
+.rank li{position:relative;display:flex;justify-content:space-between;padding:9px 12px;margin-bottom:5px;border-radius:10px;background:#f4f4f4;font-weight:800;overflow:hidden;counter-increment:r}
+.rank li span::before{content:counter(r) ". ";color:var(--red)}.rank li i{position:absolute;left:0;bottom:0;height:3px;background:var(--red)}
+.fine{color:#999;font-size:12px;margin-top:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="/brand/logo-white-on-black.png" alt="KOLLAB" onerror="this.src='/brand/kollab-red.png'"><a class="ghost" href="/" id="enterTop" hidden>Enter the city</a></header>
+  <section class="hero">
+    <h1>The Secret Gate <i>opens.</i></h1>
+    <span class="when" id="when">Opening date coming soon</span>
+    <p class="lead">KOLLAB City is a 3D K-beauty pop-up you can walk through: live shows, limited drops and insider prices. RSVP to save your spot and start with KOLLAB coins.</p>
+    <p class="banner" id="byCreator" hidden></p>
+    <p class="banner" id="byFriend" hidden>A friend invited you. Join with their code and you both move up.</p>
+  </section>
+
+  <section class="card" id="formCard">
+    <h2>RSVP <i>now.</i></h2>
+    <p class="sub">Get <b id="cSignup">300</b> coins for joining. 100 coins = $1 in KOLLAB City.</p>
+    <form id="f" novalidate>
+      <label class="f">Your name <small>(shown on your name tag)</small><input id="fName" maxlength="24" autocomplete="nickname"></label><p class="err" data-err="name"></p>
+      <label class="f">Email<input id="fEmail" type="email" maxlength="254" autocomplete="email" inputmode="email"></label><p class="err" data-err="email"></p>
+      <label class="f">Your city
+        <select id="fCity"><option value="">Choose a city</option><option>Los Angeles</option><option>New York</option><option>Atlanta</option><option>Dallas</option><option>Miami</option><option>Chicago</option><option>Seattle</option><option>Seoul</option><option>Somewhere else</option></select>
+      </label><p class="err" data-err="city"></p>
+      <label class="f">Phone <small>(optional, +<span id="cSms">100</span> coins for text alerts)</small><input id="fPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel"></label><p class="err" data-err="phone"></p>
+      <label class="check" id="smsRow" hidden><input type="checkbox" id="fSms"><span>Yes, text me KOLLAB City reminders and KOLLAB promotions. Up to 4 messages a month. Msg &amp; data rates may apply. Reply STOP to opt out. Consent is not required to RSVP.</span></label><p class="err" data-err="smsConsent"></p>
+      <label class="f">Pick your character</label>
+      <div class="chars" id="chars"></div>
+      <label class="check"><input type="checkbox" id="fPrivacy"><span>I have read and accept the <a href="/privacy" target="_blank" rel="noopener">Privacy Terms</a>.</span></label><p class="err" data-err="privacy"></p>
+      <button class="go" type="submit" id="go">RSVP</button>
+      <p class="err" data-err="form"></p>
+    </form>
+  </section>
+
+  <section class="card" id="meCard" hidden>
+    <h2>You're <i>on the list.</i></h2>
+    <div class="place"><div><span>Your place in line</span><br><b id="place">#—</b></div><div style="text-align:right"><span>RSVP</span><br><b id="rsvpNo" style="font-size:20px">#—</b></div></div>
+    <p class="sub" id="placeNote"></p>
+    <div class="badges" id="badges"></div>
+    <div class="coins"><span class="k">K</span><span id="coins">0 coins</span></div>
+    <p class="sub" id="sampleNote" hidden>Coin amounts are samples until KOLLAB confirms them.</p>
+
+    <h3>Earn more coins</h3>
+    <ul class="tasks">
+      <li id="tCal"><span class="st">✓</span><div><b>Add the opening to your calendar</b><small id="calNote">The date will be announced soon.</small><div class="row" id="calBtns" hidden><a class="ghost" id="gcal" target="_blank" rel="noopener">Google Calendar</a><a class="ghost" id="ics" href="/api/ics">Apple / Outlook</a></div></div><span class="amt" id="aCal">+50</span></li>
+      <li id="tSms"><span class="st">✓</span><div><b>Text alerts</b><small>Add your phone when you RSVP.</small></div><span class="amt" id="aSms">+100</span></li>
+      <li id="tIg"><span class="st">✓</span><div><b>Post the poster on Instagram</b><small>Feed or story, tag @kollab_la, then paste the link. KOLLAB checks it before the coins land.</small>
+        <div class="row"><button class="ghost" type="button" id="dl">Download poster</button><button class="ghost" type="button" id="cap">Copy caption</button></div>
+        <div class="row" id="igRow"><input id="igUrl" placeholder="https://www.instagram.com/p/..." inputmode="url"><button class="ghost" type="button" id="igGo">Submit link</button></div>
+        <small id="igNote"></small></div><span class="amt" id="aIg">+200</span></li>
+      <li id="tFr"><span class="st">✓</span><div><b>Invite friends</b><small id="frNote">Each friend who RSVPs with your code.</small>
+        <div class="code"><span>Your code</span><b id="code">KC-····</b></div>
+        <div class="row"><button class="ghost" type="button" id="copy">Copy invite link</button><button class="ghost" type="button" id="share" hidden>Share</button></div></div><span class="amt" id="aFr">+100</span></li>
+    </ul>
+    <a class="go" href="/" id="enter" hidden>Enter KOLLAB City</a>
+  </section>
+
+  <section class="card" id="boardCard">
+    <h2>City <i>battle.</i></h2>
+    <p class="sub">RSVPs by city. The top city goes up on the village board on opening day.</p>
+    <ol class="rank" id="cities"><li><span>No RSVPs yet</span></li></ol>
+    <div id="crBox" hidden><h3>Founding Creators</h3><p class="sub">RSVPs from each creator's code.</p><ol class="rank" id="creators"></ol></div>
+  </section>
+  <p class="fine">KOLLAB Los Angeles · info@kollab-la.com · No purchase necessary. Coins have no cash value outside KOLLAB City.</p>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  if (q.get('invite')) store.set('kc.invite', q.get('invite').toUpperCase().slice(0, 8));
+  if (q.get('c')) store.set('kc.creator', q.get('c').toUpperCase().slice(0, 16));
+  const invite = store.get('kc.invite') || '', creator = store.get('kc.creator') || '';
+  const CH = [['mina', 'Mina', 'Trend Scout'], ['jun', 'Jun', 'Beat Hunter'], ['sora', 'Sora', 'Skin Nerd'], ['hana', 'Hana', 'Island Soul'], ['dohyun', 'Dohyun', 'Collector'], ['yuna', 'Yuna', 'Live Host']];
+  let pick = store.get('kc.character') || 'mina', ev = null, me = null;
+  function chars() {
+    const g = $('chars'); g.textContent = '';
+    CH.forEach(([id, n, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = id === pick ? 'on' : ''; const bb = document.createElement('b'); bb.textContent = n; const s = document.createElement('small'); s.textContent = t; b.append(bb, s); b.onclick = () => { pick = id; chars(); }; g.append(b); });
+  }
+  chars();
+  if (invite) $('byFriend').hidden = false;
+  if (creator) fetch('/api/creator?code=' + encodeURIComponent(creator)).then((r) => r.ok ? r.json() : null).then((c) => { if (c) { $('byCreator').textContent = `You're invited by ${c.name}${c.handle ? ' (' + c.handle + ')' : ''}. Join their Creator Room on opening day.`; $('byCreator').hidden = false; } });
+  $('fPhone').addEventListener('input', () => { $('smsRow').hidden = !$('fPhone').value.trim(); });
+  const laDate = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT';
+
+  fetch('/api/event', { cache: 'no-store' }).then((r) => r.json()).then((e) => {
+    ev = e;
+    if (e.set) $('when').textContent = laDate(e.openAt);
+    if (e.phase === 'open' || e.phase === 'unset') $('enterTop').hidden = false;
+    paint();
+  }).catch(() => {});
+
+  async function api(path, body) {
+    const t = store.get('kc.token'); if (!t) return null;
+    const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + t, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }).catch(() => null);
+    if (!r) return null; if (r.status === 401) { store.set('kc.token', ''); return null; }
+    return r.ok ? r.json() : null;
+  }
+  function link() { return `${location.origin}/rsvp?invite=${encodeURIComponent(me.inviteCode)}`; }
+  function paint() {
+    if (!me) return;
+    $('formCard').hidden = true; $('meCard').hidden = false;
+    const r = me.rules;
+    $('place').textContent = me.rsvp ? '#' + fmt(me.rsvp.place) : '—'; $('rsvpNo').textContent = me.rsvp ? '#' + fmt(me.rsvp.no) : '—';
+    $('placeNote').textContent = `Each friend who RSVPs with your code moves you up ${r.waitlistBump} places${r.sample ? ' (sample rule)' : ''}.`;
+    const bd = $('badges'); bd.textContent = '';
+    const add = (t, c) => { const s = document.createElement('span'); s.className = 'badge' + (c ? ' ' + c : ''); s.textContent = t; bd.append(s); };
+    if (me.founder) add(`Founders Member · first ${r.founders}`, 'red');
+    if (me.items.includes('gatekey')) add('Gate Key avatar item');
+    add(me.tier);
+    $('coins').textContent = `${fmt(me.coins)} coins · $${(me.coins / 100).toFixed(2)}`;
+    $('sampleNote').hidden = !r.sample;
+    $('aCal').textContent = '+' + r.calendar; $('aSms').textContent = '+' + r.sms; $('aIg').textContent = '+' + r.igPost; $('aFr').textContent = '+' + r.friendRsvp;
+    $('tCal').classList.toggle('done', me.calendar); $('tSms').classList.toggle('done', me.sms);
+    if (ev && ev.set) {
+      $('calNote').textContent = laDate(ev.openAt); $('calBtns').hidden = false;
+      const f = (iso) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      $('gcal').href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.name)}&dates=${f(ev.openAt)}/${f(ev.closeAt)}&details=${encodeURIComponent('The Secret Gate opens. https://kollab-la.com/pages/city')}`;
+    }
+    const ig = (me.igPosts || []).slice(-1)[0];
+    $('tIg').classList.toggle('done', !!ig && ig.status === 'approved');
+    $('igRow').hidden = !!ig && ig.status !== 'rejected';
+    $('igNote').textContent = !ig ? '' : ig.status === 'pending' ? 'Link received. KOLLAB will check it soon.' : ig.status === 'approved' ? 'Approved. Coins added.' : 'This post could not be approved. You can submit another one.';
+    $('tFr').classList.toggle('done', me.friendRsvps >= r.friendRsvpMax);
+    $('frNote').textContent = `${Math.min(me.friendRsvps, r.friendRsvpMax)} of ${r.friendRsvpMax} friend bonuses earned. Friends who join and make a first purchase earn you +${r.invite} more.`;
+    $('code').textContent = me.inviteCode;
+    $('share').hidden = !navigator.share;
+    $('enter').hidden = !(ev && (ev.phase === 'open' || ev.phase === 'unset'));
+  }
+  const errs = (e) => document.querySelectorAll('[data-err]').forEach((p) => { p.textContent = e[p.dataset.err] || ''; });
+  $('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { name: $('fName').value.trim(), email: $('fEmail').value.trim(), city: $('fCity').value, phone: $('fPhone').value.trim(), smsConsent: $('fSms').checked, privacyAccepted: $('fPrivacy').checked, character: pick, invite, creator };
+    const er = {};
+    if (!body.name) er.name = 'Enter your name.';
+    if (!/^\S+@\S+\.\S+$/.test(body.email)) er.email = 'Enter a valid email.';
+    if (!body.city) er.city = 'Choose your city.';
+    if (body.phone && !body.smsConsent) er.smsConsent = 'Check the box to get texts, or leave the phone empty.';
+    if (!body.privacyAccepted) er.privacy = 'Accept the Privacy Terms to RSVP.';
+    errs(er); if (Object.keys(er).length) return;
+    $('go').disabled = true; $('go').textContent = 'Saving…';
+    try {
+      const r = await fetch('/api/rsvp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok || !out.ok) { errs(out.errors || { form: 'Could not save your RSVP. Please try again.' }); return; }
+      store.set('kc.token', out.token); store.set('kc.character', pick);
+      store.set('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: body.city }));
+      me = out.me; paint(); boards(); scrollTo({ top: 0, behavior: 'smooth' });
+    } catch { errs({ form: 'Could not save your RSVP. Check your connection.' }); }
+    finally { $('go').disabled = false; $('go').textContent = 'RSVP'; }
+  });
+  const calClick = async () => { const out = await api('/api/earn', { type: 'calendar', ref: '' }); if (out && out.me) { me = out.me; paint(); } };
+  $('gcal').addEventListener('click', calClick); $('ics').addEventListener('click', calClick);
+  $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link()); $('copy').textContent = 'Copied'; } catch { prompt('Copy your link', link()); } setTimeout(() => ($('copy').textContent = 'Copy invite link'), 1500); });
+  $('share').addEventListener('click', () => navigator.share({ title: 'KOLLAB City', text: `RSVP for KOLLAB City with my code ${me.inviteCode}.`, url: link() }).catch(() => {}));
+  const caption = () => `The Secret Gate opens${ev && ev.set ? ' ' + laDate(ev.openAt) : ' soon'}. RSVP for KOLLAB City with my code ${me.inviteCode} 🔑 @kollab_la #KOLLABCity\n\nI got KOLLAB City coins for sharing this post. #ad`;
+  $('cap').addEventListener('click', async () => { try { await navigator.clipboard.writeText(caption()); $('cap').textContent = 'Copied'; } catch { prompt('Copy the caption', caption()); } setTimeout(() => ($('cap').textContent = 'Copy caption'), 1500); });
+  $('igGo').addEventListener('click', async () => {
+    const url = $('igUrl').value.trim(); if (!url) return;
+    const out = await api('/api/earn', { type: 'igpost', ref: url });
+    if (!out) return;
+    if (out.msg === 'badurl') { $('igNote').textContent = 'Paste the link to your Instagram post (it starts with https://www.instagram.com/).'; return; }
+    me = out.me; paint();
+  });
+  // Story poster (1080×1920) with the member's code, drawn in the browser
+  $('dl').addEventListener('click', async () => {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d');
+    await document.fonts.ready;
+    g.fillStyle = '#0A0A0A'; g.fillRect(0, 0, 1080, 1920);
+    // the red gate
+    g.fillStyle = '#DC1F26'; g.beginPath(); g.moveTo(210, 1420); g.lineTo(210, 960); g.arc(540, 960, 330, Math.PI, 0); g.lineTo(870, 1420); g.closePath(); g.fill();
+    g.fillStyle = '#0A0A0A'; g.beginPath(); g.moveTo(290, 1420); g.lineTo(290, 980); g.arc(540, 980, 250, Math.PI, 0); g.lineTo(790, 1420); g.closePath(); g.fill();
+    const grad = g.createLinearGradient(0, 760, 0, 1420); grad.addColorStop(0, '#ffe6b8'); grad.addColorStop(1, '#ff8a6a');
+    g.fillStyle = grad; g.beginPath(); g.moveTo(500, 1420); g.lineTo(530, 760); g.lineTo(550, 760); g.lineTo(580, 1420); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = '400 120px "Instrument Serif", Georgia, serif'; g.fillText('The Secret Gate', 540, 300);
+    g.font = 'italic 400 120px "Instrument Serif", Georgia, serif'; g.fillStyle = '#DC1F26'; g.fillText('opens.', 540, 420);
+    g.fillStyle = '#fff'; g.font = '900 54px system-ui, sans-serif'; g.fillText(ev && ev.set ? laDate(ev.openAt).toUpperCase() : 'COMING SOON', 540, 520);
+    g.font = '800 46px system-ui, sans-serif'; g.fillText('RSVP with my code', 540, 1540);
+    g.fillStyle = '#DC1F26'; g.font = '900 120px system-ui, sans-serif'; g.fillText(me.inviteCode, 540, 1680);
+    g.fillStyle = '#D3D3D3'; g.font = '700 36px system-ui, sans-serif'; g.fillText('kollab-la.com/pages/city  ·  @kollab_la', 540, 1800);
+    try { const logo = new Image(); logo.src = '/brand/kollab-red.png'; await logo.decode(); const w = 360, h = (logo.height / logo.width) * w; g.drawImage(logo, 540 - w / 2, 80, w, h); } catch {}
+    const a = document.createElement('a'); a.download = 'kollab-city-poster.png'; a.href = c.toDataURL('image/png'); a.click();
+  });
+  async function boards() {
+    const b = await fetch('/api/boards', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (!b) return;
+    const fill = (ol, rows) => { ol.textContent = ''; if (!rows.length) { const li = document.createElement('li'); li.textContent = 'No RSVPs yet'; ol.append(li); return; } const max = Math.max(...rows.map((r) => r[1])); rows.slice(0, 8).forEach(([k, n]) => { const li = document.createElement('li'), s = document.createElement('span'), bb = document.createElement('b'), i = document.createElement('i'); s.textContent = k; bb.textContent = fmt(n); i.style.width = (n / max) * 100 + '%'; li.append(s, bb, i); ol.append(li); }); };
+    fill($('cities'), b.cities.map((c) => [c.city, c.n]));
+    if (b.creators.length) { $('crBox').hidden = false; fill($('creators'), b.creators.map((c) => [c.handle ? `${c.name} (${c.handle})` : c.name, c.n])); }
+  }
+  boards();
+  if (store.get('kc.token')) api('/api/me').then((m) => { if (m && !m.error) { me = m; paint(); } });
+})();
+</script>
+</body>
+</html>

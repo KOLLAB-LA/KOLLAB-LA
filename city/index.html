@@ -36,7 +36,8 @@
   <h2 id="gsTitle">The gate is <i>locked.</i></h2>
   <p id="gsText">Opens Saturday 1PM PT.</p>
   <div class="count" id="gsCount">--</div>
-  <p class="small">KOLLAB City opens its Secret Gate every Saturday for live shopping and insider prices.</p>
+  <p class="small">KOLLAB City opens its Secret Gate for live shopping and insider prices.</p>
+  <a class="go rsvpgo" href="/rsvp" target="_blank" rel="noopener">RSVP and get 300 coins</a>
 </section>
 
 <section class="sheet entry" id="entrySheet" hidden role="dialog" aria-labelledby="enTitle">
@@ -77,9 +78,33 @@
   </form>
 </section>
 
+<section class="sheet chars" id="charSheet" hidden role="dialog" aria-labelledby="chTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="chTitle">Who are <i>you today?</i></h2>
+  <p class="small">Pick your KOLLAB City character. You can change it later in My KOLLAB.</p>
+  <div class="chargrid" id="charGrid"></div>
+  <div id="charCard"></div>
+  <button class="go" type="button" id="charGo">Play as Mina</button>
+</section>
+
+<section class="sheet profile" id="meSheet" hidden role="dialog" aria-labelledby="meTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="meTitle">My <i>KOLLAB.</i></h2>
+  <nav class="metabs" id="meTabs" role="tablist">
+    <button type="button" role="tab" data-tab="me">Me</button>
+    <button type="button" role="tab" data-tab="coins">Coins</button>
+    <button type="button" role="tab" data-tab="explore">Explore</button>
+    <button type="button" role="tab" data-tab="live">Live</button>
+    <button type="button" role="tab" data-tab="rooms">Rooms</button>
+    <button type="button" role="tab" data-tab="friends">Friends</button>
+  </nav>
+  <div class="mebody" id="meBody"></div>
+</section>
+
 <!-- Village UI (shown after you arrive in a village) -->
 <nav class="tools" id="tools" hidden>
   <button type="button" class="tbtn" id="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button type="button" class="tbtn mebtn" id="meBtn" aria-label="My KOLLAB">Me</button>
   <button type="button" class="tbtn" id="mapBtn">Map</button>
   <button type="button" class="tbtn" id="villagesBtn">Villages</button>
   <button type="button" class="tbtn" id="listBtn">Shop list</button>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOLLAB City · Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{--red:#DC1F26;--black:#0A0A0A}
+*{box-sizing:border-box}body{margin:0;background:#f3f3f3;color:var(--black);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+h1{font:400 40px/1 "Instrument Serif",Georgia,serif;margin:0 0 4px}h1 i{color:var(--red)}
+h2{margin:0 0 8px;font-size:18px}
+.card{background:#fff;border-radius:16px;padding:16px 18px;margin-top:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.stat{background:#f6f6f6;border-radius:12px;padding:10px 12px}.stat b{display:block;font-size:26px}.stat span{font-size:12px;color:#666;font-weight:700}.stat small{display:block;color:#999;font-size:11px}
+input,textarea,select{font:inherit;padding:8px 10px;border:2px solid #ccc;border-radius:10px;width:100%}
+textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;background:var(--black);color:#fff;padding:8px 16px;cursor:pointer}
+button.red{background:var(--red)}button.ghost{background:#fff;color:var(--black);border:2px solid var(--black)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.row>*{flex:1;min-width:120px}.row>button{flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}
+.muted{color:#777;font-size:13px}.ok{color:#0a7d2c;font-weight:800}.bad{color:var(--red);font-weight:800}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>KOLLAB City <i>admin.</i></h1>
+  <p class="muted">For the KOLLAB team only. Numbers below are real counts from the member list (no samples).</p>
+  <div class="card" id="login"><h2>Admin key</h2><div class="row"><input id="key" type="password" placeholder="Admin key"><button id="in">Open</button></div><p class="bad" id="loginErr"></p></div>
+
+  <div id="app" hidden>
+    <div class="card"><h2>Opening day numbers <span class="muted" id="pid"></span></h2><div class="grid" id="stats"></div><p class="muted" id="ev"></p></div>
+    <div class="card"><h2>RSVPs by city</h2><table id="cities"></table></div>
+    <div class="card"><h2>Instagram posts waiting for approval</h2><p class="muted">Check that the post tags @kollab_la and shows the paid-post note, then approve. Approving adds the coins.</p><table id="ig"></table></div>
+    <div class="card"><h2>Founding Creators</h2><p class="muted">Each creator gets an RSVP link with their code. Their fans unlock the Creator Room.</p>
+      <div class="row"><input id="crCode" placeholder="Code, e.g. JENNY"><input id="crName" placeholder="Name"><input id="crHandle" placeholder="@handle"></div>
+      <div class="row"><input id="crLive" placeholder="Live link (https://...)"><input id="crAt" type="datetime-local"><button class="red" id="crSave">Save creator</button></div>
+      <table id="creators"></table></div>
+    <div class="card"><h2>Secret codes (said during live shows)</h2>
+      <div class="row"><input id="scCode" placeholder="Code, e.g. GATE206"><input id="scCoins" type="number" placeholder="Coins (max 1000)"><input id="scUntil" type="datetime-local"><button class="red" id="scSave">Save code</button></div>
+      <p class="muted" id="scList"></p></div>
+    <div class="card"><h2>Edit documents</h2>
+      <div class="row"><select id="docKey">
+        <option value="drops">Drops at :06 — {"items":[{"at":"2027-02-06T22:06:00Z","title":"...","note":"50 left"}]}</option>
+        <option value="rooms">Friends Room — {"note":"...","items":[{"name":"Gate Key keyring","price":"$12","url":"https://..."}],"qa":{"title":"Host Q&A","at":"..."}}</option>
+        <option value="live:seongsu">Live shows · Seongsu</option><option value="live:hongdae">Live shows · Hongdae</option><option value="live:euljiro">Live shows · Euljiro</option><option value="live:cheongdam">Live shows · Cheongdam</option><option value="live:jeju">Live shows · Jeju</option>
+      </select><button class="ghost" id="docLoad">Load</button></div>
+      <textarea id="docVal" placeholder="JSON"></textarea>
+      <div class="row"><button class="red" id="docSave">Save</button><button class="ghost" id="docDel">Clear (back to sample)</button><span class="muted" id="docMsg"></span></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let key = sessionStorage.getItem('kc.admin') || '';
+  const call = async (op, body) => {
+    const r = await fetch('/api/admin/' + op, { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) throw new Error('key'); return r.json();
+  };
+  const td = (tr, t) => { const c = document.createElement('td'); c.textContent = t; tr.append(c); return c; };
+  const toIso = (v) => (v ? new Date(v).toISOString() : '');
+  async function load() {
+    const s = await call('stats');
+    $('login').hidden = true; $('app').hidden = false;
+    $('pid').textContent = '· pop-up ' + s.popupId;
+    const st = [['Members', s.members], ['RSVPs', s.rsvps, 'goal 3,000'], ['Founders Members', s.founders], ['Visitors today', s.visitorsToday, 'goal 1,050'],
+      ['Watched a live', s.liveViewersPct + '%', 'goal 50% of visitors'], ['Avg. time (min)', s.avgMinutes, 'goal 10+'], ['Came by invite', s.invitedPct + '%', 'goal 20%'],
+      ['Instagram posts', s.igPosts, `${s.igApproved} approved · goal 250 UGC`], ['Back within 14 days', s.returned14Pct + '%', 'goal 20%'], ['Orders', s.orders, 'after Shopify checkout'], ['Coins given', s.coinsOut.toLocaleString(), '$' + (s.coinsOut / 100).toLocaleString()]];
+    const g = $('stats'); g.textContent = '';
+    st.forEach(([l, v, n]) => { const d = document.createElement('div'); d.className = 'stat'; const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); if (n) { const sm = document.createElement('small'); sm.textContent = n; d.append(sm); } g.append(d); });
+    $('ev').textContent = s.event.set ? `Opening: ${new Date(s.event.openAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })} PT · now: ${s.event.phase}` : 'Opening date not set yet (EVENT_OPEN_AT).';
+    const ct = $('cities'); ct.textContent = ''; s.byCity.forEach((c) => { const tr = document.createElement('tr'); td(tr, c.city); td(tr, c.n); ct.append(tr); });
+    const ig = await call('ig'); const it = $('ig'); it.textContent = '';
+    if (!ig.length) { const tr = document.createElement('tr'); td(tr, 'Nothing waiting.'); it.append(tr); }
+    ig.forEach((p) => { const tr = document.createElement('tr'); td(tr, p.name); td(tr, p.city); const c = td(tr, ''); const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open post'; c.append(a);
+      const c2 = td(tr, ''); const ok = document.createElement('button'); ok.textContent = 'Approve'; ok.className = 'red'; const no = document.createElement('button'); no.textContent = 'Reject'; no.className = 'ghost';
+      ok.onclick = async () => { await call('ig', { uid: p.uid, ok: true }); load(); }; no.onclick = async () => { await call('ig', { uid: p.uid, ok: false }); load(); }; c2.append(ok, ' ', no); it.append(tr); });
+    const cr = await call('creators'); const counts = Object.fromEntries((s.creators || []).map((c) => [c.name, c.n]));
+    const t = $('creators'); t.textContent = '';
+    cr.forEach((c) => { const tr = document.createElement('tr'); td(tr, c.code); td(tr, c.name + (c.handle ? ' ' + c.handle : '')); td(tr, (counts[c.name] || 0) + ' RSVPs'); td(tr, `${location.origin}/rsvp?c=${c.code}`); t.append(tr); });
+    $('scList').textContent = 'Codes: ' + ((await call('secrets')).join(', ') || 'none');
+  }
+  $('in').onclick = () => { key = $('key').value.trim(); sessionStorage.setItem('kc.admin', key); load().catch(() => ($('loginErr').textContent = 'Wrong key.')); };
+  $('crSave').onclick = async () => { await call('creators', { code: $('crCode').value, name: $('crName').value, handle: $('crHandle').value, liveUrl: $('crLive').value, liveAt: toIso($('crAt').value) }); load(); };
+  $('scSave').onclick = async () => { const code = $('scCode').value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); await call('doc', { key: 'secret:' + code, value: { coins: Number($('scCoins').value) || 0, until: toIso($('scUntil').value) || null } }); load(); };
+  $('docLoad').onclick = async () => { const r = await call('doc?key=' + encodeURIComponent($('docKey').value)); $('docVal').value = r.value ? JSON.stringify(r.value, null, 2) : ''; $('docMsg').textContent = r.value ? '' : 'Empty: the site shows a sample.'; };
+  $('docSave').onclick = async () => { let v; try { v = JSON.parse($('docVal').value); } catch { $('docMsg').textContent = 'Not valid JSON.'; return; } await call('doc', { key: $('docKey').value, value: v }); $('docMsg').textContent = 'Saved.'; };
+  $('docDel').onclick = async () => { await call('doc', { key: $('docKey').value, value: null }); $('docVal').value = ''; $('docMsg').textContent = 'Cleared.'; };
+  if (key) load().catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import { CITY as CHEONGDAM } from './cities/cheongdam.js';
 import { CITY as JEJU } from './cities/jeju.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
+import { setupMembers, charById, doorSound, unlockAudio } from './members.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -46,7 +47,7 @@ addEventListener('resize', resize); resize();
 
 // ---------- sheets ----------
 function openSheet(id) { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = s.id !== id)); }
-function closeSheets() { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = true)); if (village) village.focusOn(null); }
+function closeSheets() { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = true)); if (village) village.focusOn(null); members?.shopClosed(); }
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 
@@ -62,13 +63,45 @@ const VILLAGES = {
   euljiro: { city: EULJIRO, ko: '\uc744\uc9c0\ub85c', title: 'Euljiro', load: () => import('./euljiro/index.js').then((m) => m.createEuljiro) },
 };
 let villageId = VILLAGES[params.get('village')] ? params.get('village') : 'seongsu';
+// RSVP avatar item: a small red Gate Key charm worn on the chest
+function addGateKey(m) {
+  const red = new THREE.MeshStandardMaterial({ color: 0xDC1F26, metalness: 0.4, roughness: 0.35, emissive: 0x3a0005 });
+  const key = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 18), red); ring.position.y = 0.05; key.add(ring);
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.018), red); shaft.position.y = -0.04; key.add(shaft);
+  const bit = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, 0.018), red); bit.position.set(0.018, -0.085, 0); key.add(bit);
+  key.position.set(0.06, 0.86, 0.13); m.add(key);
+}
+function makeMe(charId) {
+  const m = chibi(charById(charId).look);
+  m.scale.setScalar(1.15);
+  if (members && members.items().includes('gatekey')) addGateKey(m);
+  if (player.name) addNameTag(m, player.name);
+  return m;
+}
+// the browser only lets a page play sound after a tap
+addEventListener('pointerdown', unlockAudio, { capture: true });
+const members = setupMembers({
+  store, $, openSheet, closeSheets, villages: VILLAGES,
+  currentVillage: () => (active === gate ? null : villageId),
+  canSail: () => active !== gate && !riding,
+  sail: (id) => { const v = CITY.villages.find((x) => x.id === id) || { id, name: id.toUpperCase(), note: '', open: true }; sailTo({ ...v, open: true }); },
+  onCharacter: (id) => {
+    if (!me) return;
+    const parent = me.parent, pos = me.position.clone(), ry = me.rotation.y;
+    if (parent) parent.remove(me);
+    me = makeMe(id); me.position.copy(pos); me.rotation.y = ry;
+    if (parent) parent.add(me);
+  },
+});
 let CITY = VILLAGES[villageId].city;
 async function loadStatus() {
   const q = new URLSearchParams();
   if (params.get('preview')) q.set('preview', params.get('preview'));
   if (params.get('key')) q.set('key', params.get('key'));
   try {
-    const r = await fetch('/api/gate' + (q.toString() ? '?' + q : ''), { cache: 'no-store' });
+    const tok = store.get('kc.token');
+    const r = await fetch('/api/gate' + (q.toString() ? '?' + q : ''), { cache: 'no-store', headers: tok ? { authorization: 'Bearer ' + tok } : {} });
     if (!r.ok) throw new Error('status ' + r.status);
     status = await r.json();
   } catch {
@@ -79,7 +112,9 @@ async function loadStatus() {
     if (params.get('preview') === 'closed') { status.open = false; status.preview = 'closed'; }
   }
   clockOffset = Date.parse(status.serverTime) - Date.now();
-  $('gsText').textContent = `Opens Saturday ${hourLabel(status.openHour)} PT.`;
+  const ev = status.event && status.event.set ? status.event : null;
+  const laDate = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('gsText').textContent = ev ? (ev.phase === 'preview' ? 'Preview night: Founders Members and creators only.' : ev.phase === 'after' ? 'Opening day is over. Thank you for coming!' : `Opens ${laDate(ev.openAt)} PT.`) : `Opens Saturday ${hourLabel(status.openHour)} PT.`;
   $('previewChip').hidden = !status.preview;
   if (status.preview) $('previewChip').textContent = status.preview === 'open' ? 'Preview: open' : 'Preview: closed';
   $('hint').textContent = status.open ? 'Tap the gate to enter' : 'Tap the gate';
@@ -100,7 +135,9 @@ function tickCountdown() {
   if (!status.preview && !status.open && status.opensAt && now >= Date.parse(status.opensAt)) { loadStatus(); return; }
   let board, sub;
   if (status.open && status.forced) { board = 'OPEN NOW'; sub = 'WELCOME TO KOLLAB CITY'; }
+  else if (status.open && status.event && status.event.set) { board = 'OPEN NOW'; sub = 'OPENING DAY'; }
   else if (status.open) { board = 'OPEN NOW'; sub = `SATURDAY ${hourLabel(status.openHour ?? 13)}–${hourLabel(status.closeHour ?? 17)} PT`; }
+  else if (status.event && status.event.set && status.event.phase === 'after') { board = 'SEE YOU SOON'; sub = 'RSVP FOR THE NEXT POP-UP'; }
   else { const t = untilText(Date.parse(status.opensAt) - now); board = t.board; sub = `OPENS SATURDAY ${hourLabel(status.openHour ?? 13)} PT`; $('gsCount').textContent = t.long; }
   if (board !== lastBoard) { gate.setCountdown(board, sub); lastBoard = board; }
 }
@@ -254,7 +291,11 @@ function setWalkMode(on) {
 function onGateTap() {
   if (!status || gate.isBusy()) return;
   if (!status.open) { openSheet('gateSheet'); return; }
-  if (!player.name) { openEntry(); return; }
+  if (!player.name) {
+    if (store.get('kc.profile') && store.get('kc.character')) { openEntry(); return; }
+    members.pickCharacter(() => openEntry());
+    return;
+  }
   startOpening();
 }
 
@@ -276,6 +317,7 @@ form.addEventListener('submit', async (e) => {
   const body = {
     name: $('fName').value.trim(), email: $('fEmail').value.trim(), city: $('fCity').value,
     phone: $('fPhone').value.trim(), smsConsent: $('fSms').checked, privacyAccepted: $('fPrivacy').checked,
+    character: members.character(), invite: members.invite(), village: villageId,
   };
   const errors = {};
   if (!body.name) errors.name = 'Enter your name.';
@@ -292,6 +334,7 @@ form.addEventListener('submit', async (e) => {
     if (!r.ok || !out.ok) { showErrors(out.errors || { form: 'Could not check in. Please try again.' }); return; }
     store.set('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: out.city }));
     setPlayer({ name: out.name, city: out.city });
+    members.signedIn(out);
     closeSheets();
     startOpening();
   } catch {
@@ -305,6 +348,7 @@ function startOpening() {
   closeSheets();
   $('hint').hidden = true;
   const villageReady = VILLAGES[villageId].load(); // start loading while the doors open
+  doorSound();
   gate.open(async () => {
     $('fade').classList.add('on');
     const create = await villageReady;
@@ -327,9 +371,7 @@ function enterVillage(create, arrived = false) {
   applyEnvironment(renderer, village.scene, 0.5);
   camera = village.camera;
   if (!me) {
-    me = chibi({ seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, cap: null, hair: 0x2a1d16, long: true });
-    me.scale.setScalar(1.15);
-    if (player.name) addNameTag(me, player.name);
+    me = makeMe(members.character());
   }
   walk = null; riding = false; marker = null;
   me.position.copy(village.arrival);
@@ -337,6 +379,7 @@ function enterVillage(create, arrived = false) {
   village.scene.add(me);
   active = village;
   setPlayer({ scene: villageId, x: me.position.x, z: me.position.z, ry: me.rotation.y });
+  members.earn('village', villageId);
   $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
   $('tools').hidden = false; $('zoomBtns').hidden = false;
   buildLabels();
@@ -559,6 +602,7 @@ function openShop(id) {
     it.append(sw, b, sm, bt); box.append(it);
   });
   openSheet('shopPanel');
+  members.shopOpened(id, !!(l && l.status === 'live'));
   if (walking()) { village.follow.yawGoal = me.rotation.y + Math.PI; lastLook = -1e9; }
   else village.focusOn(village.shops.get(id).door);
 }
@@ -649,6 +693,7 @@ loadStatus().then(() => { tickCountdown(); $('loading').classList.add('off'); })
 // Small hooks for automated screenshots and tests.
 function closeSheetsSoft() { const open = document.querySelector('.sheet:not([hidden]),.panel:not([hidden])'); if (open) closeSheets(); }
 $('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
+$('spWatch').addEventListener('click', () => panelShop && members.earn('live', panelShop.id));
 // jump to any open village from anywhere (the ferry still works too)
 $('villagesBtn').addEventListener('click', () => { if (!riding) openFerry(); });
 window.__kc = {
