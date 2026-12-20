@@ -197,193 +197,95 @@ export function setupMembers(deps) {
     document.querySelectorAll('#meTabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
     const box = $('meBody'); box.textContent = ''; box.scrollTop = 0;
     if (!me) {
-      box.append(el('p', 'empty', 'Check in at the gate to start your passport and earn KOLLAB coins.'));
+      box.append(el('p', 'empty', 'Check in at the gate to start.'));
       return;
     }
-    ({ me: tabMe, coins: tabCoins, explore: tabExplore, live: tabLive, rooms: tabRooms, friends: tabFriends })[tab](box);
+    ({ me: tabMe, coins: tabCoins, friends: tabFriends })[tab] (box);
   }
   function section(box, title, sub) { const s = el('section', 'msec'); s.append(el('h3', null, title)); if (sub) s.append(el('p', 'sub', sub)); box.append(s); return s; }
 
   function tabMe(box) {
     const c = charById(me.character);
-    const hero = el('div', 'mehero');
-    const left = el('div', 'meav'); left.append(avatarImg(c.id, 'big'));
-    const right = el('div', 'meinfo');
-    const badges = el('div', 'badges'); badges.append(el('span', 'tier', me.tier));
-    if (me.founder) badges.append(el('span', 'tier founder', 'Founders Member'));
-    if (me.items.includes('gatekey')) badges.append(el('span', 'tier key', 'Gate Key'));
-    right.append(badges, el('h3', null, me.name), el('p', 'sub', `${me.city || ''}${me.memberNo ? ' · Member #' + me.memberNo : ''} · since ${new Date(me.since).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`));
-    right.append(infoCard(c));
-    const change = el('button', 'ghost', 'Change character'); change.type = 'button';
-    change.addEventListener('click', () => pickCharacter(async (id) => { const m = await api('/api/me', { character: id }); if (m) setMe(m); onCharacter(id); openSheet('meSheet'); tab = 'me'; renderTab(); }));
-    right.append(change);
-    hero.append(left, right); box.append(hero);
+    const hero = el('div', 'mhero');
+    const av = el('button', 'mav'); av.type = 'button'; av.title = 'Change character'; av.append(avatarImg(c.id, 'big'), el('span', 'edit', 'Change'));
+    av.addEventListener('click', () => pickCharacter(async (id) => { const m = await api('/api/me', { character: id }); if (m) setMe(m); onCharacter(id); openSheet('meSheet'); tab = 'me'; renderTab(); }));
+    const who = el('div', 'mwho');
+    who.append(el('h3', null, me.name), el('p', 'msub', `${c.name} · ${c.title}`));
+    const pills = el('div', 'pills'); pills.append(el('span', 'pill2 dark', me.tier));
+    if (me.founder) pills.append(el('span', 'pill2 red', 'Founder'));
+    if (me.items.includes('gatekey')) pills.append(el('span', 'pill2 line', '🔑 Gate Key'));
+    who.append(pills);
+    hero.append(av, who); box.append(hero);
 
-    const stats = el('div', 'stats');
-    const stat = (n, l) => { const s = el('div', 'stat'); s.append(el('b', null, n), el('span', null, l)); stats.append(s); };
-    stat(fmt(me.coins), 'KOLLAB coins'); stat(dollars(me.coins), 'Coin value'); stat(String(me.visits), 'Pop-up visits');
-    stat(String(me.activeStamps.filter((s) => me.stamps[s]).length) + '/' + me.activeStamps.length, 'Stamps');
-    box.append(stats);
+    const got = me.activeStamps.filter((s) => me.stamps[s]).length;
+    const tiles = el('div', 'tiles');
+    const tile = (big, small, go) => { const t = el('button', 'tile'); t.type = 'button'; t.append(el('b', null, big), el('span', null, small)); if (go) t.addEventListener('click', () => { tab = go; renderTab(); }); tiles.append(t); };
+    tile(fmt(me.coins), `coins · ${dollars(me.coins)}`, 'coins');
+    tile(`${got}/${me.activeStamps.length}`, 'stamps');
+    tile(me.rsvp ? '#' + fmt(me.rsvp.place) : String(me.visits), me.rsvp ? 'in line' : 'visits');
+    box.append(tiles);
 
-    if (me.rsvp) {
-      const w = section(box, 'Opening day waitlist', `You RSVP'd as #${fmt(me.rsvp.no)}. Each friend who joins with your code moves you up ${me.rules.waitlistBump} places${me.rules.sample ? ' (sample rule)' : ''}.`);
-      const pl = el('div', 'invcode'); pl.append(el('span', null, 'Your place in line'), el('b', null, '#' + fmt(me.rsvp.place))); w.append(pl);
+    if (me.nextTier) {
+      const lv = el('div', 'level');
+      const done = me.visits - (me.tier === 'Explorer' ? 0 : me.tier === 'Insider' ? 3 : 8), need = done + me.nextTier.visitsLeft;
+      lv.append(el('span', null, `${me.nextTier.id} in ${me.nextTier.visitsLeft} visit${me.nextTier.visitsLeft > 1 ? 's' : ''}`));
+      const bar = el('div', 'bar'); const f = el('i'); f.style.width = Math.max(4, (done / need) * 100) + '%'; bar.append(f); lv.append(bar);
+      box.append(lv);
     }
-    const t = section(box, 'Membership', me.nextTier ? `${me.nextTier.visitsLeft} more pop-up visit${me.nextTier.visitsLeft > 1 ? 's' : ''} to ${me.nextTier.id}.` : 'Top tier reached. VVIP opens later.');
-    const tiers = el('ol', 'tiers');
-    ['Explorer', 'Insider', 'VIP', 'VVIP'].forEach((id) => { const li = el('li', id === me.tier ? 'on' : ''); li.append(el('b', null, id), el('small', null, TIER_INFO[id] || 'Criteria coming soon')); tiers.append(li); });
-    t.append(tiers);
 
-    const p = section(box, 'Passport stamps', 'Collect stamps around KOLLAB City. Five stamps earn a coin bonus.');
-    const grid = el('div', 'stamps');
+    box.append(el('h4', 'mh', 'Passport'));
+    const ICON = { seongsu: '🌸', hongdae: '🎸', euljiro: '🖨️', cheongdam: '💎', jeju: '🍊', live: '🔴', friend: '👯', vote: '❤️', opening: '🔑', qr: '📷' };
+    const grid = el('div', 'pass');
     me.stampList.forEach((id) => {
-      const got = me.stamps[id], soon = !me.activeStamps.includes(id);
-      const s = el('div', 'stamp' + (got ? ' got' : '') + (soon ? ' soon' : ''));
-      s.append(el('span', 'ring', got ? '✓' : STAMP_META[id][0][0]), el('b', null, STAMP_META[id][0]), el('small', null, got ? got : STAMP_META[id][1]));
+      const on = !!me.stamps[id], soon = !me.activeStamps.includes(id);
+      const s = el('div', 'pst' + (on ? ' on' : '') + (soon ? ' soon' : ''));
+      s.append(el('span', 'ic', ICON[id] || '★'), el('small', null, STAMP_META[id][0]));
+      s.title = STAMP_META[id][1];
       grid.append(s);
     });
-    p.append(grid);
-
-    const o = section(box, 'Past orders');
-    if (!me.orders.length) o.append(el('p', 'empty', 'No orders yet. Orders show here once checkout connects to the KOLLAB Shopify store.'));
-    else {
+    box.append(grid);
+    if (me.orders.length) {
+      box.append(el('h4', 'mh', 'Orders'));
       const ul = el('ul', 'ledger');
-      me.orders.forEach((x) => { const li = el('li'); li.append(el('span', null, `${x.name || 'Order'} · ${new Date(x.at).toLocaleDateString('en-US')}`), el('b', null, x.total || '')); ul.append(li); });
-      o.append(ul);
+      me.orders.forEach((x) => { const li = el('li'); li.append(el('span', null, x.name || 'Order'), el('small', null, new Date(x.at).toLocaleDateString('en-US')), el('b', null, x.total || '')); ul.append(li); });
+      box.append(ul);
     }
-    box.append(el('p', 'fine', `Signed in as ${me.email}.`));
   }
-
   function tabCoins(box) {
-    const w = el('div', 'wallet');
+    const w = el('div', 'wallet2');
     w.append(el('span', 'coin big', 'K'));
-    const v = el('div'); v.append(el('b', null, fmt(me.coins) + ' coins'), el('span', null, `worth ${dollars(me.coins)} · 100 coins = $1`)); w.append(v);
+    const v = el('div'); v.append(el('b', null, fmt(me.coins)), el('span', null, `coins = ${dollars(me.coins)}`)); w.append(v);
     box.append(w);
-    const pct = Math.min(100, (me.popup.earned / me.popup.cap) * 100);
-    const cap = section(box, 'This pop-up', `You can earn up to ${fmt(me.popup.cap)} coins (${dollars(me.popup.cap)}) per pop-up. Coins from purchases don't count toward this.`);
-    const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = pct + '%'; bar.append(fill);
-    cap.append(bar, el('p', 'sub', `${fmt(me.popup.earned)} of ${fmt(me.popup.cap)} earned`));
+    const lv = el('div', 'level');
+    lv.append(el('span', null, `Today ${fmt(me.popup.earned)} / ${fmt(me.popup.cap)}`));
+    const bar = el('div', 'bar'); const f = el('i'); f.style.width = Math.max(2, (me.popup.earned / me.popup.cap) * 100) + '%'; bar.append(f); lv.append(bar);
+    box.append(lv);
 
-    const sc = section(box, 'Secret code', 'Hosts say a secret code during live shows. Enter it here for bonus coins.');
-    const form = el('form', 'secret'); const inp = el('input'); inp.placeholder = 'Enter the code'; inp.maxLength = 20; inp.autocapitalize = 'characters';
-    const go = el('button', 'go', 'Redeem'); go.type = 'submit'; const msg = el('p', 'sub');
-    form.append(inp, go); sc.append(form, msg);
+    const form = el('form', 'secret'); const inp = el('input'); inp.placeholder = 'Secret code'; inp.maxLength = 20; inp.autocapitalize = 'characters';
+    const go = el('button', 'go', 'Redeem'); go.type = 'submit'; const msg = el('p', 'msub');
+    form.append(inp, go); box.append(form, msg);
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); if (!inp.value.trim()) return; go.disabled = true;
       const out = await earn('secret', inp.value.trim()); go.disabled = false;
-      const m = out?.msg; msg.textContent = m === 'ok' ? 'Redeemed!' : m === 'used' ? 'You already used this code.' : m === 'expired' ? 'This code has expired.' : 'That code does not work. Check the spelling.';
+      const m = out?.msg; msg.textContent = m === 'ok' ? 'Redeemed!' : m === 'used' ? 'Already used.' : m === 'expired' ? 'Code expired.' : 'Wrong code.';
       if (m === 'ok') inp.value = '';
     });
-    const r = me.rules, ways = section(box, 'Ways to earn', r.sample ? 'Sample amounts. KOLLAB will confirm the final numbers.' : null);
-    const ul = el('ul', 'ways');
-    [[`RSVP and make your profile`, r.signup, 'once'], ['Turn on text alerts', r.sms, 'once'], ['Add the opening to your calendar', r.calendar, 'once'],
-      ['Post the poster on Instagram (tag @kollab_la)', r.igPost, 'once, after KOLLAB checks it'], ['A friend RSVPs with your code', r.friendRsvp, `up to ${r.friendRsvpMax} friends`],
-      ['Check in at a pop-up', r.checkin, 'each pop-up'], ['Vote for the best shop', r.vote, 'each pop-up'], ['Visit a new shop (10 seconds)', r.shop, 'each shop'],
-      ['First ferry trip to a village', r.village, 'each village'], ['Watch a live show (5 minutes)', r.live, `up to ${fmt(r.liveMax)}`],
-      [`Collect ${r.passportAt} passport stamps`, r.passport, 'once'], ['Invite a friend (after their first purchase)', r.invite, 'each friend']]
-      .forEach(([k, n, note]) => { const li = el('li'); li.append(el('span', null, k), el('small', null, note), el('b', null, '+' + fmt(n))); ul.append(li); });
-    ways.append(ul);
-    ways.append(el('p', 'sub', 'Spending coins at checkout opens when the shops connect to Shopify.'));
 
-    const h = section(box, 'History');
-    const list = me.ledger.filter((x) => x.coins > 0);
-    if (!list.length) h.append(el('p', 'empty', 'No coins yet.'));
-    else {
-      const ul2 = el('ul', 'ledger');
-      list.forEach((x) => { const li = el('li'); li.append(el('span', null, x.note), el('small', null, new Date(x.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), el('b', null, '+' + fmt(x.coins))); ul2.append(li); });
-      h.append(ul2);
-    }
-  }
+    const r = me.rules;
+    box.append(el('h4', 'mh', 'Earn more' + (r.sample ? ' · sample' : '')));
+    const grid = el('div', 'earn');
+    [['🎟️', r.checkin, 'Check in'], ['🛍️', r.shop, 'New shop'], ['⛴️', r.village, 'New village'], ['🔴', r.live, 'Watch live'],
+      ['❤️', r.vote, 'Vote'], ['📅', r.calendar, 'Calendar'], ['📸', r.igPost, 'Instagram'], ['👯', r.friendRsvp, 'Friend joins']]
+      .forEach(([ic, n, t]) => { const d = el('div', 'etile'); d.append(el('span', 'ic', ic), el('b', null, '+' + fmt(n)), el('small', null, t)); grid.append(d); });
+    box.append(grid);
 
-  function tabExplore(box) {
-    const here = currentVillage();
-    const s = section(box, 'Map of KOLLAB City', 'Tap a village to sail there. Your first trip to each village earns a stamp and coins.');
-    const map = el('div', 'citymap');
-    map.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-5 70 C 20 62, 30 78, 50 70 S 80 55, 105 62" fill="none" stroke="#9fc8e6" stroke-width="9" stroke-linecap="round"/><path d="M60 100 C 70 92, 90 92, 105 96" fill="none" stroke="#9fc8e6" stroke-width="14"/></svg>';
-    for (const [id, v] of Object.entries(VILLAGE_META)) {
-      const b = el('button', 'pin' + (id === here ? ' here' : '') + (me.stamps[id] ? ' got' : '')); b.type = 'button';
-      b.style.left = v.x + '%'; b.style.top = v.y + '%';
-      b.append(el('b', null, v.name), el('small', null, id === here ? 'You are here' : me.stamps[id] ? 'Stamped' : 'Not visited'));
-      b.disabled = id === here || !villages[id];
-      b.addEventListener('click', () => { if (!canSail()) return; closeSheets(); sail(id); });
-      map.append(b);
+    const list = me.ledger.filter((x) => x.coins > 0).slice(0, 5);
+    if (list.length) {
+      box.append(el('h4', 'mh', 'Recent'));
+      const ul = el('ul', 'ledger');
+      list.forEach((x) => { const li = el('li'); li.append(el('span', null, x.note), el('b', null, '+' + fmt(x.coins))); ul.append(li); });
+      box.append(ul);
     }
-    s.append(map);
-    const ul = el('ul', 'vlist');
-    for (const [id, v] of Object.entries(VILLAGE_META)) {
-      const li = el('li'); li.append(el('b', null, `${v.name} ${v.ko}`), el('span', null, v.note));
-      const go = el('button', 'ghost', id === here ? 'Here' : 'Sail'); go.type = 'button'; go.disabled = id === here;
-      go.addEventListener('click', () => { if (!canSail()) return; closeSheets(); sail(id); });
-      li.append(go); ul.append(li);
-    }
-    s.append(ul);
-  }
-
-  async function tabLive(box) {
-    const s = section(box, 'Live now across KOLLAB City');
-    const wait = el('p', 'empty', 'Loading live shows…'); s.append(wait);
-    let data = null;
-    try { const r = await fetch('/api/live', { cache: 'no-store' }); if (r.ok) data = await r.json(); } catch { /* offline */ }
-    if (tab !== 'live') return;
-    wait.remove();
-    if (!data) { s.append(el('p', 'empty', 'Could not load live shows. Try again in a moment.')); return; }
-    if (Object.values(data).some((v) => v.sample)) s.append(el('p', 'sub', 'Sample schedule until real live shows are set.'));
-    const la = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
-    let any = false;
-    for (const [vid, v] of Object.entries(data)) {
-      const names = Object.fromEntries((villages[vid]?.city.shops || []).map((x) => [x.id, x.name]));
-      const rows = Object.entries(v.shops || {}).filter(([, l]) => l.status === 'live' || l.status === 'next')
-        .sort((a, b) => (a[1].status === 'live' ? 0 : 1) - (b[1].status === 'live' ? 0 : 1));
-      if (!rows.length) continue;
-      any = true;
-      const g = el('div', 'livegroup'); g.append(el('h4', null, VILLAGE_META[vid]?.name || vid));
-      rows.forEach(([sid, l]) => {
-        const row = el('div', 'liverow');
-        row.append(el('span', l.status === 'live' ? 'pill live' : 'pill', l.status === 'live' ? 'LIVE' : 'NEXT'), el('b', null, names[sid] || sid),
-          el('small', null, l.status === 'live' ? (l.endsAt ? 'until ' + la.format(new Date(l.endsAt)) + ' PT' : 'on air') : (l.startsAt ? la.format(new Date(l.startsAt)) + ' PT' : 'soon')));
-        if (l.status === 'live' && l.url) { const a = el('a', 'watch', 'Watch'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', () => earn('live', sid)); row.append(a); }
-        g.append(row);
-      });
-      s.append(g);
-    }
-    if (!any) s.append(el('p', 'empty', 'No live shows right now. Check back on Saturday.'));
-    await dropsSection(box);
-    voteSection(box);
-    await boardsSection(box);
-  }
-  async function dropsSection(box) {
-    const ev = await event();
-    const s = section(box, `Drops at :${String(ev?.dropMinute ?? 6).padStart(2, '0')} every hour`, 'Limited products or pop-up prices open at 6 minutes past each hour on opening day.');
-    const next = nextDrop(ev);
-    const card = el('div', 'invcode'); card.append(el('span', null, next ? 'Next drop' : 'Drops'), el('b', 'dropT', next ? dropText(next) : (ev?.set ? 'Opening day is over' : 'Opening date coming soon')));
-    s.append(card);
-    const items = ev?.drops?.items || [];
-    if (!items.length) s.append(el('p', 'sub', ev?.drops?.sample ? 'Drop products will be announced. (Sample)' : 'Drop products will be announced.'));
-    else { const ul = el('ul', 'ledger'); items.forEach((d) => { const li = el('li'); li.append(el('span', null, d.title || ''), el('small', null, d.at ? new Date(d.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }) + ' PT' : ''), el('b', null, d.note || '')); ul.append(li); }); s.append(ul); }
-  }
-  function voteSection(box) {
-    const vid = currentVillage() || 'seongsu', shops = villages[vid]?.city.shops || [];
-    const s = section(box, 'Vote: best shop today', me.vote ? 'Thanks for voting! You can change your vote.' : 'Pick your favorite shop. One vote per pop-up.');
-    const grid = el('div', 'votes');
-    shops.forEach((x) => {
-      const b = el('button', 'vbtn' + (me.vote === x.id ? ' on' : ''), x.name); b.type = 'button';
-      b.addEventListener('click', async () => { await earn('vote', x.id); renderTab(); });
-      grid.append(b);
-    });
-    s.append(grid);
-  }
-  async function boardsSection(box) {
-    let b = null; try { const r = await fetch('/api/boards', { cache: 'no-store' }); if (r.ok) b = await r.json(); } catch { /* offline */ }
-    if (!b || tab !== 'live') return;
-    const names = {}; Object.values(villages).forEach((v) => v.city.shops.forEach((x) => (names[x.id] = x.name)));
-    const rank = (title, sub, rows) => {
-      const s = section(box, title, sub); if (!rows.length) { s.append(el('p', 'empty', 'No entries yet.')); return; }
-      const max = Math.max(...rows.map((r) => r[1]));
-      const ol = el('ol', 'rank'); rows.slice(0, 8).forEach(([k, n]) => { const li = el('li'); const bar = el('i'); bar.style.width = (n / max) * 100 + '%'; li.append(el('span', null, k), el('b', null, fmt(n)), bar); ol.append(li); }); s.append(ol);
-    };
-    rank('Best shop ranking', 'Live votes from today\'s pop-up.', b.votes.map((v) => [names[v.shop] || v.shop, v.n]));
-    rank('City battle', 'RSVPs by city. The top city goes up on the village board.', b.cities.map((c) => [c.city, c.n]));
-    if (b.creators.length) rank('Founding Creators', 'RSVPs from each creator\'s code.', b.creators.map((c) => [c.handle ? `${c.name} (${c.handle})` : c.name, c.n]));
   }
   let evCache = null, evAt = 0;
   async function event() {
@@ -407,53 +309,43 @@ export function setupMembers(deps) {
     return `${t} · in ${m}:${String(sec).padStart(2, '0')}`;
   }
 
-  async function tabRooms(box) {
-    const intro = section(box, 'Invite-only rooms', 'Some rooms open only with a code.');
-    const card = (title, open, how, render) => {
-      const c = el('div', 'room' + (open ? ' open' : ''));
-      c.append(el('span', 'tier', open ? 'Unlocked' : 'Locked'), el('h4', null, title));
-      if (!open) c.append(el('p', 'sub', how)); else render(c);
-      intro.append(c);
-    };
-    const fr = me.rooms.friends ? await api('/api/room?id=friends') : null;
-    card('Friends Room', me.rooms.friends, 'Unlocks when at least one friend joins with your invite code. Early access to limited goods and a host Q&A.', (c) => {
-      if (!fr || fr.sample) { c.append(el('p', 'sub', 'Limited goods pre-order and the host Q&A open here before the opening. (Sample: details coming soon.)')); return; }
-      if (fr.note) c.append(el('p', 'sub', fr.note));
-      (fr.items || []).forEach((it) => { const row = el('div', 'liverow'); row.append(el('span', 'pill live', 'LIMITED'), el('b', null, it.name), el('small', null, it.price || '')); if (/^https:\/\//.test(it.url || '')) { const a = el('a', 'watch', 'Pre-order'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; row.append(a); } c.append(row); });
-      if (fr.qa) { const q = el('p', 'sub', `Host Q&A: ${fr.qa.title || ''} ${fr.qa.at ? '· ' + new Date(fr.qa.at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' PT' : ''}`); c.append(q); }
-    });
-    const cr = me.rooms.creator ? await api('/api/room?id=creator') : null;
-    card('Creator Room', me.rooms.creator, 'Opens for fans who joined with a Founding Creator\'s code. Your creator goes live here.', (c) => {
-      if (!cr || cr.sample) { c.append(el('p', 'sub', 'Your creator\'s live show appears here. (Sample)')); return; }
-      c.append(el('p', 'sub', `${cr.name}${cr.handle ? ' · ' + cr.handle : ''}${cr.liveAt ? ' · live ' + new Date(cr.liveAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' PT' : ''}`));
-      if (/^https:\/\//.test(cr.liveUrl || '')) { const a = el('a', 'watch', 'Watch the live'); a.href = cr.liveUrl; a.target = '_blank'; a.rel = 'noopener'; c.append(a); }
-    });
-  }
 
-  function tabFriends(box) {
+
+  async function tabFriends(box) {
     const link = inviteLink(me.inviteCode);
-    const s = section(box, 'Invite friends', `Share your code. When a friend joins and makes a first purchase, you get ${fmt(me.rules.invite)} coins${me.rules.sample ? ' (sample amount)' : ''}, and a Friend stamp when they join.`);
-    const code = el('div', 'invcode'); code.append(el('span', null, 'Your code'), el('b', null, me.inviteCode)); s.append(code);
-    const lk = el('input', 'invlink'); lk.readOnly = true; lk.value = link; s.append(lk);
+    const big = el('div', 'invbig');
+    big.append(el('small', null, 'Your invite code'), el('b', null, me.inviteCode));
+    box.append(big);
     const row = el('div', 'invbtns');
     const copy = el('button', 'go', 'Copy link'); copy.type = 'button';
-    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); } catch { lk.select(); document.execCommand?.('copy'); } copy.textContent = 'Copied'; setTimeout(() => (copy.textContent = 'Copy link'), 1600); });
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); } catch { prompt('Copy your link', link); } copy.textContent = 'Copied!'; setTimeout(() => (copy.textContent = 'Copy link'), 1600); });
     row.append(copy);
     if (navigator.share) {
       const sh = el('button', 'ghost', 'Share'); sh.type = 'button';
-      sh.addEventListener('click', () => navigator.share({ title: 'KOLLAB City', text: `Come shop with me in KOLLAB City. Use my code ${me.inviteCode}.`, url: link }).catch(() => {}));
+      sh.addEventListener('click', () => navigator.share({ title: 'KOLLAB City', text: `Join me in KOLLAB City. Code ${me.inviteCode}`, url: link }).catch(() => {}));
       row.append(sh);
     }
-    s.append(row);
-    if (me.invitedBy) s.append(el('p', 'sub', `You joined with ${me.invitedBy}'s code.`));
-    s.append(el('p', 'sub', `${Math.min(me.friendRsvps, me.rules.friendRsvpMax)} of ${me.rules.friendRsvpMax} friend bonuses earned (+${fmt(me.rules.friendRsvp)} coins each).`));
-    const kit = el('a', 'ghost kitlink', 'Poster kit and more coins'); kit.href = '/rsvp' + '?from=city'; kit.target = '_blank'; kit.rel = 'noopener'; s.append(kit);
-    const f = section(box, `Friends who joined (${me.invites.length})`);
-    if (!me.invites.length) f.append(el('p', 'empty', 'No friends yet. Send your link to get started.'));
-    else {
+    box.append(row);
+    const n = Math.min(me.friendRsvps, me.rules.friendRsvpMax);
+    const dots = el('div', 'dots');
+    for (let i = 0; i < me.rules.friendRsvpMax; i++) dots.append(el('i', i < n ? 'on' : ''));
+    const d = el('div', 'level'); d.append(el('span', null, `+${fmt(me.rules.friendRsvp)} coins per friend`), dots); box.append(d);
+
+    box.append(el('h4', 'mh', 'Rooms'));
+    const rooms = el('div', 'rooms2');
+    const room = (name, open, how) => { const r = el('div', 'r2' + (open ? ' on' : '')); r.append(el('span', 'ic', open ? '🔓' : '🔒'), el('b', null, name), el('small', null, open ? 'Open' : how)); rooms.append(r); return r; };
+    const fr = room('Friends Room', me.rooms.friends, 'Invite 1 friend');
+    if (me.rooms.creator || me.creator) room('Creator Room', me.rooms.creator, 'Creator code');
+    box.append(rooms);
+    if (me.rooms.friends) {
+      const data = await api('/api/room?id=friends');
+      if (data && !data.sample && !data.locked && tab === 'friends') (data.items || []).forEach((it) => { const a = el(/^https:\/\//.test(it.url || '') ? 'a' : 'div', 'roomitem'); if (a.tagName === 'A') { a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; } a.append(el('b', null, it.name), el('span', null, it.price || '')); fr.append(a); });
+    }
+    if (me.invites.length) {
+      box.append(el('h4', 'mh', `Friends (${me.invites.length})`));
       const ul = el('ul', 'ledger');
-      me.invites.forEach((x) => { const li = el('li'); li.append(el('span', null, x.name), el('small', null, `${x.city || ''} · ${new Date(x.at).toLocaleDateString('en-US')}`), el('b', 'pend', x.status === 'purchased' ? 'Coins earned' : 'Joined · coins after first purchase')); ul.append(li); });
-      f.append(ul);
+      me.invites.forEach((x) => { const li = el('li'); li.append(el('span', null, x.name), el('small', null, x.city || '')); ul.append(li); });
+      box.append(ul);
     }
   }
   // the RSVP page joins the friend and works before and during the opening
@@ -488,6 +380,8 @@ export function setupMembers(deps) {
 
   return {
     pickCharacter, earn, setMe, shopOpened, shopClosed, openProfile, items: () => me?.items || [],
+    vote: async (shopId) => { if (!me) return null; const out = await earn('vote', shopId); return out; },
+    votedFor: () => me?.vote || null,
     character: () => me?.character || store.get('kc.character') || 'mina',
     invite: () => invite,
     signedIn: (out) => { if (out.token) store.set('kc.token', out.token); setMe(out.me); },

@@ -603,6 +603,7 @@ function openShop(id) {
   });
   openSheet('shopPanel');
   members.shopOpened(id, !!(l && l.status === 'live'));
+  const vb = $('spVote'); vb.hidden = !store.get('kc.token'); vb.classList.toggle('on', members.votedFor() === id); vb.textContent = members.votedFor() === id ? '♥ My best shop' : '♡ Vote best shop';
   if (walking()) { village.follow.yawGoal = me.rotation.y + Math.PI; lastLook = -1e9; }
   else village.focusOn(village.shops.get(id).door);
 }
@@ -694,6 +695,7 @@ loadStatus().then(() => { tickCountdown(); $('loading').classList.add('off'); })
 function closeSheetsSoft() { const open = document.querySelector('.sheet:not([hidden]),.panel:not([hidden])'); if (open) closeSheets(); }
 $('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
 $('spWatch').addEventListener('click', () => panelShop && members.earn('live', panelShop.id));
+$('spVote').addEventListener('click', async () => { if (!panelShop) return; const id = panelShop.id; await members.vote(id); if (panelShop && panelShop.id === id) { $('spVote').classList.add('on'); $('spVote').textContent = '♥ My best shop'; } });
 // jump to any open village from anywhere (the ferry still works too)
 $('villagesBtn').addEventListener('click', () => { if (!riding) openFerry(); });
 window.__kc = {
