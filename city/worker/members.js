@@ -308,7 +308,7 @@ export function publicMe(u, env) {
   return {
     name: u.name, email: maskEmail(u.email), city: u.city, character: u.character, since: u.since, memberNo: u.memberNo || null,
     coins: u.coins || 0, dollars: (u.coins || 0) / rules.perDollar, ledger: (u.ledger || []).slice(0, 40), rules,
-    popup: { earned: p.earned || 0, cap: rules.popupCap },
+    popup: { earned: p.earned || 0, cap: rules.popupCap, checkin: !!p.checkin, shops: (p.shops || []).length, live: p.live || 0 },
     tier: tier.id, visits, nextTier: next ? { id: next.id, visitsLeft: next.visits - visits } : null,
     stamps: u.stamps || {}, stampList: STAMPS, activeStamps: ACTIVE_STAMPS,
     orders: u.orders || [], invites: (u.invites || []).map((i) => ({ name: i.name, city: i.city, at: i.at, status: i.status })),

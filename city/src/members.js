@@ -211,29 +211,17 @@ export function setupMembers(deps) {
     av.addEventListener('click', () => pickCharacter(async (id) => { const m = await api('/api/me', { character: id }); if (m) setMe(m); onCharacter(id); openSheet('meSheet'); tab = 'me'; renderTab(); }));
     const who = el('div', 'mwho');
     who.append(el('h3', null, me.name), el('p', 'msub', `${c.name} · ${c.title}`));
-    const pills = el('div', 'pills'); pills.append(el('span', 'pill2 dark', me.tier));
-    if (me.founder) pills.append(el('span', 'pill2 red', 'Founder'));
-    if (me.items.includes('gatekey')) pills.append(el('span', 'pill2 line', '🔑 Gate Key'));
-    who.append(pills);
     hero.append(av, who); box.append(hero);
 
-    const got = me.activeStamps.filter((s) => me.stamps[s]).length;
+    const got = me.stampList.filter((s) => me.stamps[s]).length;
     const tiles = el('div', 'tiles');
-    const tile = (big, small, go) => { const t = el('button', 'tile'); t.type = 'button'; t.append(el('b', null, big), el('span', null, small)); if (go) t.addEventListener('click', () => { tab = go; renderTab(); }); tiles.append(t); };
+    const tile = (big, small, go) => { const t = el('button', 'tile'); t.type = 'button'; t.append(el('b', null, big), el('span', null, small)); if (typeof go === 'function') t.addEventListener('click', go); else if (go) t.addEventListener('click', () => { tab = go; renderTab(); }); else t.classList.add('static'); tiles.append(t); };
     tile(fmt(me.coins), `coins · ${dollars(me.coins)}`, 'coins');
-    tile(`${got}/${me.activeStamps.length}`, 'stamps');
+    tile(`${got}/${me.stampList.length}`, 'stamps', () => box.querySelector('.pass')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     tile(me.rsvp ? '#' + fmt(me.rsvp.place) : String(me.visits), me.rsvp ? 'in line' : 'visits');
     box.append(tiles);
 
-    if (me.nextTier) {
-      const lv = el('div', 'level');
-      const done = me.visits - (me.tier === 'Explorer' ? 0 : me.tier === 'Insider' ? 3 : 8), need = done + me.nextTier.visitsLeft;
-      lv.append(el('span', null, `${me.nextTier.id} in ${me.nextTier.visitsLeft} visit${me.nextTier.visitsLeft > 1 ? 's' : ''}`));
-      const bar = el('div', 'bar'); const f = el('i'); f.style.width = Math.max(4, (done / need) * 100) + '%'; bar.append(f); lv.append(bar);
-      box.append(lv);
-    }
-
-    box.append(el('h4', 'mh', 'Passport'));
+    box.append(el('h4', 'mh', `Passport · ${got}/${me.stampList.length}`));
     const ICON = { seongsu: '🌸', hongdae: '🎸', euljiro: '🖨️', cheongdam: '💎', jeju: '🍊', live: '🔴', friend: '👯', vote: '❤️', opening: '🔑', qr: '📷' };
     const grid = el('div', 'pass');
     me.stampList.forEach((id) => {
@@ -272,11 +260,31 @@ export function setupMembers(deps) {
     });
 
     const r = me.rules;
-    box.append(el('h4', 'mh', 'Earn more' + (r.sample ? ' · sample' : '')));
-    const grid = el('div', 'earn');
-    [['🎟️', r.checkin, 'Check in'], ['🛍️', r.shop, 'New shop'], ['⛴️', r.village, 'New village'], ['🔴', r.live, 'Watch live'],
-      ['❤️', r.vote, 'Vote'], ['📅', r.calendar, 'Calendar'], ['📸', r.igPost, 'Instagram'], ['👯', r.friendRsvp, 'Friend joins']]
-      .forEach(([ic, n, t]) => { const d = el('div', 'etile'); d.append(el('span', 'ic', ic), el('b', null, '+' + fmt(n)), el('small', null, t)); grid.append(d); });
+    const P = me.popup, vil = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'].filter((v) => me.stamps[v]).length;
+    const ig = me.igPosts.some((x) => x.status === 'approved') ? 'done' : me.igPosts.some((x) => x.status === 'pending') ? 'Checking' : '';
+    // [icon, coins, name, done?, progress note]
+    const missions = [
+      ['🎟️', r.checkin, 'Check in today', P.checkin, ''],
+      ['🌸', r.village, 'Visit all 5 villages', vil >= 5, `${vil}/5`],
+      ['🛍️', r.shop, 'Open a new shop', false, P.shops ? `${P.shops} so far` : 'Every shop'],
+      ['🔴', r.live, 'Watch a live show', P.live >= r.liveMax, P.live ? `${P.live}/${r.liveMax} coins` : '5 min'],
+      ['❤️', r.vote, 'Vote best shop', !!me.vote, ''],
+      ['📅', r.calendar, 'Add to calendar', me.calendar, ''],
+      ['📸', r.igPost, 'Post on Instagram', ig === 'done', ig === 'Checking' ? 'Checking' : ''],
+      ['👯', r.friendRsvp, 'Invite friends', me.friendRsvps >= 5, `${Math.min(me.friendRsvps, 5)}/5`],
+    ];
+    const todo = missions.filter((m) => !m[3]), done = missions.filter((m) => m[3]);
+    const row = ([ic, n, t, ok, note]) => {
+      const d = el('div', 'mis' + (ok ? ' done' : ''));
+      d.append(el('span', 'ic', ic));
+      const tx = el('div', 'mt'); tx.append(el('b', null, t)); if (note && !ok) tx.append(el('small', null, note)); d.append(tx);
+      d.append(ok ? el('span', 'ok', '✓ Completed') : el('span', 'amt', '+' + fmt(n)));
+      return d;
+    };
+    box.append(el('h4', 'mh', `Missions · ${done.length}/${missions.length} done` + (r.sample ? ' · sample' : '')));
+    const grid = el('div', 'missions');
+    todo.forEach((m) => grid.append(row(m)));
+    if (done.length) { grid.append(el('p', 'mdiv', 'Completed')); done.forEach((m) => grid.append(row(m))); }
     box.append(grid);
 
     const list = me.ledger.filter((x) => x.coins > 0).slice(0, 5);

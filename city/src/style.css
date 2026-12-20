@@ -254,3 +254,17 @@ canvas{touch-action:none}
 .votebtn{border:2px solid var(--red);background:#fff;color:var(--red);border-radius:999px;font:inherit;font-weight:800;font-size:14px;min-height:38px;padding:0 14px;cursor:pointer;margin:0 0 6px}
 .votebtn.on{background:var(--red);color:#fff}.votebtn[hidden]{display:none}
 @media (max-width:640px){.profile h2{font-size:22px}.mav{width:92px;height:108px}.tile b{font-size:22px}.earn{grid-template-columns:repeat(4,1fr)}.pst .ic{width:46px;height:46px;font-size:21px}}
+/* missions list (Dec 20) */
+.missions{display:flex;flex-direction:column;gap:8px}
+.mis{display:flex;align-items:center;gap:12px;background:#f2f2f2;border-radius:14px;padding:12px 14px}
+.mis .ic{font-size:22px;width:28px;text-align:center}
+.mis .mt{flex:1;display:flex;flex-direction:column;min-width:0}
+.mis .mt b{font-size:15px;font-weight:700;color:#0A0A0A}
+.mis .mt small{font-size:12px;color:#777;margin-top:2px}
+.mis .amt{font-weight:800;color:#DC1F26;font-size:16px}
+.mis.done{background:#fff;border:1px solid #e6e6e6}
+.mis.done .ic{filter:grayscale(1);opacity:.5}
+.mis.done .mt b{color:#9a9a9a;text-decoration:line-through}
+.mis .ok{font-size:12px;font-weight:800;color:#fff;background:#0A0A0A;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.mdiv{margin:10px 0 2px;font-size:13px;font-weight:700;color:#777}
+.tile.static{cursor:default}
