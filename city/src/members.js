@@ -227,7 +227,7 @@ export function setupMembers(deps) {
     const missions = [
       ['👯', friendAll, 'Bring a friend', me.friendEnters >= F, `${Math.min(me.friendEnters, F)}/${F} friends came in`, 'best'],
       ['🤝', r.together, 'Be here with a friend', P.together >= r.togetherMax, `${P.together}/${r.togetherMax} · you both get coins`],
-      ['🛒', `${r.perDollarSpent} per $1`, 'Buy something', false, r.orders ? `Up to ${fmt(r.orderMax)} per order` : 'Coins for orders start soon'],
+      ['🛒', `${r.perDollarSpent} per $1`, 'Buy something', false, r.orders ? 'No limit' : 'No limit · starts soon'],
       ['🎟️', r.checkin, 'Check in today', P.checkin, ''],
       ['🌸', r.village, 'Visit all 5 villages', vil >= 5, `${vil}/5`],
       ['🛍️', r.shop, 'Open a new shop', false, P.shops ? `${P.shops} so far` : 'Every shop'],
@@ -283,7 +283,7 @@ export function setupMembers(deps) {
 
 
 
-  async function tabFriends(box) {
+  function inviteBox(box) {
     const link = inviteLink(me.inviteCode);
     const big = el('div', 'invbig');
     big.append(el('small', null, 'Your invite code'), el('b', null, me.inviteCode));
@@ -298,10 +298,34 @@ export function setupMembers(deps) {
       row.append(sh);
     }
     box.append(row);
+  }
+  // Trial pop-up: three tickets, one friend each.
+  function tickets(box) {
+    const left = me.tickets.filter((t) => !t.by).length;
+    if (!me.tickets.length) { box.append(el('p', 'empty', 'Come in with a code or a ticket to get your own tickets.')); return; }
+    const h = el('div', 'tkhead'); h.append(el('b', null, `${left} ticket${left === 1 ? '' : 's'} left`), el('span', null, 'One friend per ticket')); box.append(h);
+    me.tickets.forEach((t) => {
+      const c = el('div', 'ticket' + (t.by ? ' used' : '')), tx = el('div');
+      tx.append(el('small', null, 'KOLLAB City · Admit one'), el('b', null, t.code)); c.append(tx);
+      if (t.by) c.append(el('span', 'by', `${t.by} ✓`));
+      else {
+        const b = el('button', null, 'Send'); b.type = 'button'; b.setAttribute('aria-label', `Send ticket ${t.code}`);
+        const url = `${location.origin}/?ticket=${t.code}`, text = `I have a ticket for you to the KOLLAB City trial pop-up. Your ticket: ${t.code}`;
+        b.addEventListener('click', async () => {
+          if (navigator.share) { navigator.share({ title: 'KOLLAB City', text, url }).catch(() => {}); return; }
+          try { await navigator.clipboard.writeText(`${text}\n${url}`); b.textContent = 'Copied!'; setTimeout(() => (b.textContent = 'Send'), 1600); } catch { prompt('Copy your ticket link', url); }
+        });
+        c.append(b);
+      }
+      box.append(c);
+    });
+  }
+  async function tabFriends(box) {
+    if (me.trial) tickets(box); else inviteBox(box);
     const R = me.rules, n = Math.min(me.friendEnters, R.friendRsvpMax);
     const dots = el('div', 'dots');
     for (let i = 0; i < R.friendRsvpMax; i++) dots.append(el('i', i < n ? 'on' : ''));
-    const d = el('div', 'level'); d.append(el('span', null, `+${fmt(R.friendRsvp + R.friendEnter)} coins per friend`), dots); box.append(d);
+    const d = el('div', 'level'); d.append(el('span', null, `+${fmt(R.friendRsvp + R.friendEnter)} coins per friend`)); if (!me.trial) d.append(dots); box.append(d);
     const steps = el('div', 'fsteps');
     [['Joins', R.friendRsvp], ['Walks in', R.friendEnter], ['First order' + (R.orders ? '' : ' (soon)'), R.invite], ['Here together', R.together]]
       .forEach(([t, c]) => { const x = el('div'); x.append(el('b', null, '+' + fmt(c)), el('small', null, t)); steps.append(x); });

@@ -40,9 +40,28 @@
   <a class="go rsvpgo" href="/rsvp" target="_blank" rel="noopener">RSVP and get 300 coins</a>
 </section>
 
+<!-- Trial pop-up: a KOLLAB code or a friend's ticket is needed to come in -->
+<section class="sheet psheet" id="passSheet" hidden role="dialog" aria-labelledby="psTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <span class="tag">Trial pop-up</span>
+  <h2 id="psTitle">Invite <i>only.</i></h2>
+  <div class="pstabs" id="psTabs">
+    <button type="button" data-kind="code"><span aria-hidden="true">🔑</span>I have a code</button>
+    <button type="button" data-kind="ticket"><span aria-hidden="true">🎟️</span>A friend sent me a ticket</button>
+  </div>
+  <form id="passForm" novalidate>
+    <input id="psCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p class="err" id="psMsg" role="alert"></p>
+    <button class="ghost" type="button" id="psAgain" hidden>That was me, continue</button>
+    <button class="go" type="submit" id="psGo">Enter with code</button>
+  </form>
+  <p class="small" id="psWait">No code yet? <a href="/rsvp" target="_blank" rel="noopener">Join the waitlist</a></p>
+</section>
+
 <section class="sheet entry" id="entrySheet" hidden role="dialog" aria-labelledby="enTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="enTitle">Check in at <i>the gate.</i></h2>
+  <p class="fromfriend" id="enFrom" hidden></p>
   <form id="entryForm" novalidate>
     <label class="f">Your name or ID <small>(everyone sees this)</small>
       <input name="name" id="fName" maxlength="24" autocomplete="nickname" required>

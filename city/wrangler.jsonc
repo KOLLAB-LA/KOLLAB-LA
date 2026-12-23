@@ -18,6 +18,12 @@
     "GATE_CLOSE_HOUR": "17",
     // Chloe, Dec 18: gate open for everyone for now (no countdown). Set to "" to go back to Saturday 1-5PM.
     "GATE_FORCE": "open",
+    // Trial virtual pop-up (Chloe, Dec 23): people come in only with a KOLLAB code (made on /admin) or a friend's ticket.
+    // Everyone who came in can invite TICKETS_EACH friends. Set TRIAL_ENTRY to "" to let everybody in again.
+    "TRIAL_ENTRY": "on",
+    "TICKETS_EACH": "3",
+    // How many people can come in altogether. This is only the starting number: it is changed on /admin.
+    "TRIAL_MAX": "300",
     // Sky: when the village switches to the sunset look. "sunset" follows the real LA sunset
     // (starting SKY_LEAD_MINUTES before it); or set a fixed LA time such as "17:30".
     "SKY_EVENING_START": "sunset",
@@ -37,14 +43,13 @@
     "COINS_SMS": "100",
     "COINS_IG_POST": "200",
     "COINS_FRIEND_RSVP": "100",
-    "COINS_FRIEND_RSVP_MAX": "5",
+    "COINS_FRIEND_RSVP_MAX": "3",
     // Bringing a friend pays the most (Chloe, Dec 23): FRIEND_RSVP when they join + FRIEND_ENTER when they walk in = 500,
-    // then COINS_INVITE on their first order. Keep every other single reward below 500.
+    // then COINS_INVITE on their first order. Keep every other fixed reward below 500 (purchases have no limit).
     "COINS_FRIEND_ENTER": "400",
     "COINS_TOGETHER": "50",
-    "COINS_TOGETHER_MAX": "5",
+    "COINS_TOGETHER_MAX": "3",
     "COINS_PER_DOLLAR_SPENT": "5",
-    "COINS_ORDER_MAX": "400",
     "COINS_VOTE": "20",
     "COINS_CONFIRMED": "no",
     "FOUNDERS_LIMIT": "100",
@@ -68,7 +73,10 @@
   //  "fragrance":{"status":"next","startsAt":"..."}}}. Without it the page shows a marked sample.
   ,
   // Visitor sign-ins (name, email, city, optional phone). Personal data: never log it.
-  "kv_namespaces": [{ "binding": "VISITORS", "id": "3946ac04405441249d76f82ae7aecb38" }]
+  "kv_namespaces": [{ "binding": "VISITORS", "id": "3946ac04405441249d76f82ae7aecb38" }],
+  // One small counter per entry code or ticket (worker/pass.js), so a ticket can never be used twice.
+  "durable_objects": { "bindings": [{ "name": "PASSES", "class_name": "Pass" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Pass"] }]
   // SHOPIFY_WEBHOOK_SECRET is a secret too: the signing secret of the "Order payment" webhook that points to /api/shopify/order.
   // Without it purchases give no coins and the page says "soon".
   // PREVIEW_KEY is a secret: set it with `wrangler secret put PREVIEW_KEY`.

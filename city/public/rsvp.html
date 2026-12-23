@@ -68,6 +68,7 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     <h1>The Secret Gate <i>opens.</i></h1>
     <span class="when" id="when">Opening date coming soon</span>
     <p class="lead">KOLLAB City is a 3D K-beauty pop-up you can walk through: live shows, limited drops and insider prices. RSVP to save your spot and start with KOLLAB coins.</p>
+    <p class="banner" id="trialNote" hidden>The trial pop-up is invite only. Got a code or a ticket from a friend? <a href="/" style="color:inherit">Enter here</a>. No code yet? Join the waitlist below.</p>
     <p class="banner" id="byCreator" hidden></p>
     <p class="banner" id="byFriend" hidden>A friend invited you. Join with their code and you both move up.</p>
   </section>
@@ -148,6 +149,8 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     ev = e;
     if (e.set) $('when').textContent = laDate(e.openAt);
     if (e.phase === 'open' || e.phase === 'unset') $('enterTop').hidden = false;
+    // Trial pop-up: friends are invited with tickets inside the city, not with RSVP codes.
+    $('trialNote').hidden = !e.trial; if (e.trial) $('byFriend').hidden = true;
     paint();
   }).catch(() => {});
 
@@ -182,6 +185,7 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     $('tIg').classList.toggle('done', !!ig && ig.status === 'approved');
     $('igRow').hidden = !!ig && ig.status !== 'rejected';
     $('igNote').textContent = !ig ? '' : ig.status === 'pending' ? 'Link received. KOLLAB will check it soon.' : ig.status === 'approved' ? 'Approved. Coins added.' : 'This post could not be approved. You can submit another one.';
+    const trial = !!me.trial; $('tFr').hidden = trial; $('placeNote').hidden = trial;
     $('tFr').classList.toggle('done', me.friendEnters >= r.friendRsvpMax);
     $('frNote').textContent = `+${r.friendRsvp} when a friend joins with your code, +${r.friendEnter} when they walk into the city (up to ${r.friendRsvpMax} friends). ${me.friendRsvps} joined, ${me.friendEnters} came in. Their first order${r.orders ? '' : ' (soon)'} earns you +${r.invite} more.`;
     $('code').textContent = me.inviteCode;
@@ -214,7 +218,7 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
   $('gcal').addEventListener('click', calClick); $('ics').addEventListener('click', calClick);
   $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link()); $('copy').textContent = 'Copied'; } catch { prompt('Copy your link', link()); } setTimeout(() => ($('copy').textContent = 'Copy invite link'), 1500); });
   $('share').addEventListener('click', () => navigator.share({ title: 'KOLLAB City', text: `RSVP for KOLLAB City with my code ${me.inviteCode}.`, url: link() }).catch(() => {}));
-  const caption = () => `The Secret Gate opens${ev && ev.set ? ' ' + laDate(ev.openAt) : ' soon'}. RSVP for KOLLAB City with my code ${me.inviteCode} 🔑 @kollab_la #KOLLABCity\n\nI got KOLLAB City coins for sharing this post. #ad`;
+  const caption = () => `The Secret Gate opens${ev && ev.set ? ' ' + laDate(ev.openAt) : ' soon'}. RSVP for KOLLAB City${me.trial ? '' : ' with my code ' + me.inviteCode} 🔑 @kollab_la #KOLLABCity\n\nI got KOLLAB City coins for sharing this post. #ad`;
   $('cap').addEventListener('click', async () => { try { await navigator.clipboard.writeText(caption()); $('cap').textContent = 'Copied'; } catch { prompt('Copy the caption', caption()); } setTimeout(() => ($('cap').textContent = 'Copy caption'), 1500); });
   $('igGo').addEventListener('click', async () => {
     const url = $('igUrl').value.trim(); if (!url) return;
@@ -237,8 +241,8 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     g.font = '400 120px "Instrument Serif", Georgia, serif'; g.fillText('The Secret Gate', 540, 300);
     g.font = 'italic 400 120px "Instrument Serif", Georgia, serif'; g.fillStyle = '#DC1F26'; g.fillText('opens.', 540, 420);
     g.fillStyle = '#fff'; g.font = '900 54px system-ui, sans-serif'; g.fillText(ev && ev.set ? laDate(ev.openAt).toUpperCase() : 'COMING SOON', 540, 520);
-    g.font = '800 46px system-ui, sans-serif'; g.fillText('RSVP with my code', 540, 1540);
-    g.fillStyle = '#DC1F26'; g.font = '900 120px system-ui, sans-serif'; g.fillText(me.inviteCode, 540, 1680);
+    g.font = '800 46px system-ui, sans-serif'; g.fillText(me.trial ? 'Join me in' : 'RSVP with my code', 540, 1540);
+    g.fillStyle = '#DC1F26'; g.font = '900 120px system-ui, sans-serif'; g.fillText(me.trial ? 'KOLLAB City' : me.inviteCode, 540, 1680);
     g.fillStyle = '#D3D3D3'; g.font = '700 36px system-ui, sans-serif'; g.fillText('kollab-la.com/pages/city  ·  @kollab_la', 540, 1800);
     try { const logo = new Image(); logo.src = '/brand/kollab-red.png'; await logo.decode(); const w = 360, h = (logo.height / logo.width) * w; g.drawImage(logo, 540 - w / 2, 80, w, h); } catch {}
     const a = document.createElement('a'); a.download = 'kollab-city-poster.png'; a.href = c.toDataURL('image/png'); a.click();

@@ -10,6 +10,8 @@
 //   <s>grant:<uid>:<id>  coins waiting for a member because of someone else (friend, order); paid in once on their next visit
 //   <s>count:members  <s>count:rsvp   <s>creator:<CODE>  <s>pending:ig:<uid>:<n>
 
+import { trialOn, ticketsEach, makeTickets } from './pass.js';
+
 // Look ids (storage keys only). A look is chosen once at the first check-in and stays; people are known by their own name.
 export const CHARACTERS = ['mina', 'jun', 'sora', 'hana', 'dohyun', 'yuna'];
 export const VILLAGE_IDS = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'];
@@ -18,7 +20,7 @@ const ACTIVE_STAMPS = [...VILLAGE_IDS, 'live', 'friend', 'vote', 'opening'];
 const TIERS = [{ id: 'Explorer', visits: 0 }, { id: 'Insider', visits: 3 }, { id: 'VIP', visits: 8 }];
 
 const enc = new TextEncoder();
-async function sha(s) {
+export async function sha(s) {
   const d = await crypto.subtle.digest('SHA-256', enc.encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -37,14 +39,15 @@ export function coinRules(env) {
     perDollar: 100,
     popupCap: n('COINS_POPUP_CAP', 3500),
     signup: n('COINS_SIGNUP', 300), calendar: n('COINS_CALENDAR', 50), sms: n('COINS_SMS', 100), igPost: n('COINS_IG_POST', 200),
-    friendRsvp: n('COINS_FRIEND_RSVP', 100), friendRsvpMax: n('COINS_FRIEND_RSVP_MAX', 5),
+    friendRsvp: n('COINS_FRIEND_RSVP', 100), friendRsvpMax: n('COINS_FRIEND_RSVP_MAX', 3),
     checkin: n('COINS_CHECKIN', 100), shop: n('COINS_SHOP', 20), village: n('COINS_VILLAGE', 100),
     live: n('COINS_LIVE', 50), liveMax: n('COINS_LIVE_MAX', 300), vote: n('COINS_VOTE', 20),
     // Bringing a friend is always the biggest single reward: 100 when they join + 400 when they walk into the city,
     // and 500 more on their first order.
     friendEnter: n('COINS_FRIEND_ENTER', 400), invite: n('COINS_INVITE', 500),
-    together: n('COINS_TOGETHER', 50), togetherMax: n('COINS_TOGETHER_MAX', 5),
-    perDollarSpent: n('COINS_PER_DOLLAR_SPENT', 5), orderMax: n('COINS_ORDER_MAX', 400), orders: !!env.SHOPIFY_WEBHOOK_SECRET,
+    together: n('COINS_TOGETHER', 50), togetherMax: n('COINS_TOGETHER_MAX', 3),
+    // No limit on purchase coins, per order or per pop-up (Chloe, Dec 23).
+    perDollarSpent: n('COINS_PER_DOLLAR_SPENT', 5), orders: !!env.SHOPIFY_WEBHOOK_SECRET,
     passport: n('COINS_PASSPORT', 200), passportAt: 5,
     founders: n('FOUNDERS_LIMIT', 100), waitlistBump: n('WAITLIST_BUMP', 20),
   };
@@ -75,7 +78,7 @@ export function eventInfo(env, now = Date.now()) {
 const popupId = (env, now) => env.POPUP_ID || laDay(now);
 
 // ---------- storage ----------
-async function getUser(env, uid) { const s = await env.VISITORS.get(`${P(env)}user:${uid}`); return s ? JSON.parse(s) : null; }
+export async function getUser(env, uid) { const s = await env.VISITORS.get(`${P(env)}user:${uid}`); return s ? JSON.parse(s) : null; }
 function summary(u) {
   // ≤1KB summary kept as KV metadata, so dashboards and leaderboards can list members without reading each one.
   const pops = Object.keys(u.popups || {}).filter((k) => u.popups[k].checkin).sort();
@@ -84,11 +87,12 @@ function summary(u) {
     c: u.city || '', r: u.rsvpNo || 0, cr: u.creator || '', f: u.founder ? 1 : 0, inv: u.invitedBy ? 1 : 0, fr: u.friendRsvps || 0,
     v: pops.slice(-6), live: p && p.liveSeen ? 1 : 0, min: p ? Math.min(999, p.minutes || 0) : 0,
     ig: (u.igPosts || []).length, iga: (u.igPosts || []).filter((x) => x.status === 'approved').length,
-    s: u.since ? u.since.slice(0, 10) : '', o: (u.orders || []).length, coins: u.coins || 0,
+    s: u.since ? u.since.slice(0, 10) : '', o: (u.orders || []).length, coins: u.coins || 0, p: u.pass ? u.pass.via : '',
   };
 }
 async function putUser(env, u) { await env.VISITORS.put(`${P(env)}user:${u.id}`, JSON.stringify(u), { metadata: summary(u) }); }
 async function bump(env, key) { const k = `${P(env)}count:${key}`; const n = Number((await env.VISITORS.get(k)) || 0) + 1; await env.VISITORS.put(k, String(n)); return n; }
+export async function userByEmail(env, email) { const uid = await lookup(env, 'email', await sha('email:' + email)); return uid ? getUser(env, uid) : null; }
 async function lookup(env, kind, id) { return env.VISITORS.get(`${P(env)}${kind}:${id}`); }
 
 // ---------- coins & stamps ----------
@@ -136,9 +140,9 @@ export async function collectGrants(env, u) {
     if (!g) continue;
     u.grants = [id, ...u.grants].slice(0, 1000);
     if (g.t === 'join') {
-      u.invites = [{ id: g.id, name: g.name, city: g.city, at: g.at, status: u.grants.includes(`enter-${g.id}`) ? 'entered' : 'joined' }, ...(u.invites || [])].slice(0, 300);
+      u.invites = [{ id: g.id, name: g.name, city: g.city, at: g.at, ticket: g.ticket || '', status: u.grants.includes(`enter-${g.id}`) ? 'entered' : 'joined' }, ...(u.invites || [])].slice(0, 300);
       u.friendRsvps = (u.friendRsvps || 0) + 1;
-      if (u.friendRsvps <= rules.friendRsvpMax) add(rules.friendRsvp, 'friend', `${g.name} joined with your code`, { capped: false });
+      if (u.friendRsvps <= rules.friendRsvpMax) add(rules.friendRsvp, 'friend', `${g.name} joined with your ${g.ticket ? 'ticket' : 'code'}`, { capped: false });
       stamp(u, env, now, 'friend');
     } else if (g.t === 'enter') {
       const f = (u.invites || []).find((x) => x.id === g.id); if (f) f.status = 'entered';
@@ -160,7 +164,7 @@ export async function orderPaid(env, order) {
   if (!uid || !order.id || order.test) return false;
   const rules = coinRules(env), spent = Math.max(0, Number(order.current_subtotal_price ?? order.subtotal_price) || 0);
   const at = new Date().toISOString();
-  await leaveGrant(env, uid, `order-${order.id}`, { t: 'order', name: String(order.name || '').slice(0, 20), total: '$' + spent.toFixed(2), at, coins: Math.min(rules.orderMax, Math.floor(spent * rules.perDollarSpent)) });
+  await leaveGrant(env, uid, `order-${order.id}`, { t: 'order', name: String(order.name || '').slice(0, 20), total: '$' + spent.toFixed(2), at, coins: Math.floor(spent * rules.perDollarSpent) });
   const u = await getUser(env, uid);
   if (u && u.invitedBy && spent > 0) await leaveGrant(env, u.invitedBy.id, `first-${uid}`, { t: 'friendorder', id: uid, name: u.name });
   return true;
@@ -184,7 +188,7 @@ async function together(env, u, p, now) {
 
 // ---------- join (RSVP or gate check-in) ----------
 // source 'rsvp' = joined the waitlist before the opening; 'gate' = checked in at the Secret Gate.
-export async function join(env, data, { character, invite, creator, village, source = 'gate' }) {
+export async function join(env, data, { character, invite, creator, village, pass, source = 'gate' }) {
   const now = Date.now(), at = new Date(now).toISOString(), rules = coinRules(env), ev = eventInfo(env, now);
   const eh = await sha('email:' + data.email);
   let uid = await lookup(env, 'email', eh);
@@ -219,9 +223,21 @@ export async function join(env, data, { character, invite, creator, village, sou
     const c = await lookup(env, 'creator', cc);
     if (c) u.creator = cc;
   }
-  // Friend's invite: counts once, for a new member only, and never for yourself.
+  // First time in the trial pop-up: remember how they came in and give them their own tickets for friends.
+  if (pass && !u.pass) {
+    u.pass = { via: pass.via, code: pass.code, at };
+    u.tickets = await makeTickets(env, uid);
+    if (pass.via === 'ticket' && !u.enterPaid) {
+      const inv = await getUser(env, pass.owner);
+      if (inv) {
+        u.invitedBy = { id: inv.id, name: inv.name };
+        await leaveGrant(env, inv.id, `join-${uid}`, { t: 'join', id: uid, name: data.name, city: data.city, at, ticket: pass.code });
+      }
+    }
+  }
+  // Friend's invite code (used when the trial is off): counts once, for a new member only, and never for yourself.
   const code = cleanCode(invite, 8);
-  if (isNew && code) {
+  if (isNew && code && !trialOn(env)) {
     const inviterId = await lookup(env, 'code', code);
     if (inviterId && inviterId !== uid) {
       const inv = await getUser(env, inviterId);
@@ -261,6 +277,8 @@ export const canPreview = (u) => !!(u && (u.founder || u.role === 'creator'));
 //   shop:<id> panel open 10s+ · village:<id> arrival · live:<shop> 5 min watching · calendar · vote:<shop>
 //   secret:<CODE> said by the host on a live · igpost:<url> Instagram post (waits for KOLLAB's OK) · ping (time spent)
 export async function earn(env, u, type, ref, validShops) {
+  // RSVP only, not inside the trial yet: nothing in the city counts.
+  if (trialOn(env) && !u.pass && !['calendar', 'igpost'].includes(type)) return { ok: false };
   const now = Date.now(), rules = coinRules(env), p = popupRec(u, env, now);
   let got = 0, stamped = false, msg = '', extra = [];
   if (type === 'shop') {
@@ -377,6 +395,8 @@ export function publicMe(u, env) {
     tier: tier.id, visits, nextTier: next ? { id: next.id, visitsLeft: next.visits - visits } : null,
     stamps: u.stamps || {}, stampList: STAMPS, activeStamps: ACTIVE_STAMPS,
     orders: u.orders || [], invites: (u.invites || []).map((i) => ({ name: i.name, city: i.city, at: i.at, status: i.status })),
+    trial: trialOn(env), pass: u.pass ? u.pass.via : null, ticketsEach: ticketsEach(env),
+    tickets: (u.tickets || []).map((code) => { const f = (u.invites || []).find((i) => i.ticket === code); return { code, by: f ? f.name : null }; }),
     inviteCode: u.inviteCode, invitedBy: u.invitedBy ? u.invitedBy.name : null,
     rsvp: u.rsvpNo ? { no: u.rsvpNo, at: u.rsvpAt, place } : null,
     founder: !!u.founder, badges: u.badges || [], items: u.items || [],
@@ -426,6 +446,7 @@ export function stats(env, ms) {
     visitorsToday: visitors.length,
     liveViewersPct: pct(visitors.filter((m) => m.live).length, visitors.length),
     avgMinutes: visitors.length ? Math.round((visitors.reduce((s, m) => s + (m.min || 0), 0) / visitors.length) * 10) / 10 : 0,
+    byCode: ms.filter((m) => m.p === 'code').length, byTicket: ms.filter((m) => m.p === 'ticket').length,
     invitedPct: pct(ms.filter((m) => m.inv).length, ms.length),
     igPosts: ms.reduce((s, m) => s + (m.ig || 0), 0), igApproved: ms.reduce((s, m) => s + (m.iga || 0), 0),
     returned14Pct: pct(returned, ms.filter((m) => (m.v || []).length).length),

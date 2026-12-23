@@ -32,6 +32,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 
   <div id="app" hidden>
     <div class="card"><h2>Opening day numbers <span class="muted" id="pid"></span></h2><div class="grid" id="stats"></div><p class="muted" id="ev"></p></div>
+    <div class="card"><h2>Entry codes (trial pop-up)</h2><p class="muted">People get in only with one of these codes, or with a ticket from a friend who is already in. Changes can take a minute.</p>
+      <div class="row"><b id="seatNow"></b><input id="seatMax" type="number" min="1" placeholder="New total"><button class="ghost" id="seatSave">Change total</button></div>
+      <div class="row"><input id="psCode" placeholder="Code, e.g. SEONGSU1 (empty = random)"><input id="psNote" placeholder="Note, e.g. Instagram, press"><input id="psMax" type="number" min="1" placeholder="How many people (50)"><input id="psUntil" type="datetime-local" title="Ends at (optional)"><button class="red" id="psSave">Save code</button></div>
+      <p class="bad" id="psErr"></p><table id="passes"></table></div>
     <div class="card"><h2>RSVPs by city</h2><table id="cities"></table></div>
     <div class="card"><h2>Instagram posts waiting for approval</h2><p class="muted">Check that the post tags @kollab_la and shows the paid-post note, then approve. Approving adds the coins.</p><table id="ig"></table></div>
     <div class="card"><h2>Founding Creators</h2><p class="muted">Each creator gets an RSVP link with their code. Their fans unlock the Creator Room.</p>
@@ -67,7 +71,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
     $('login').hidden = true; $('app').hidden = false;
     $('pid').textContent = '· pop-up ' + s.popupId;
     const st = [['Members', s.members], ['RSVPs', s.rsvps, 'goal 3,000'], ['Founders Members', s.founders], ['Visitors today', s.visitorsToday, 'goal 1,050'],
-      ['Watched a live', s.liveViewersPct + '%', 'goal 50% of visitors'], ['Avg. time (min)', s.avgMinutes, 'goal 10+'], ['Came by invite', s.invitedPct + '%', 'goal 20%'],
+      ['Watched a live', s.liveViewersPct + '%', 'goal 50% of visitors'], ['Avg. time (min)', s.avgMinutes, 'goal 10+'], ['Came in with a code', s.byCode], ['Came in with a friend\'s ticket', s.byTicket], ['Came by invite', s.invitedPct + '%', 'goal 20%'],
       ['Instagram posts', s.igPosts, `${s.igApproved} approved · goal 250 UGC`], ['Back within 14 days', s.returned14Pct + '%', 'goal 20%'], ['Orders', s.orders, 'after Shopify checkout'], ['Coins given', s.coinsOut.toLocaleString(), '$' + (s.coinsOut / 100).toLocaleString()]];
     const g = $('stats'); g.textContent = '';
     st.forEach(([l, v, n]) => { const d = document.createElement('div'); d.className = 'stat'; const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); if (n) { const sm = document.createElement('small'); sm.textContent = n; d.append(sm); } g.append(d); });
@@ -78,6 +82,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
     ig.forEach((p) => { const tr = document.createElement('tr'); td(tr, p.name); td(tr, p.city); const c = td(tr, ''); const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open post'; c.append(a);
       const c2 = td(tr, ''); const ok = document.createElement('button'); ok.textContent = 'Approve'; ok.className = 'red'; const no = document.createElement('button'); no.textContent = 'Reject'; no.className = 'ghost';
       ok.onclick = async () => { await call('ig', { uid: p.uid, ok: true }); load(); }; no.onclick = async () => { await call('ig', { uid: p.uid, ok: false }); load(); }; c2.append(ok, ' ', no); it.append(tr); });
+    const se = await call('seats'); $('seatNow').textContent = `${se.used} / ${se.max} people came in altogether`;
+    const pt = $('passes'); pt.textContent = '';
+    (await call('passes')).forEach((c) => { const tr = document.createElement('tr'); td(tr, c.code).style.fontWeight = 800; td(tr, c.note || ''); td(tr, `${c.used} / ${c.max} people`); td(tr, c.until ? 'Ends ' + new Date(c.until).toLocaleString() : 'No end'); const b = document.createElement('button'); b.className = c.off ? 'red' : 'ghost'; b.textContent = c.off ? 'Turn on' : 'Turn off'; b.onclick = async () => { await call('passes', { ...c, off: !c.off }); load(); }; td(tr, c.off ? 'Off ' : 'On ').append(b); pt.append(tr); });
     const cr = await call('creators'); const counts = Object.fromEntries((s.creators || []).map((c) => [c.name, c.n]));
     const t = $('creators'); t.textContent = '';
     cr.forEach((c) => { const tr = document.createElement('tr'); td(tr, c.code); td(tr, c.name + (c.handle ? ' ' + c.handle : '')); td(tr, (counts[c.name] || 0) + ' RSVPs'); td(tr, `${location.origin}/rsvp?c=${c.code}`); t.append(tr); });
@@ -85,6 +92,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
   }
   $('in').onclick = () => { key = $('key').value.trim(); sessionStorage.setItem('kc.admin', key); load().catch(() => ($('loginErr').textContent = 'Wrong key.')); };
   $('crSave').onclick = async () => { await call('creators', { code: $('crCode').value, name: $('crName').value, handle: $('crHandle').value, liveUrl: $('crLive').value, liveAt: toIso($('crAt').value) }); load(); };
+  $('seatSave').onclick = async () => { const n = Number($('seatMax').value); if (n > 0) { await call('seats', { max: n }); $('seatMax').value = ''; load(); } };
+  $('psSave').onclick = async () => { const r = await call('passes', { code: $('psCode').value, note: $('psNote').value, max: Number($('psMax').value) || 50, until: toIso($('psUntil').value) }); $('psErr').textContent = r.error || ''; if (!r.error) { ['psCode', 'psNote', 'psMax', 'psUntil'].forEach((i) => ($(i).value = '')); load(); } };
   $('scSave').onclick = async () => { const code = $('scCode').value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); await call('doc', { key: 'secret:' + code, value: { coins: Number($('scCoins').value) || 0, until: toIso($('scUntil').value) || null } }); load(); };
   $('docLoad').onclick = async () => { const r = await call('doc?key=' + encodeURIComponent($('docKey').value)); $('docVal').value = r.value ? JSON.stringify(r.value, null, 2) : ''; $('docMsg').textContent = r.value ? '' : 'Empty: the site shows a sample.'; };
   $('docSave').onclick = async () => { let v; try { v = JSON.parse($('docVal').value); } catch { $('docMsg').textContent = 'Not valid JSON.'; return; } await call('doc', { key: $('docKey').value, value: v }); $('docMsg').textContent = 'Saved.'; };

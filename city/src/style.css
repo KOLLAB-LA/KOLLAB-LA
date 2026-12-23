@@ -309,3 +309,18 @@ canvas{touch-action:none}
 @media (prefers-reduced-motion:reduce){.ghosted,.cartbtn.bump{animation:none}}
 .badge[hidden]{display:none}
 .live .screen{aspect-ratio:auto;height:clamp(110px,20dvh,170px)}
+
+/* Trial pop-up: code or ticket */
+.psheet .tag{display:inline-block;margin-bottom:8px}
+.pstabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 12px}
+.pstabs button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:92px;justify-content:center;padding:10px;border:2px solid #ddd;border-radius:16px;background:#fff;color:var(--black);font:inherit;font-weight:800;font-size:15px;line-height:1.25;cursor:pointer}
+.pstabs button span{font-size:26px;line-height:1}.pstabs button[aria-pressed=true]{border-color:var(--red);background:#fff4f4}
+.psheet input{width:100%;min-height:56px;border:2px solid var(--black);border-radius:14px;padding:0 16px;font:inherit;font-size:22px;font-weight:800;letter-spacing:.06em;text-align:center;text-transform:uppercase}
+.psheet input::placeholder{color:#bbb}.psheet .small{text-align:center;margin-top:12px}.psheet .small a{color:var(--red)}.psheet .ghost{width:100%;margin:4px 0 0}.psheet .ghost[hidden]{display:none}
+.fromfriend{display:inline-block;background:#fff0f0;color:var(--red);border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px!important}.fromfriend[hidden]{display:none}
+.tkhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.tkhead b{font-size:22px;font-weight:800}.tkhead span{color:#666;font-size:14px;font-weight:600}
+.ticket{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--red);color:#fff;border-radius:16px;padding:14px 18px 14px 24px;margin-bottom:10px;-webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) 0/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) 100%/51% 100% no-repeat;mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) 0/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) 100%/51% 100% no-repeat}
+.ticket small{display:block;font-size:12px;font-weight:600;opacity:.9}.ticket b{font-size:22px;font-weight:800;letter-spacing:.05em}
+.ticket button{border:0;border-radius:999px;background:#fff;color:var(--red);font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
+.ticket.used{background:#eee;color:#666}.ticket .by{font-weight:800;color:var(--black);min-width:0;overflow-wrap:anywhere;text-align:right}
+.psheet .go[hidden]{display:none}.psheet .small.big{font-size:0}.psheet .small.big a{display:block;background:var(--red);color:#fff;border-radius:999px;padding:16px;font-size:17px;font-weight:800;text-decoration:none}

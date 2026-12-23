@@ -9,6 +9,7 @@ import { CITY as JEJU } from './cities/jeju.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 import { setupShop } from './shop.js';
+import { setupPass } from './pass.js';
 import { setupMembers, lookById, doorSound, unlockAudio } from './members.js';
 
 const $ = (id) => document.getElementById(id);
@@ -86,6 +87,7 @@ const members = setupMembers({
   store, $, openSheet, closeSheets,
   currentVillage: () => (active === gate ? null : villageId),
 });
+const pass = setupPass({ $, store, openSheet });
 const shop = setupShop({ $, store, openSheet, closeSheets, members });
 let CITY = VILLAGES[villageId].city;
 async function loadStatus() {
@@ -110,7 +112,7 @@ async function loadStatus() {
   $('gsText').textContent = ev ? (ev.phase === 'preview' ? 'Preview night: Founders Members and creators only.' : ev.phase === 'after' ? 'Opening day is over. Thank you for coming!' : `Opens ${laDate(ev.openAt)} PT.`) : `Opens Saturday ${hourLabel(status.openHour)} PT.`;
   $('previewChip').hidden = !status.preview;
   if (status.preview) $('previewChip').textContent = status.preview === 'open' ? 'Preview: open' : 'Preview: closed';
-  $('hint').textContent = status.open ? 'Tap the gate to enter' : 'Tap the gate';
+  $('hint').textContent = !status.open ? 'Tap the gate' : status.trial && !status.pass ? (pass.linked() ? 'You have a ticket. Tap the gate' : 'Invite only. Tap the gate') : 'Tap the gate to enter';
 }
 
 const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'AM' : 'PM'}`;
@@ -127,7 +129,8 @@ function tickCountdown() {
   if (!status.preview && status.open && status.closesAt && now >= Date.parse(status.closesAt)) { loadStatus(); return; }
   if (!status.preview && !status.open && status.opensAt && now >= Date.parse(status.opensAt)) { loadStatus(); return; }
   let board, sub;
-  if (status.open && status.forced) { board = 'OPEN NOW'; sub = 'WELCOME TO KOLLAB CITY'; }
+  if (status.open && status.trial) { board = 'TRIAL'; sub = 'VIRTUAL POP-UP · INVITE ONLY'; }
+  else if (status.open && status.forced) { board = 'OPEN NOW'; sub = 'WELCOME TO KOLLAB CITY'; }
   else if (status.open && status.event && status.event.set) { board = 'OPEN NOW'; sub = 'OPENING DAY'; }
   else if (status.open) { board = 'OPEN NOW'; sub = `SATURDAY ${hourLabel(status.openHour ?? 13)}–${hourLabel(status.closeHour ?? 17)} PT`; }
   else if (status.event && status.event.set && status.event.phase === 'after') { board = 'SEE YOU SOON'; sub = 'RSVP FOR THE NEXT POP-UP'; }
@@ -285,8 +288,8 @@ function onGateTap() {
   if (!status || gate.isBusy()) return;
   if (!status.open) { openSheet('gateSheet'); return; }
   if (!player.name) {
-    if (store.get('kc.profile') && store.get('kc.character')) { openEntry(); return; }
-    members.pickCharacter(() => openEntry());
+    const checkIn = () => { if (store.get('kc.profile') && store.get('kc.character')) openEntry(); else members.pickCharacter(() => openEntry()); };
+    if (status.trial && !status.pass) pass.open(checkIn); else checkIn();
     return;
   }
   startOpening();
@@ -310,7 +313,7 @@ form.addEventListener('submit', async (e) => {
   const body = {
     name: $('fName').value.trim(), email: $('fEmail').value.trim(), city: $('fCity').value,
     phone: $('fPhone').value.trim(), smsConsent: $('fSms').checked, privacyAccepted: $('fPrivacy').checked,
-    character: members.character(), invite: members.invite(), village: villageId,
+    character: members.character(), invite: members.invite(), village: villageId, pass: pass.code(),
   };
   const errors = {};
   if (!body.name) errors.name = 'Enter your name or ID.';
@@ -322,8 +325,9 @@ form.addEventListener('submit', async (e) => {
   if (Object.keys(errors).length) return;
   $('entryGo').disabled = true; $('entryGo').textContent = 'Checking in…';
   try {
-    const r = await fetch('/api/visitors', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('/api/visitors', { method: 'POST', headers: { 'content-type': 'application/json', ...(store.get('kc.token') ? { authorization: 'Bearer ' + store.get('kc.token') } : {}) }, body: JSON.stringify(body) });
     const out = await r.json().catch(() => ({}));
+    if (out.pass) { pass.open(() => openSheet('entrySheet'), out.errors?.form, out.pass === 'sold'); return; }
     if (!r.ok || !out.ok) { showErrors(out.errors || { form: 'Could not check in. Please try again.' }); return; }
     store.set('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: out.city }));
     setPlayer({ name: out.name, city: out.city });

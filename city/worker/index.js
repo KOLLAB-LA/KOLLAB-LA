@@ -2,9 +2,12 @@ import { gateStatus } from './gate.js';
 import { validate, saveVisitor } from './visitors.js';
 import { cityState, CITY_SHOPS } from './city.js';
 import { join, userFromRequest, publicMe, collectGrants, orderPaid, earn, eventInfo, canPreview, boards, recordVote,
-  listMembers, stats, pendingIg, approveIg, saveCreator, creators, creatorFor, cleanCode } from './members.js';
+  userByEmail, getUser, sha, listMembers, stats, pendingIg, approveIg, saveCreator, creators, creatorFor, cleanCode } from './members.js';
 
+import { trialOn, checkPass, usePass, tooManyMisses, savePass, listPasses, eventSeats, PASS_TEXT } from './pass.js';
 import { shopProducts, product, createCart, verifyShopify } from './shop.js';
+
+export { Pass } from './pass.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -43,6 +46,9 @@ export default {
         if (ev.phase === 'preview') { const u = await userFromRequest(env, request); status.open = canPreview(u); status.previewOnly = true; }
         status.opensAt = ev.openAt; status.closesAt = ev.closeAt;
       }
+      // Trial pop-up: the gate looks open, but only a code or a friend's ticket lets you in.
+      status.trial = trialOn(env);
+      if (status.trial) { const u = await userFromRequest(env, request); status.pass = !!(u && u.pass); }
       const preview = url.searchParams.get('preview');
       if (preview === 'open' && env.PREVIEW_KEY && same(url.searchParams.get('key') || '', env.PREVIEW_KEY)) {
         status.open = true; status.preview = 'open';
@@ -60,9 +66,39 @@ export default {
       try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
       const v = validate(body || {});
       if (!v.ok) return json({ ok: false, errors: v.errors }, 422);
+      let pass = null;
+      if (trialOn(env)) {
+        // The device that already came in goes straight through. Everyone else needs a code or a ticket, and an email
+        // that came in before only works again with its own code or ticket.
+        const me = await userFromRequest(env, request), acct = await userByEmail(env, v.data.email), ip = request.headers.get('cf-connecting-ip');
+        if (!(me && acct && me.id === acct.id && acct.pass)) {
+          const no = (why, status = 403) => json({ ok: false, pass: why, errors: { form: PASS_TEXT[why] } }, status);
+          if (await tooManyMisses(env, ip)) return no('slow', 429);
+          const who = await sha('email:' + v.data.email);
+          pass = await checkPass(env, body.pass, who);
+          if (pass.ok && acct && acct.pass && acct.pass.code !== pass.code) return no('email');
+          if (pass.ok && acct && pass.owner === acct.id) return no('own');
+          if (pass.ok) pass = await usePass(env, pass, who);
+          if (!pass.ok) { if (/^wrong/.test(pass.why)) await tooManyMisses(env, ip, true); return no(pass.why); }
+        }
+      }
       const saved = await saveVisitor(env, v.data, request);
-      const m = await join(env, v.data, { character: body.character, invite: body.invite, creator: body.creator, village: body.village, source: 'gate' });
+      const m = await join(env, v.data, { character: body.character, invite: body.invite, creator: body.creator, village: body.village, pass, source: 'gate' });
       return json({ ok: true, id: saved.id, name: v.data.name, city: v.data.city, token: m.token, me: publicMe(m.user, env) });
+    }
+    if (url.pathname === '/api/pass') {
+      // The first step at the gate: is this code or ticket good? It is only used up at check-in.
+      if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+      if (Number(request.headers.get('content-length') || 0) > 512) return json({ error: 'too large' }, 413);
+      let body; try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
+      const ip = request.headers.get('cf-connecting-ip');
+      if (await tooManyMisses(env, ip)) return json({ ok: false, why: 'slow', text: PASS_TEXT.slow }, 429);
+      const p = await checkPass(env, body?.code);
+      // "used" and "full" are not final here: the person who used it may be coming back on another device.
+      if (!p.ok && !['used', 'full', 'ended'].includes(p.why)) { if (p.why !== 'need') await tooManyMisses(env, ip, true); return json({ ok: false, why: p.why, text: PASS_TEXT[p.why] }); }
+      const seats = await eventSeats(env), sold = seats.used >= seats.max;
+      const from = p.ok && p.owner ? await getUser(env, p.owner) : null;
+      return json({ ok: true, taken: !p.ok || sold, sold, text: sold ? PASS_TEXT.sold : p.ok ? '' : PASS_TEXT[p.why], from: from ? from.name : '' });
     }
     if (url.pathname === '/api/rsvp') {
       // Join the waitlist before the opening (same form as the gate, no 3D needed).
@@ -82,7 +118,7 @@ export default {
       const ev = eventInfo(env);
       let drops = null; try { drops = JSON.parse((await env.VISITORS.get('drops')) || 'null'); } catch { drops = null; }
       let rooms = null; try { rooms = JSON.parse((await env.VISITORS.get('rooms')) || 'null'); } catch { rooms = null; }
-      return json({ ...ev, serverTime: new Date().toISOString(), drops: drops || { sample: true, items: [] }, rooms: rooms || { sample: true } });
+      return json({ ...ev, trial: trialOn(env), serverTime: new Date().toISOString(), drops: drops || { sample: true, items: [] }, rooms: rooms || { sample: true } });
     }
     if (url.pathname === '/api/boards') {
       if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
@@ -185,6 +221,8 @@ export default {
       if (op === 'stats') { const ms = await listMembers(env); return json({ ...stats(env, ms), event: eventInfo(env), creators: (await boards(env)).creators }); }
       if (op === 'ig') { if (body) return json({ ok: await approveIg(env, String(body.uid || ''), !!body.ok) }); return json(await pendingIg(env)); }
       if (op === 'creators') { if (body) return json(await saveCreator(env, body)); return json(await creators(env)); }
+      if (op === 'passes') { if (body) { const r = await savePass(env, body); return json(r, r.error ? 422 : 200); } return json(await listPasses(env)); }
+      if (op === 'seats') return json(await eventSeats(env, body?.max));
       const KV_DOCS = { drops: 'drops', rooms: 'room:friends', live: null };
       if (op === 'doc') {
         // small JSON documents the team edits: drops, friends room, live schedules per village, secret codes
