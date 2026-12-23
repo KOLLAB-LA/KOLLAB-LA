@@ -19,3 +19,6 @@ Made for KOLLAB on Dec 23 2026 the same way (Higgsfield, Nano Banana concept and
 
 ## Plaza fountain (`src/seongsu/fountain.js`)
 Built in code; uses the self-made stone textures in `public/tex`. No third-party asset.
+
+## Plant library (`public/models/flora/`: trees, flowers, flower pictures)
+Made by us with `tools/flora/` (0 credits). Tree shapes are grown with EZ-Tree 1.1.0 by Daniel Greenheck (MIT, https://github.com/dgreenheck/ez-tree), whose package also supplies the leaf pictures (ash, aspen, pine) and the bark photos: oak and willow from Poly Haven, pine and birch from TextureCan (CC0, https://texturecan.com/terms). Cherry blossom sprays, all flowers and all petals are modelled and painted in our own code. No third-party 3D model inside.

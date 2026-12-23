@@ -227,11 +227,11 @@ export function createSeongsu(CITY) {
   const captain = mkStaff(23, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3;
   nav.disc(DOCK.x1 - 0.8, DOCK.z0 + 2.2, 0.4, 1); nav.disc(DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4, 1);
 
-  // ----- check-in zone: right of the main path, a few steps from where the walk starts -----
-  const checkin = checkinZone(root, 2.62, 1.75, -Math.PI / 2);
+  // ----- check-in zone: right of the main path, next to where the walk starts (sign kept low, clear of the LIVE NOW board) -----
+  const checkin = checkinZone(root, 2.62, 2.35, -Math.PI / 2);
   { const [d, w, dp] = checkin.desk; nav.orect(d.x, d.z, w / 2, dp / 2, -Math.PI / 2, 1); }
   for (const [a, b] of checkin.ropes) nav.rect(Math.min(a.x, b.x) - 0.1, a.z - 0.12, Math.max(a.x, b.x) + 0.1, a.z + 0.12, 1);
-  const host = mkStaff(24, checkin.hostAt.x, checkin.hostAt.z, -Math.PI / 2); host.position.y = 0; host.userData.waving = true;
+  const host = mkStaff(24, checkin.hostAt.x, checkin.hostAt.z, -Math.PI / 2); host.position.y = 0.3; host.userData.waving = true;
 
   // ----- build instanced bits, then batch the static meshes -----
   trees.build(root);

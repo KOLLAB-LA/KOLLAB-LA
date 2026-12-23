@@ -341,7 +341,7 @@ body.cine #labels *{visibility:hidden!important}body.inroom #labels *{visibility
 .ask h2{font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.02;margin:0;white-space:pre-wrap}
 .ask h2 i{color:var(--red)}
 .ask p{margin:3px 0 0;font-size:13px;font-weight:700;color:#555}
-.ask .onair{display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:var(--red);color:#fff;font-weight:900;font-size:11px;border-radius:999px;padding:3px 9px}.ask .onair[hidden]{display:none}.ask .onair i{width:6px;height:6px;border-radius:50%;background:#fff}
+.ask .onair{position:static;display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:var(--red);color:#fff;font-weight:900;font-size:11px;border-radius:999px;padding:3px 9px}.ask .onair[hidden]{display:none}.ask .onair i{width:6px;height:6px;border-radius:50%;background:#fff}
 .askb{display:flex;gap:8px;flex:none}
 .askb button{min-width:74px;min-height:50px;border-radius:999px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;border:2px solid var(--black);background:#fff;color:var(--black)}
 .askb .yes{background:var(--red);border-color:var(--red);color:#fff}

@@ -20,14 +20,15 @@ export function checkinZone(parent, x, z, ry) {
   const lit = (map, k) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: k }); return m; };
   mesh(new THREE.PlaneGeometry(W - 0.1, 0.74), lit(front, 0.35), { y: 0.52, z: 0.236, cast: false, parent: g });
   // sign on two silver posts behind the host
-  for (const sd of [-1, 1]) { cyl(0.028, 0.028, 2.5, silver, { x: sd * 0.86, y: 1.25, z: -0.86, parent: g }, 12); cyl(0.13, 0.15, 0.04, silver, { x: sd * 0.86, y: 0.02, z: -0.86, parent: g }, 20); }
+  for (const sd of [-1, 1]) { cyl(0.028, 0.028, 2.3, silver, { x: sd * 0.86, y: 1.15, z: -0.86, parent: g }, 12); cyl(0.13, 0.15, 0.04, silver, { x: sd * 0.86, y: 0.02, z: -0.86, parent: g }, 20); }
   const top = canvasTex(1024, 256, (c, w, h) => {
     c.fillStyle = '#DC1F26'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '900 128px NanumSquare, Nunito, sans-serif'; c.fillText('CHECK-IN', w / 2, h * 0.53);
   });
   const signs = [lit(top, 0.4)];
-  box(1.84, 0.48, 0.08, black, { y: 2.42, z: -0.86, parent: g });
-  for (const sd of [1, -1]) mesh(new THREE.PlaneGeometry(1.76, 0.4), signs[0], { y: 2.42, z: -0.86 + sd * 0.043, ry: sd > 0 ? 0 : Math.PI, cast: false, parent: g });
+  box(1.84, 0.48, 0.08, black, { y: 2.24, z: -0.86, parent: g });
+  for (const sd of [1, -1]) mesh(new THREE.PlaneGeometry(1.76, 0.4), signs[0], { y: 2.24, z: -0.86 + sd * 0.043, ry: sd > 0 ? 0 : Math.PI, cast: false, parent: g });
+  box(0.9, 0.3, 0.5, black, { x: -0.1, y: 0.15, z: -0.52, parent: g }); // step for the host
   // tablet and a vase of roses on the desk
   const scr = canvasTex(256, 176, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#DC1F26'; c.lineWidth = 16; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(w / 2, h / 2, 58, 0, 7); c.stroke(); c.beginPath(); c.moveTo(w / 2 - 26, h / 2 + 2); c.lineTo(w / 2 - 6, h / 2 + 22); c.lineTo(w / 2 + 30, h / 2 - 20); c.stroke(); });
   const tab = new THREE.Group(); tab.position.set(0.34, 1.08, 0.06); tab.rotation.x = -0.5; g.add(tab);

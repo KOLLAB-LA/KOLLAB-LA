@@ -170,7 +170,7 @@ export function createCheongdam() {
     for (const [x, z, s] of [[-7.4, -12.6, 1.05], [7.4, -12.6, 1.05], [-3.2, -23, 0.95], [3.2, -23, 0.95]]) { trees.green(x, z, s, 300 + x * 3 | 0); nav.disc(x, z, 0.6, 1); }
 
     // street trees along the sidewalks, lamps
-    for (let x = -31; x <= 31; x += 6.2) if (Math.abs(x) > 6) { trees.green(x, 2.2, 1.0, 400 + x | 0); nav.disc(x, 2.2, 0.55, 1); box(1.5, 0.12, 1.5, mat(0x6b5a48, { roughness: 1 }), { x, y: 0.06, z: 2.2, parent: root, cast: false }); }
+    for (let x = -31; x <= 31; x += 6.2) if (x < -7 || x > 6) { trees.green(x, 2.2, 1.0, 400 + x | 0); nav.disc(x, 2.2, 0.55, 1); box(1.5, 0.12, 1.5, mat(0x6b5a48, { roughness: 1 }), { x, y: 0.06, z: 2.2, parent: root, cast: false }); }
     for (const [x, z] of [[-14.4, -6.0], [14.4, -6.0], [-7.6, 1.6], [7.6, 1.6], [-14.4, -17.4], [14.4, -17.4], [-31, -6], [31, -6], [-24, 1.6], [24, 1.6]]) { lamp(root, x, z, 3.4); nav.disc(x, z, 0.3, 1); }
     // hedges in front of the front clinics
     for (const [x, z, w] of [[-27.5, -5.6, 5], [27.5, -5.6, 5]]) { box(w, 0.7, 0.8, mat(0x4f8a45, { roughness: 0.95 }), { x, y: 0.35, z, parent: root }); nav.rect(x - w / 2, z - 0.5, x + w / 2, z + 0.5, 1); flowers.addRect(x, z + 0.8, w, 0.6, 0, 40, x | 0); }
