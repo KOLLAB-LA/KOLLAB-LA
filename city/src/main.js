@@ -200,7 +200,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (cine) return;
   if (!hit) { if (walking()) walkToGround(e); return; }
   const u = hit.object.userData;
-  if (u.product !== undefined) goToProduct(room.shown[u.product]);
+  if (u.product !== undefined) goToProduct(u.at || room.shown[u.product]);
   else if (u.host) openLive();
   else if (u.exit) leaveShop();
   else if (u.shop) goToShop(u.shop);
@@ -649,8 +649,8 @@ function loadRoom(id) {
   if (!rooms.has(id)) {
     const s = CITY.shops.find((x) => x.id === id);
     const job = Promise.all([import('./shops3d/room.js'), shop.itemsOf(s)]).then(([m, d]) => {
-      const made = m.createRoom(id, { items: d.items, narrow: innerWidth < innerHeight });
-      applyEnvironment(renderer, made.scene, 0.45); made.fit(innerWidth, innerHeight);
+      const made = m.createRoom(id, { items: d.items, narrow: innerWidth < innerHeight, lite: isTouch });
+      applyEnvironment(renderer, made.scene, made.scene.userData.env); made.fit(innerWidth, innerHeight);
       if (!d.answered) rooms.delete(id); // the store did not answer: ask again next time
       return made;
     });
