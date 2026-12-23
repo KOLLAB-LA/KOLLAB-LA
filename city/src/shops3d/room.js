@@ -6,7 +6,7 @@ import { mat, mesh, box, cyl, ball, rng, chibi, animateChibi } from '../common.j
 import { textCanvas } from '../seongsu/util.js';
 import { NavGrid } from '../seongsu/nav.js';
 import { BRANDS } from './brands.js';
-import { productMesh, priceTag, productWidth } from './products.js';
+import { productMesh, priceTag, productWidth, shine } from './products.js';
 import { doorPair } from './door.js';
 
 const SERIF = '"Instrument Serif", "Cormorant Garamond", Georgia, serif', SANS = 'NanumSquare, Nunito, sans-serif';
@@ -258,7 +258,7 @@ export function createRoom(id, { items, narrow = false }) {
     reset() { age = 0; snap = true; follow.yaw = follow.yawGoal = 0; follow.pitch = follow.pitchGoal = 0.54; follow.dist = follow.distGoal = 4.6; },
     ready() { age = 9; },
     update(dt, t) {
-      age += dt;
+      age += dt; shine.value = t;
       shown.forEach((p, i) => { const k = pop((age - p.delay) / 0.55); p.g.scale.setScalar(Math.max(0.001, k)); p.tag.scale.setScalar(Math.max(0.001, pop((age - p.delay - 0.25) / 0.4))); p.g.rotation.y = Math.sin(t * 0.7 + i) * (p.slot.hero ? 0.32 : 0.14) + (1 - ease(Math.min(1, Math.max(0, (age - p.delay) / 1.1)))) * -2.2; });
       moving.forEach(([o, y, ph, a]) => { if (y === null) { const k = (t * 0.14 + o.userData.k) % 1; o.scale.setScalar((narrow ? 1.1 : 1.3) + k * (narrow ? 1.4 : 2.3)); o.material.opacity = 0.55 * (1 - k); } else o.position.y = y + Math.sin(t * 0.9 + ph) * a; });
       if (host) { animateChibi(host, t, 0); host.userData.arms[1].rotation.z = 2.3 + Math.sin(t * 7) * 0.32; }

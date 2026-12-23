@@ -14,9 +14,13 @@ function photoTex(url) {
 }
 
 const geoCache = new Map();
-function inflate(key) {
-  if (geoCache.has(key)) return geoCache.get(key);
-  const p = PROFILES[key], rows = p.l.length, F = 18, B = 8, cols = F + B, pos = [], uv = [], idx = [];
+// `lite` = fewer points, for the many copies stacked on a wall shelf.
+function inflate(key, lite = false) {
+  const id = key + (lite ? ':lite' : '');
+  if (geoCache.has(id)) return geoCache.get(id);
+  let p = PROFILES[key];
+  if (lite) { const keep = p.l.map((_, i) => i).filter((i) => i % 4 === 0 || i === p.l.length - 1); p = { ...p, l: keep.map((i) => p.l[i]), r: keep.map((i) => p.r[i]) }; }
+  const rows = p.l.length, F = lite ? 8 : 18, B = lite ? 3 : 8, cols = F + B, pos = [], uv = [], idx = [];
   // unit height, base at y = 0, centred on the widest part
   const maxR = Math.max(...p.r.map((r, i) => (r - p.l[i]) / 2)) * p.a, e = p.k === 'square' ? 5 : 2;
   for (let i = 0; i < rows; i++) {
@@ -44,16 +48,38 @@ function inflate(key) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
-  geoCache.set(key, g);
+  geoCache.set(id, g);
   return g;
 }
 
+// A band of light that slides over every product now and then, like a spotlight catching glossy packaging.
+export const shine = { value: 0 };
+function addShine(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uShine = shine;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vShineP; varying float vShineO;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vShineP = position;
+        #ifdef USE_INSTANCING
+          vec4 so = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
+        #else
+          vec4 so = modelMatrix * vec4(0., 0., 0., 1.);
+        #endif
+        vShineO = so.x * .19 + so.y * .11 + so.z * .07;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; varying vec3 vShineP; varying float vShineO;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float sw = fract(uShine * .2 - vShineO) * 4. - .6;
+        float sb = vShineP.x * .8 + vShineP.y - sw;
+        totalEmissiveRadiance += vec3(1.) * (exp(-sb * sb * 260.) * .55 + exp(-(sb + .13) * (sb + .13) * 1600.) * .35);`);
+  };
+  return m;
+}
 const matCache = new Map();
 function productMat(key) {
   if (!matCache.has(key)) {
     const map = photoTex(`/models/products/${key}.webp`);
     // the photo already has its own light, so part of it glows by itself and labels stay readable
-    matCache.set(key, new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.34, color: 0xd8d8d8, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.12 }));
+    matCache.set(key, addShine(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.34, color: 0xd8d8d8, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.08 })));
   }
   return matCache.get(key);
 }
@@ -67,6 +93,22 @@ export function profileKey(item) {
 }
 // How wide a product is when it stands `height` tall.
 export function productWidth(item, height) { const k = profileKey(item); return (k ? PROFILES[k].a : 0.8) * height; }
+
+// Shape and photo of a product for stacking many of them (one draw call per product and shelf wall).
+export function productStock(item) { const k = profileKey(item); return k ? { geo: inflate(k, true), mat: productMat(k), a: PROFILES[k].a, key: k } : null; }
+
+// The product photo cut out along its outline, for posters.
+export function cutout(item, done) {
+  const k = profileKey(item); if (!k) return;
+  const i = new Image();
+  i.onload = () => {
+    const p = PROFILES[k], c = document.createElement('canvas'), n = p.l.length; c.width = i.width; c.height = i.height;
+    const g = c.getContext('2d'); g.beginPath();
+    p.l.forEach((x, j) => g.lineTo((x + 0.004) * c.width, (j + 0.5) / n * c.height)); for (let j = n - 1; j >= 0; j--) g.lineTo((p.r[j] - 0.004) * c.width, (j + 0.5) / n * c.height);
+    g.closePath(); g.clip(); g.drawImage(i, 0, 0); done(c);
+  };
+  i.src = `/models/products/${k}.webp`;
+}
 
 // A product standing on y = 0. `box` limits both height and width, so jars and tall bottles fit the same shelf.
 export function productMesh(item, height, maxWidth = Infinity) {
