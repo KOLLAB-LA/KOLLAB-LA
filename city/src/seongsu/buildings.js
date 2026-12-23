@@ -4,6 +4,7 @@ import { mat, box, cyl, ball, mesh, rng } from '../common.js';
 import { plasterTex, interiorTex, textCanvas, fitFont } from './util.js';
 import { plasterMaterial, premiumGroundFloor } from './premium.js';
 import { addModel } from './model3d.js';
+import { glassPopupShell } from './popup.js';
 
 export const W = 5.2, D = 4.6, FLOOR = 3.25;
 
@@ -109,6 +110,21 @@ export function shopBuilding(shop, opts = {}) {
   const fz = D / 2; // shop front plane
   const variant = opts.variant || 'box';
   const flowers = [];
+
+  if (variant === 'glass' && opts.model) {
+    // hince-style glass house: 3D inside (Higgsfield) + real glass, pastel frame, roof, curtains, sign built in code
+    const h = 3.0;
+    addModel(group, shop.id, { W, fz, glowList: glow.interior });
+    glassPopupShell(group, { W, D, h, name: shop.brand || shop.name, glass: glass(), glowSigns: glow.signs, glowInterior: glow.interior });
+    const ls = liveSign();
+    const live = box(0.8, 0.3, 0.04, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -W / 2 + 0.62, y: 0.42, z: fz + 0.07, parent: group });
+    live.userData.keep = true;
+    box(0.36, 0.62, 0.04, mat(0x111111, { roughness: 0.3, metalness: 0.4 }), { x: W / 2 - 0.5, y: 0.42, z: fz + 0.07, parent: group });
+    const screen = mesh(new THREE.PlaneGeometry(0.3, 0.54), new THREE.MeshBasicMaterial({ map: screenTex(shop.brand || shop.name, 0), toneMapped: false }), { x: W / 2 - 0.5, y: 0.42, z: fz + 0.095, cast: false, parent: group });
+    screen.userData.keep = true;
+    flowers.push([-W / 2 - 0.5, 0, fz + 0.2, 0.6, 1.6], [W / 2 + 0.5, 0, fz + 0.2, 0.6, 1.6]);
+    return finish(group, shop, H + 1.4, { live, ls, screen, flowers, popupY: h + 1.6 });
+  }
 
   if (variant === 'glass') {
     // A small glass house for the pop-up: white frame, glass walls, gabled glass roof.

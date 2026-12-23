@@ -32,7 +32,7 @@ export const CITY = {
       items: [['Barley Tea', '$12', '#d9b37a'], ['Collagen Jelly', '$29', '#f6a7a0'], ['Sleep Patch', '$14', '#c8c2ec']] },
     { id: 'cafe', name: 'CAFE', cat: 'K-Food and drinks', color: '#ffffff', trim: '#DC1F26', floors: 2, slot: 6,
       items: [['Strawberry Latte', '$7', '#f5b5c4'], ['Honey Butter Chips', '$5', '#f3cf63'], ['Tteokbokki Kit', '$11', '#DC1F26']] },
-    { id: 'popup', name: 'POP-UP', cat: 'This month\u2019s pop-up', color: '#f9d9e4', trim: '#DC1F26', floors: 1, slot: 7, popup: true,
+    { id: 'popup', name: 'POP-UP', brand: 'hince', cat: 'This month\u2019s pop-up', color: '#f9d9e4', trim: '#DC1F26', floors: 1, slot: 7, popup: true,
       items: [['Pop-up Box', '$45', '#DC1F26'], ['Tote Bag', '$16', '#0A0A0A'], ['Sticker Pack', '$6', '#f9d9e4']] },
     { id: 'creator', name: 'CREATOR', cat: 'Creator picks', color: '#e2d6f5', trim: '#ffffff', floors: 2, slot: 8,
       items: [['Creator Kit', '$39', '#b9a3e6'], ['Ring Light Mini', '$25', '#f5f5f5'], ['Phone Stand', '$13', '#0A0A0A']] },

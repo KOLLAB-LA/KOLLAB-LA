@@ -13,3 +13,9 @@ No photos, no third-party 3D models and no Chloe face or photo are used. Shop na
 
 ## SKINCARE shop 3D model (`public/models/shops/skincare.glb`)
 Made for KOLLAB on Dec 18 2026 with Higgsfield on KOLLAB's own account: concept image (Nano Banana) turned into a 3D model (Meshy v7 image-to-3D). Generated output owned by the account holder under Higgsfield's terms; no third-party asset inside. Optimized with glTF-Transform (meshopt, WebP 2048).
+
+## POP-UP shop 3D interior (`public/models/shops/popup.glb`)
+Made for KOLLAB on Dec 23 2026 the same way (Higgsfield, Nano Banana concept and interior edit, Meshy v7 image-to-3D). Only the inside and the floor are the model; the glass house, frame, roof, curtains and sign are drawn in code (`src/seongsu/popup.js`). The "hince" sign is a placeholder for the pop-up brand; confirm use with the brand before going live. Optimized with glTF-Transform (meshopt, WebP 2048).
+
+## Plaza fountain (`src/seongsu/fountain.js`)
+Built in code; uses the self-made stone textures in `public/tex`. No third-party asset.

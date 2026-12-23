@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { mat, box, cyl, mesh, rng, chibi, animateChibi } from '../common.js';
 import { FlowerField, batchStatic, textCanvas } from './util.js';
 import { shopBuilding, glow, glass, W, D } from './buildings.js';
-import { Trees, fountain, lamp, lampBanner, bench, flowerArch, StringLights, streetClock, liveBoard, stage, dressStaff, lights } from './props.js';
+import { Trees, lamp, lampBanner, bench, flowerArch, StringLights, streetClock, liveBoard, stage, dressStaff, lights } from './props.js';
 import { buildRiver, ferry, railway, train, RIVER_Z, DOCK, riverGlow } from './river.js';
 import { skyDome, petals, blendLook } from './sky.js';
 import { NavGrid } from './nav.js';
 import { loadKit, place, megakitEnabled } from './megakit.js';
 import { modelEnabled } from './model3d.js';
+import { fountain } from './fountain.js';
 
 export const PLAZA = { x: 0, z: -2.8, r: 8.5 };
 
