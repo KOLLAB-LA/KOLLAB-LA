@@ -117,6 +117,7 @@ export function glassPopupShell(group, { W, D, h, name, glass, glowSigns, glowIn
 
   // name sign: a milky plaque with thin serif letters, softly lit
   const signTex = textCanvas(512, 160, (g, w, hh) => {
+    g.fillStyle = '#e2c08f'; g.fillRect(0, 0, w, hh); // gold to the very corners, no black behind the round plaque
     g.fillStyle = '#fbf3f7'; g.beginPath(); g.roundRect(6, 6, w - 12, hh - 12, 40); g.fill();
     g.strokeStyle = '#d8b98d'; g.lineWidth = 6; g.stroke();
     g.fillStyle = '#7b5a6c'; g.textAlign = 'center'; g.textBaseline = 'middle';

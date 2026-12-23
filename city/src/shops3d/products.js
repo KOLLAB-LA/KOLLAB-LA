@@ -86,7 +86,7 @@ function productMat(key) {
 }
 
 // Shades that share one closed case (the brand's photo shows a single case for the whole lipstick line).
-const SAME_CASE = [[/^newsku_1(1[5-9]|2[0-2])$/, 'muzigae-moodwear-blur-lipstick']];
+const SAME_CASE = [[/newsku_1(1[5-9]|2[0-2])$/, 'muzigae-moodwear-blur-lipstick']];
 
 // Which outline belongs to a store product. COSRX is matched by product type because its store pages are not live yet.
 export function profileKey(item) {
