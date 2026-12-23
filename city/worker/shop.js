@@ -16,6 +16,9 @@ export const SHOP_PRODUCTS = {
   demaf: { q: ANY('Demaf', 'MAF') },
   raume: { q: ANY('RAUME') },
   cosrx: { q: 'title:"Blue Peptide" AND title:Bakuchiol' }, // only the serum, cream and mist of this line
+  shaishaishai: { q: ANY('ShaiShaiShai') },
+  muzigae: { q: ANY('Muzigae'), max: 40 }, // every shade is its own product
+  hince: { q: ANY('hince') },
   makeup: { q: `(${ANY('Balm', 'Blush', 'Lip')})` + NOT_NAIL },
   body: { q: ANY('Body', 'Cleanser', 'Lotion', 'Mist') },
   wellness: { q: `(${ANY('Shake', 'Syrup', 'Toothpaste', 'Toothbrush', 'Oral')})` + NOT_NAIL },
@@ -101,10 +104,10 @@ function card(p) {
 }
 export async function shopProducts(env, id) {
   const s = SHOP_PRODUCTS[id]; if (!s) return { sample: true, items: [] };
-  return cached(`shop9/${id}`, 300, async () => {
+  return cached(`shop10/${id}`, 300, async () => {
     const q = 'available_for_sale:true' + (s.q ? ` AND (${s.q})` : '');
-    const d = await storefront(env, `query($q:String!){products(first:${s.newest ? 40 : 20},query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD} ${PRICES}}}}`, { q });
-    return { sample: false, items: d.products.nodes.filter((p) => p.availableForSale && p.featuredImage).slice(0, 12).map(card) };
+    const d = await storefront(env, `query($q:String!){products(first:${s.max || (s.newest ? 40 : 20)},query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD} ${PRICES}}}}`, { q });
+    return { sample: false, items: d.products.nodes.filter((p) => p.availableForSale && p.featuredImage).slice(0, s.max || 12).map(card) };
   });
 }
 export async function product(env, handle) {

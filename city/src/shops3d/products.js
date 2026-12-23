@@ -26,6 +26,7 @@ function inflate(key, lite = false) {
   for (let i = 0; i < rows; i++) {
     const t = i / (rows - 1), y = 1 - t, cx = ((p.l[i] + p.r[i]) / 2 - 0.5) * p.a, r = Math.max(0.0005, (p.r[i] - p.l[i]) / 2 * p.a);
     let d = p.k === 'tube' ? r * Math.min(1, 0.1 + t * 1.05) : p.k === 'square' ? r * 0.72 : r;
+    if (p.d) d = r * p.d; // flat things: sachets, compacts, squeezed tubes
     if (p.pump && t < p.pump) d = Math.min(r, maxR * 0.42); // a pump head is long but thin
     for (let j = 0; j < cols; j++) {
       const a = j <= F ? Math.PI * (1 - j / F) : -Math.PI * (j - F) / B; // front half left to right, then the back
@@ -84,11 +85,15 @@ function productMat(key) {
   return matCache.get(key);
 }
 
+// Shades that share one closed case (the brand's photo shows a single case for the whole lipstick line).
+const SAME_CASE = [[/^newsku_1(1[5-9]|2[0-2])$/, 'muzigae-moodwear-blur-lipstick']];
+
 // Which outline belongs to a store product. COSRX is matched by product type because its store pages are not live yet.
 export function profileKey(item) {
   if (item.model && PROFILES[item.model]) return item.model;
   if (PROFILES[item.handle]) return item.handle;
   if (/blue-peptide/.test(item.handle || '')) { const m = /serum|cream|mist/.exec(item.handle); if (m) return 'cosrx-' + m[0]; }
+  const same = SAME_CASE.find(([re]) => re.test(item.handle || '')); if (same) return same[1];
   return null;
 }
 // How wide a product is when it stands `height` tall.

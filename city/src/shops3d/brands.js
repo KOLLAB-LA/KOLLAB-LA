@@ -14,5 +14,17 @@ export const BRANDS = {
     heroes: ['serum', 'cream', 'mist'],
     host: { url: 'https://www.tiktok.com/@kollab_la/live' }, // a live show set in KV "live:seongsu" (shop cosrx) wins over this
   },
+  shaishaishai: {
+    title: 'ShaiShaiShai', veil: '#1f4f49', ink: '#12332f', accent: '#1f5f57',
+    heroes: ['shaishaishai-banana-conceal-eye-cream-15g', 'shaishaishai-liposome-repair-milky-cream-50ml', 'shaishaishai-repair-milky-urea-glow-bubble-serum-110ml'],
+  },
+  muzigae: {
+    title: 'Muzigae Mansion', veil: '#dcd9e2', ink: '#17151c', accent: '#a83a5c',
+    heroes: ['newsku_102', 'newsku_111', 'newsku_99'],
+  },
+  hince: {
+    title: 'hince', veil: '#f0d3da', ink: '#5a3a46', accent: '#a8556a',
+    heroes: ['hince-half-moon-cheek-9-colors', 'hince-true-dimension-radiance-balm-0-35-oz-10g'],
+  },
 };
 export const isRoom = (id) => !!BRANDS[id];

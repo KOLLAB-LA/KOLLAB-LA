@@ -6,7 +6,7 @@ import { skyPlan } from './sun.js';
 
 const TZ = 'America/Los_Angeles';
 export const CITY_SHOPS = {
-  seongsu: ['demaf', 'makeup', 'raume', 'cosrx', 'body', 'wellness', 'cafe', 'popup', 'creator', 'gifts', 'vendors', 'sound'],
+  seongsu: ['demaf', 'makeup', 'raume', 'cosrx', 'body', 'wellness', 'cafe', 'hince', 'muzigae', 'gifts', 'vendors', 'shaishaishai'],
   hongdae: ['liveclub', 'vinyl', 'karaoke', 'makeupwear', 'streetwear', 'records', 'nail', 'coffee', 'guitar'],
   cheongdam: ['academy', 'derma', 'device', 'proskin', 'esthetic', 'serum', 'lab'],
   jeju: ['yoga', 'camellia', 'greentea', 'volcanic', 'suncare', 'spa'],

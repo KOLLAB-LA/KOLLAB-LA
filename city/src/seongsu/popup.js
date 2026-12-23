@@ -1,10 +1,12 @@
 // The POP-UP glass house (Dec 2026 look: hince-style, soft pastel, see-through).
 // The inside (floor platform, arched shelf wall, tables, mirror, flowers) is one 3D model made with
-// Higgsfield (model3d.js, id "popup"). The glass, the thin pastel frame, the gabled roof, sheer curtains,
+// Higgsfield (model3d.js, id "hince"). The glass, the thin pastel frame, the gabled roof, sheer curtains,
 // the sign and the pendant lights are built here, so the glass is really transparent and reflective.
 import * as THREE from 'three';
 import { mesh, box } from '../common.js';
 import { textCanvas } from './util.js';
+import { doorPair } from '../shops3d/door.js';
+import { productMesh } from '../shops3d/products.js';
 
 export function glassPopupShell(group, { W, D, h, name, glass, glowSigns, glowInterior }) {
   const fz = D / 2, rise = 1.25;
@@ -34,7 +36,7 @@ export function glassPopupShell(group, { W, D, h, name, glass, glowSigns, glowIn
   for (const sx of [-1, 1]) bar(h - 0.35, sx * doorW / 2, (h - 0.35) / 2 + 0.1, fz);
   // eaves and mid rails
   for (const y of [h + 0.1, bh + 0.12]) {
-    for (const z of [-fz, fz]) mesh(new THREE.BoxGeometry(W + T, T, T), frameM, { y, z, parent: group });
+    for (const z of [-fz, fz]) if (z < 0 || y > h) mesh(new THREE.BoxGeometry(W + T, T, T), frameM, { y, z, parent: group }); else for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(sideW, T, T), frameM, { x: sx * (doorW / 2 + sideW / 2), y, z, parent: group }); // the doorway stays free
     for (const x of [-W / 2, W / 2]) mesh(new THREE.BoxGeometry(T, T, D + T), frameM, { x, y, parent: group });
   }
   // lace brackets: a little arch between each pair of posts, just under the eaves
@@ -63,9 +65,18 @@ export function glassPopupShell(group, { W, D, h, name, glass, glowSigns, glowIn
   pane(W, gH, 0, gY, -fz);
   for (const sx of [-1, 1]) pane(D, gH, sx * W / 2, gY, 0, Math.PI / 2);
   for (const sx of [-1, 1]) pane(sideW, gH, sx * (doorW / 2 + sideW / 2), gY, fz);
-  pane(doorW, h - 0.3, 0, (h - 0.3) / 2 + 0.1, fz + 0.01);
-  // door handles
-  for (const sx of [-1, 1]) box(0.025, 0.35, 0.04, goldM, { x: sx * 0.08, y: 1.15, z: fz + 0.04, parent: group });
+  // real doors that open, with a fixed pane above them
+  const doorH = 2.45, doors = doorPair({ w: doorW - 0.05, h: doorH, color: 0xe8cfdf, style: 'cosrx' });
+  doors.group.position.set(0, 0.1, fz); group.add(doors.group);
+  box(doorW, T, T, frameM, { y: doorH + 0.13, z: fz, parent: group });
+  pane(doorW, h - doorH - 0.05, 0, (h + doorH) / 2 + 0.12, fz);
+
+  // two little stands behind the front glass: the cheek compacts and the balm
+  const standM = new THREE.MeshStandardMaterial({ color: 0xfaf1f4, roughness: 0.4 });
+  const put = (model, x, y, z, s, mw) => { const p = productMesh({ model, handle: '' }, s, mw); p.position.set(x, y, z); p.traverse((o) => { o.userData.keep = true; }); group.add(p); return p; };
+  for (const [sx, top] of [[-1, 0.95], [1, 0.95]]) mesh(new THREE.CylinderGeometry(0.4, 0.4, top, 40), standM, { x: sx * 1.62, y: top / 2 + 0.1, z: fz - 0.62, parent: group });
+  put('hince-cheek-2', -1.62, 1.05, fz - 0.62, 0.42, 0.6); put('hince-cheek-3', -1.86, 1.05, fz - 0.4, 0.26, 0.36); put('hince-cheek-7', -1.4, 1.05, fz - 0.36, 0.26, 0.36);
+  put('hince-true-dimension-radiance-balm-0-35-oz-10g', 1.62, 1.05, fz - 0.62, 0.95);
 
   // gabled glass roof
   const slope = Math.hypot(W / 2, rise), ang = Math.atan2(rise, W / 2);
@@ -124,4 +135,5 @@ export function glassPopupShell(group, { W, D, h, name, glass, glowSigns, glowIn
     mesh(new THREE.CylinderGeometry(0.006, 0.006, drop, 4), goldM, { y: h + 0.1 + rise - drop / 2, z, parent: group, cast: false });
     mesh(new THREE.SphereGeometry(0.13, 16, 12), globeM, { y: h + 0.1 + rise - drop - 0.1, z, parent: group, cast: false });
   }
+  return doors;
 }

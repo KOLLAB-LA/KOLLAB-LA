@@ -13,9 +13,9 @@ export const MODELS = {
     url: '/models/shops/demaf.glb',
     bodyW: 1.22, centerX: 0.01, frontZ: 0.42, groundY: -0.87,
   },
-  // POP-UP (Dec 23 2026, hince look): only the inside and the floor platform; the glass house is built in popup.js.
+  // hince (Dec 23 2026, was POP-UP): only the inside and the floor platform; the glass house is built in popup.js.
   // Fitted so the platform is about 5.5 x 4.8 m, centred on the shop, its top just above the ground.
-  popup: {
+  hince: {
     url: '/models/shops/popup.glb',
     bodyW: 1.793, centerX: 0, frontZ: 0.793, groundY: -0.471,
   },
