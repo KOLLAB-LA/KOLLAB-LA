@@ -1,8 +1,10 @@
 import { gateStatus } from './gate.js';
 import { validate, saveVisitor } from './visitors.js';
 import { cityState, CITY_SHOPS } from './city.js';
-import { join, userFromRequest, publicMe, setCharacter, earn, eventInfo, canPreview, boards, recordVote,
+import { join, userFromRequest, publicMe, collectGrants, orderPaid, earn, eventInfo, canPreview, boards, recordVote,
   listMembers, stats, pendingIg, approveIg, saveCreator, creators, creatorFor, cleanCode } from './members.js';
+
+import { shopProducts, product, createCart, verifyShopify } from './shop.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -127,12 +129,8 @@ export default {
     if (url.pathname === '/api/me') {
       const u = await userFromRequest(env, request);
       if (!u) return json({ error: 'sign in at the gate' }, 401);
-      if (request.method === 'GET') return json(publicMe(u, env));
-      if (request.method === 'POST') {
-        let body; try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
-        if (body && body.character && !(await setCharacter(env, u, body.character))) return json({ error: 'unknown character' }, 422);
-        return json(publicMe(u, env));
-      }
+      // Read only: the look and the name come from the check-in form, so there is nothing to change here.
+      if (request.method === 'GET') { const extra = await collectGrants(env, u); return json({ ...publicMe(u, env), extra }); }
       return json({ error: 'method not allowed' }, 405);
     }
     if (url.pathname === '/api/earn') {
@@ -146,6 +144,32 @@ export default {
       if (!r.ok) return json({ error: 'unknown action' }, 422);
       if (type === 'vote') await recordVote(env, u, ref);
       return json({ ...r, me: publicMe(u, env) });
+    }
+    if (url.pathname === '/api/shop' || url.pathname === '/api/product') {
+      if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
+      try {
+        const d = url.pathname === '/api/shop' ? await shopProducts(env, url.searchParams.get('id') || '') : await product(env, url.searchParams.get('handle') || '');
+        return d ? json(d) : json({ error: 'not found' }, 404);
+      } catch (e) { console.error('shop', e.message); return json({ error: 'The store is not answering. Try again in a moment.' }, 502); }
+    }
+    if (url.pathname === '/api/cart') {
+      if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+      if (Number(request.headers.get('content-length') || 0) > 8192) return json({ error: 'too large' }, 413);
+      let body; try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
+      const u = await userFromRequest(env, request);
+      try {
+        const c = await createCart(env, body, u && u.inviteCode, request.headers.get('cf-connecting-ip'));
+        return json(c, c.error ? 422 : 200);
+      } catch (e) { console.error('cart', e.message); return json({ error: 'The store is not answering. Try again in a moment.' }, 502); }
+    }
+    if (url.pathname === '/api/shopify/order') {
+      // Off until the Worker secret SHOPIFY_WEBHOOK_SECRET is set. Orders hold personal data: never log the body.
+      if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+      const raw = await request.arrayBuffer();
+      if (!(await verifyShopify(env.SHOPIFY_WEBHOOK_SECRET, raw, request.headers.get('x-shopify-hmac-sha256')))) return json({ error: 'not allowed' }, 401);
+      let order; try { order = JSON.parse(new TextDecoder().decode(raw)); } catch { return json({ error: 'bad json' }, 400); }
+      await orderPaid(env, order);
+      return json({ ok: true });
     }
     if (url.pathname === '/api/live') {
       if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);

@@ -323,7 +323,7 @@ export function createHongdae(CITY) {
   cyl(0.015, 0.015, 1.3, iron, { y: 1.2, z: 0.9, parent: stageG }, 6);
   const busker = chibi({ seed: 41, shirt: 0xffffff, pants: 0x1b2a44, shoes: 0x111111, hair: 0x1a1410 });
   busker.position.set(0.4, 0.58, 0.3); busker.scale.setScalar(1.1); stageG.add(busker);
-  const gtr = new THREE.Group(); gtr.position.set(0, 0.85, 0.28); gtr.rotation.z = 0.5; busker.add(gtr);
+  const gtr = new THREE.Group(); gtr.position.set(0, 0.5, 0.24); gtr.rotation.z = 0.5; busker.add(gtr);
   cyl(0.2, 0.2, 0.08, mat(0xb8743f, { roughness: 0.6 }), { rx: Math.PI / 2, parent: gtr }, 16);
   box(0.06, 0.55, 0.04, mat(0x3b2415), { y: 0.35, parent: gtr });
   const SP = 180, spGeo = new THREE.BufferGeometry(), spPos = new Float32Array(SP * 3), spVel = new Float32Array(SP * 3), spLife = new Float32Array(SP);

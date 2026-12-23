@@ -36,8 +36,8 @@ input:focus,select:focus{outline:3px solid var(--red);outline-offset:1px}
 .go:disabled{opacity:.55}
 .ghost{display:inline-grid;place-items:center;min-height:42px;padding:0 16px;border:2px solid var(--black);border-radius:999px;background:#fff;color:var(--black);font:inherit;font-weight:900;font-size:14px;cursor:pointer;text-decoration:none}
 .chars{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-.chars button{border:2px solid #ddd;border-radius:12px;background:#fafafa;font:inherit;padding:8px 4px;cursor:pointer;text-align:center}
-.chars button b{display:block;font-size:14px}.chars button small{font-size:11px;color:#666;font-weight:700}
+.chars button{border:2px solid #ddd;border-radius:12px;background:#fafafa;font:inherit;padding:4px;cursor:pointer}
+.chars button img{display:block;width:100%;height:auto}
 .chars button.on{border-color:var(--red);background:#fff4f4}
 .place{display:flex;justify-content:space-between;align-items:center;background:var(--black);color:#fff;border-radius:16px;padding:14px 16px}
 .place b{font-size:36px;font-weight:900}.place span{color:#bbb;font-weight:700;font-size:13px}
@@ -76,14 +76,14 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     <h2>RSVP <i>now.</i></h2>
     <p class="sub">Get <b id="cSignup">300</b> coins for joining. 100 coins = $1 in KOLLAB City.</p>
     <form id="f" novalidate>
-      <label class="f">Your name <small>(shown on your name tag)</small><input id="fName" maxlength="24" autocomplete="nickname"></label><p class="err" data-err="name"></p>
+      <label class="f">Your name or ID <small>(everyone sees this)</small><input id="fName" maxlength="24" autocomplete="nickname"></label><p class="err" data-err="name"></p>
       <label class="f">Email<input id="fEmail" type="email" maxlength="254" autocomplete="email" inputmode="email"></label><p class="err" data-err="email"></p>
       <label class="f">Your city
         <select id="fCity"><option value="">Choose a city</option><option>Los Angeles</option><option>New York</option><option>Atlanta</option><option>Dallas</option><option>Miami</option><option>Chicago</option><option>Seattle</option><option>Seoul</option><option>Somewhere else</option></select>
       </label><p class="err" data-err="city"></p>
       <label class="f">Phone <small>(optional, +<span id="cSms">100</span> coins for text alerts)</small><input id="fPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel"></label><p class="err" data-err="phone"></p>
       <label class="check" id="smsRow" hidden><input type="checkbox" id="fSms"><span>Yes, text me KOLLAB City reminders and KOLLAB promotions. Up to 4 messages a month. Msg &amp; data rates may apply. Reply STOP to opt out. Consent is not required to RSVP.</span></label><p class="err" data-err="smsConsent"></p>
-      <label class="f">Pick your character</label>
+      <label class="f">Pick your look <small>(you choose once)</small></label>
       <div class="chars" id="chars"></div>
       <label class="check"><input type="checkbox" id="fPrivacy"><span>I have read and accept the <a href="/privacy" target="_blank" rel="noopener">Privacy Terms</a>.</span></label><p class="err" data-err="privacy"></p>
       <button class="go" type="submit" id="go">RSVP</button>
@@ -131,11 +131,12 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
   if (q.get('invite')) store.set('kc.invite', q.get('invite').toUpperCase().slice(0, 8));
   if (q.get('c')) store.set('kc.creator', q.get('c').toUpperCase().slice(0, 16));
   const invite = store.get('kc.invite') || '', creator = store.get('kc.creator') || '';
-  const CH = [['mina', 'Mina', 'Trend Scout'], ['jun', 'Jun', 'Beat Hunter'], ['sora', 'Sora', 'Skin Nerd'], ['hana', 'Hana', 'Island Soul'], ['dohyun', 'Dohyun', 'Collector'], ['yuna', 'Yuna', 'Live Host']];
+  // looks only: no names, people go by what they type above
+  const CH = [['mina', 'Long hair, red bow'], ['jun', 'Cap and headphones'], ['sora', 'Bob hair, bear ears'], ['hana', 'Two buns'], ['dohyun', 'Black beret'], ['yuna', 'Pigtails']];
   let pick = store.get('kc.character') || 'mina', ev = null, me = null;
   function chars() {
     const g = $('chars'); g.textContent = '';
-    CH.forEach(([id, n, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = id === pick ? 'on' : ''; const bb = document.createElement('b'); bb.textContent = n; const s = document.createElement('small'); s.textContent = t; b.append(bb, s); b.onclick = () => { pick = id; chars(); }; g.append(b); });
+    CH.forEach(([id, alt]) => { const b = document.createElement('button'); b.type = 'button'; b.className = id === pick ? 'on' : ''; b.setAttribute('aria-pressed', id === pick); const im = document.createElement('img'); im.src = `/looks/${id}.webp`; im.alt = alt; im.width = 240; im.height = 300; b.append(im); b.onclick = () => { pick = id; chars(); }; g.append(b); });
   }
   chars();
   if (invite) $('byFriend').hidden = false;
@@ -170,7 +171,7 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     add(me.tier);
     $('coins').textContent = `${fmt(me.coins)} coins · $${(me.coins / 100).toFixed(2)}`;
     $('sampleNote').hidden = !r.sample;
-    $('aCal').textContent = '+' + r.calendar; $('aSms').textContent = '+' + r.sms; $('aIg').textContent = '+' + r.igPost; $('aFr').textContent = '+' + r.friendRsvp;
+    $('aCal').textContent = '+' + r.calendar; $('aSms').textContent = '+' + r.sms; $('aIg').textContent = '+' + r.igPost; $('aFr').textContent = '+' + (r.friendRsvp + r.friendEnter);
     $('tCal').classList.toggle('done', me.calendar); $('tSms').classList.toggle('done', me.sms);
     if (ev && ev.set) {
       $('calNote').textContent = laDate(ev.openAt); $('calBtns').hidden = false;
@@ -181,8 +182,8 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     $('tIg').classList.toggle('done', !!ig && ig.status === 'approved');
     $('igRow').hidden = !!ig && ig.status !== 'rejected';
     $('igNote').textContent = !ig ? '' : ig.status === 'pending' ? 'Link received. KOLLAB will check it soon.' : ig.status === 'approved' ? 'Approved. Coins added.' : 'This post could not be approved. You can submit another one.';
-    $('tFr').classList.toggle('done', me.friendRsvps >= r.friendRsvpMax);
-    $('frNote').textContent = `${Math.min(me.friendRsvps, r.friendRsvpMax)} of ${r.friendRsvpMax} friend bonuses earned. Friends who join and make a first purchase earn you +${r.invite} more.`;
+    $('tFr').classList.toggle('done', me.friendEnters >= r.friendRsvpMax);
+    $('frNote').textContent = `+${r.friendRsvp} when a friend joins with your code, +${r.friendEnter} when they walk into the city (up to ${r.friendRsvpMax} friends). ${me.friendRsvps} joined, ${me.friendEnters} came in. Their first order${r.orders ? '' : ' (soon)'} earns you +${r.invite} more.`;
     $('code').textContent = me.inviteCode;
     $('share').hidden = !navigator.share;
     $('enter').hidden = !(ev && (ev.phase === 'open' || ev.phase === 'unset'));
@@ -192,7 +193,7 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
     e.preventDefault();
     const body = { name: $('fName').value.trim(), email: $('fEmail').value.trim(), city: $('fCity').value, phone: $('fPhone').value.trim(), smsConsent: $('fSms').checked, privacyAccepted: $('fPrivacy').checked, character: pick, invite, creator };
     const er = {};
-    if (!body.name) er.name = 'Enter your name.';
+    if (!body.name) er.name = 'Enter your name or ID.';
     if (!/^\S+@\S+\.\S+$/.test(body.email)) er.email = 'Enter a valid email.';
     if (!body.city) er.city = 'Choose your city.';
     if (body.phone && !body.smsConsent) er.smsConsent = 'Check the box to get texts, or leave the phone empty.';
@@ -203,7 +204,7 @@ textarea{width:100%;font:inherit;font-size:13px;border:2px solid #ddd;border-rad
       const r = await fetch('/api/rsvp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok || !out.ok) { errs(out.errors || { form: 'Could not save your RSVP. Please try again.' }); return; }
-      store.set('kc.token', out.token); store.set('kc.character', pick);
+      store.set('kc.token', out.token); store.set('kc.character', out.me.character || pick);
       store.set('kc.profile', JSON.stringify({ name: out.name, email: body.email, city: body.city }));
       me = out.me; paint(); boards(); scrollTo({ top: 0, behavior: 'smooth' });
     } catch { errs({ form: 'Could not save your RSVP. Check your connection.' }); }

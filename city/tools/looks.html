@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Draws the six looks for public/looks/<id>.webp. Run `npx vite`, open /tools/looks.html and save each picture. -->
+<meta charset="utf-8"><title>KOLLAB City looks</title>
+<body><script type="module">
+import * as THREE from 'three';
+import { chibi, applyEnvironment } from '/src/common.js';
+import { LOOKS } from '/src/members.js';
+const W = 480, H = 600;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping;
+const scene = new THREE.Scene(); applyEnvironment(r, scene, 0.5);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c8, 1.6));
+const sun = new THREE.DirectionalLight(0xfff3e6, 2.4); sun.position.set(3, 5, 6); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(19, W / H, 0.1, 50); cam.position.set(0, 1.05, 4.75); cam.lookAt(0, 0.74, 0);
+window.out = {};
+for (const c of LOOKS) {
+  const fig = chibi(c.look); fig.rotation.y = 0.3; scene.add(fig);
+  r.render(scene, cam); window.out[c.id] = r.domElement.toDataURL('image/webp', 0.9); scene.remove(fig);
+  const i = new Image(); i.src = window.out[c.id]; i.width = 240; i.alt = c.alt; document.body.append(i);
+}
+window.done = 1;
+</script></body>

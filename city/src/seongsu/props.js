@@ -396,16 +396,16 @@ export function dressStaff(c) {
   // red collar and cuffs, silver buttons
   const collar = mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 16), red, { y: torsoY + 0.22, rx: Math.PI / 2, parent: body }); collar.scale.set(1.1, 0.9, 1);
   for (let i = 0; i < 3; i++) ball(0.016, silver, { x: 0.035, y: torsoY + 0.12 - i * 0.1, z: 0.125, parent: body }, 6);
-  box(0.3, 0.03, 0.26, red, { y: torsoY - 0.17, parent: body }).scale.z = 0.85; // belt stripe
-  for (const arm of u.arms) mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12), red, { y: -0.34, rx: Math.PI / 2, parent: arm });
-  // cap: black with red band and a small red logo patch
-  const head = u.head;
+  cyl(0.184, 0.184, 0.03, red, { y: torsoY - 0.14, parent: body }, 24).scale.z = 0.72; // belt stripe
+  for (const arm of u.arms) mesh(new THREE.TorusGeometry(0.052, 0.012, 6, 14), red, { y: -0.215, rx: Math.PI / 2, parent: arm });
+  // cap: black with red band and a small red logo patch, worn over the staff member's own hair
+  const head = u.head, cap = new THREE.Group();
+  cap.position.set(0, 0.2, -0.01); cap.rotation.x = -0.12; head.add(cap);
   const capM = mat(0x0f0f10, { roughness: 0.6 });
-  mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.2, 22), capM, { y: 0.3, parent: head });
-  mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.06, 22), red, { y: 0.22, parent: head });
-  const brim = cyl(0.2, 0.2, 0.025, capM, { y: 0.2, z: 0.36, parent: head }, 16); brim.scale.z = 0.6;
-  const logo = textCanvas(64, 32, (g, w, h) => { g.fillStyle = '#DC1F26'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 13px NanumSquare, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KOLLAB', w / 2, h / 2 + 1); });
-  mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshStandardMaterial({ map: logo, roughness: 0.6 }), { y: 0.31, z: 0.365, parent: head, cast: false });
-  if (u.hairCap) u.hairCap.visible = false;
+  mesh(new THREE.CylinderGeometry(0.4, 0.405, 0.24, 28), capM, { y: 0.16, parent: cap });
+  mesh(new THREE.CylinderGeometry(0.412, 0.412, 0.06, 28), red, { y: 0.04, parent: cap });
+  const brim = cyl(0.24, 0.24, 0.028, capM, { y: 0.015, z: 0.36, rx: 0.12, parent: cap }, 20); brim.scale.z = 0.62;
+  const logo = textCanvas(128, 48, (g, w, h) => { g.fillStyle = '#DC1F26'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 25px NanumSquare, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KOLLAB', w / 2, h / 2 + 1); });
+  mesh(new THREE.PlaneGeometry(0.24, 0.09), new THREE.MeshStandardMaterial({ map: logo, roughness: 0.6 }), { y: 0.15, z: 0.412, parent: cap, cast: false });
   return c;
 }

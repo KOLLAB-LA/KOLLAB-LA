@@ -13,7 +13,7 @@ export function validate(body) {
   const phoneRaw = clean(body.phone, 30);
   const phone = phoneRaw.replace(/[^\d+]/g, '');
   const errors = {};
-  if (name.length < 1) errors.name = 'Enter your name.';
+  if (name.length < 1) errors.name = 'Enter your name or ID.';
   if (!EMAIL.test(email)) errors.email = 'Enter a valid email.';
   if (!CITIES.includes(city)) errors.city = 'Choose your city.';
   if (phoneRaw && !/^\+?\d{7,15}$/.test(phone)) errors.phone = 'Enter a valid phone number or leave it empty.';

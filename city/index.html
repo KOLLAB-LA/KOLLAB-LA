@@ -44,7 +44,7 @@
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="enTitle">Check in at <i>the gate.</i></h2>
   <form id="entryForm" novalidate>
-    <label class="f">Your name <small>(shown on your name tag)</small>
+    <label class="f">Your name or ID <small>(everyone sees this)</small>
       <input name="name" id="fName" maxlength="24" autocomplete="nickname" required>
     </label>
     <p class="err" data-err="name"></p>
@@ -80,11 +80,10 @@
 
 <section class="sheet chars" id="charSheet" hidden role="dialog" aria-labelledby="chTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
-  <h2 id="chTitle">Who are <i>you today?</i></h2>
-  <p class="small">Pick your KOLLAB City character. You can change it later in My KOLLAB.</p>
+  <h2 id="chTitle">Pick <i>your look.</i></h2>
+  <p class="small">You choose once, so take your time. Your own name goes on next.</p>
   <div class="chargrid" id="charGrid"></div>
-  <div id="charCard"></div>
-  <button class="go" type="button" id="charGo">Play as Mina</button>
+  <button class="go" type="button" id="charGo">This is me</button>
 </section>
 
 <section class="sheet profile" id="meSheet" hidden role="dialog" aria-labelledby="meTitle">
@@ -111,6 +110,7 @@
   </button>
 </nav>
 <div class="labels" id="labels" aria-hidden="true"></div>
+<div class="labels" aria-hidden="true"><div class="myname" id="myName" hidden></div></div>
 <div class="stick" id="stick" hidden aria-hidden="true"><i></i></div>
 <div class="zoombtns" id="zoomBtns" hidden>
   <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
@@ -129,7 +129,8 @@
 
 <section class="panel" id="shopPanel" hidden role="dialog" aria-labelledby="spTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
-  <div class="shophead"><span class="tag">Sample</span><span class="cat" id="spCat"></span></div>
+  <div class="shophead"><span class="tag" id="spTag" hidden>Sample</span><span class="cat" id="spCat"></span></div>
+  <div id="spList">
   <h2 id="spTitle"></h2>
   <button type="button" class="votebtn" id="spVote">♡ Best shop</button>
   <div class="popup" id="spPopup" hidden>POP-UP ENDS IN <b id="spPopupT">--:--:--</b></div>
@@ -137,8 +138,10 @@
     <div class="screen"><span class="onair"><i></i>LIVE</span><p>Host video goes here<br><small>Sample: the real show connects later</small></p></div>
     <div class="liveinfo"><b id="spLiveT"></b><a class="watch" id="spWatch" target="_blank" rel="noopener" hidden>Watch on TikTok</a><span class="nolink" id="spNoLink">Live link not set yet</span></div>
   </div>
-  <p class="small">Inside the shop: sample products. Real brands and Shopify products come next.</p>
+  <p class="small" id="spNote"></p>
   <div class="items" id="spItems"></div>
+  </div>
+  <div class="quick" id="spDetail" hidden></div>
 </section>
 
 <section class="sheet" id="listSheet" hidden role="dialog" aria-labelledby="lsTitle">
@@ -159,8 +162,22 @@
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="ctTitle">Your <i>bag.</i></h2>
   <ul class="cartlist" id="cartList"></ul>
-  <p class="small">Sample bag. Checkout opens when the shops connect to Shopify.</p>
-  <button class="go" type="button" disabled>Checkout coming soon</button>
+  <div id="ctFoot">
+    <p class="ctsum"><span>Subtotal</span><b id="ctSum"></b></p>
+    <p class="small">Shipping and tax are added at checkout. A small checkout window opens and the city stays right here.</p>
+  </div>
+  <button class="go" type="button" id="ctGo">Checkout</button>
+  <p class="err" id="ctMsg" role="status"></p>
+  <a class="small" id="ctLink" target="_blank" rel="noopener" hidden>Open checkout in a new tab</a>
+</section>
+
+<section class="sheet" id="thanksSheet" hidden role="dialog" aria-labelledby="tyTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="tyTitle">Thank <i>you!</i></h2>
+  <p id="tyNo"></p>
+  <p class="small">Your receipt is on its way by email.</p>
+  <p class="small" id="tyCoins" hidden>Your coins land here as soon as the payment is confirmed.</p>
+  <button class="go" type="button" id="tyGo">Back to the city</button>
 </section>
 
 <section class="sheet" id="ferrySheet" hidden role="dialog" aria-labelledby="frTitle">

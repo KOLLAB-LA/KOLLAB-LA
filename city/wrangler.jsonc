@@ -38,6 +38,13 @@
     "COINS_IG_POST": "200",
     "COINS_FRIEND_RSVP": "100",
     "COINS_FRIEND_RSVP_MAX": "5",
+    // Bringing a friend pays the most (Chloe, Dec 23): FRIEND_RSVP when they join + FRIEND_ENTER when they walk in = 500,
+    // then COINS_INVITE on their first order. Keep every other single reward below 500.
+    "COINS_FRIEND_ENTER": "400",
+    "COINS_TOGETHER": "50",
+    "COINS_TOGETHER_MAX": "5",
+    "COINS_PER_DOLLAR_SPENT": "5",
+    "COINS_ORDER_MAX": "400",
     "COINS_VOTE": "20",
     "COINS_CONFIRMED": "no",
     "FOUNDERS_LIMIT": "100",
@@ -62,5 +69,7 @@
   ,
   // Visitor sign-ins (name, email, city, optional phone). Personal data: never log it.
   "kv_namespaces": [{ "binding": "VISITORS", "id": "3946ac04405441249d76f82ae7aecb38" }]
+  // SHOPIFY_WEBHOOK_SECRET is a secret too: the signing secret of the "Order payment" webhook that points to /api/shopify/order.
+  // Without it purchases give no coins and the page says "soon".
   // PREVIEW_KEY is a secret: set it with `wrangler secret put PREVIEW_KEY`.
 }

@@ -8,7 +8,8 @@ import { CITY as CHEONGDAM } from './cities/cheongdam.js';
 import { CITY as JEJU } from './cities/jeju.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
-import { setupMembers, charById, doorSound, unlockAudio } from './members.js';
+import { setupShop } from './shop.js';
+import { setupMembers, lookById, doorSound, unlockAudio } from './members.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -47,7 +48,7 @@ addEventListener('resize', resize); resize();
 
 // ---------- sheets ----------
 function openSheet(id) { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = s.id !== id)); }
-function closeSheets() { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = true)); if (village) village.focusOn(null); members?.shopClosed(); }
+function closeSheets() { document.querySelectorAll('.sheet,.panel').forEach((s) => (s.hidden = true)); if (village) village.focusOn(null); members?.shopClosed(); shop?.close(); }
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 
@@ -70,11 +71,11 @@ function addGateKey(m) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 18), red); ring.position.y = 0.05; key.add(ring);
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.018), red); shaft.position.y = -0.04; key.add(shaft);
   const bit = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, 0.018), red); bit.position.set(0.018, -0.085, 0); key.add(bit);
-  key.position.set(0.06, 0.86, 0.13); m.add(key);
+  key.scale.setScalar(0.75); key.position.set(0.075, 0.49, 0.135); m.userData.body.add(key);
 }
 function makeMe(charId) {
-  const m = chibi(charById(charId).look);
-  m.scale.setScalar(1.15);
+  const m = chibi(lookById(charId).look);
+  m.scale.setScalar(1.25);
   if (members && members.items().includes('gatekey')) addGateKey(m);
   if (player.name) addNameTag(m, player.name);
   return m;
@@ -82,18 +83,10 @@ function makeMe(charId) {
 // the browser only lets a page play sound after a tap
 addEventListener('pointerdown', unlockAudio, { capture: true });
 const members = setupMembers({
-  store, $, openSheet, closeSheets, villages: VILLAGES,
+  store, $, openSheet, closeSheets,
   currentVillage: () => (active === gate ? null : villageId),
-  canSail: () => active !== gate && !riding,
-  sail: (id) => { const v = CITY.villages.find((x) => x.id === id) || { id, name: id.toUpperCase(), note: '', open: true }; sailTo({ ...v, open: true }); },
-  onCharacter: (id) => {
-    if (!me) return;
-    const parent = me.parent, pos = me.position.clone(), ry = me.rotation.y;
-    if (parent) parent.remove(me);
-    me = makeMe(id); me.position.copy(pos); me.rotation.y = ry;
-    if (parent) parent.add(me);
-  },
 });
+const shop = setupShop({ $, store, openSheet, closeSheets, members });
 let CITY = VILLAGES[villageId].city;
 async function loadStatus() {
   const q = new URLSearchParams();
@@ -320,7 +313,7 @@ form.addEventListener('submit', async (e) => {
     character: members.character(), invite: members.invite(), village: villageId,
   };
   const errors = {};
-  if (!body.name) errors.name = 'Enter your name.';
+  if (!body.name) errors.name = 'Enter your name or ID.';
   if (!/^\S+@\S+\.\S+$/.test(body.email)) errors.email = 'Enter a valid email.';
   if (!body.city) errors.city = 'Choose your city.';
   if (body.phone && !body.smsConsent) errors.smsConsent = 'Check the box to get texts, or leave the phone empty.';
@@ -361,7 +354,6 @@ function startOpening() {
 // ---------- Seongsu ----------
 const labels = new Map();
 let cityState = null, hoverId = null;
-const cart = (() => { try { return JSON.parse(store.get('kc.cart') || '[]'); } catch { return []; } })();
 
 let cityTimer = null;
 function enterVillage(create, arrived = false) {
@@ -383,7 +375,7 @@ function enterVillage(create, arrived = false) {
   $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
   $('tools').hidden = false; $('zoomBtns').hidden = false;
   buildLabels();
-  updateCartCount();
+  $('myName').textContent = player.name; $('myName').hidden = !player.name;
   resize();
   const forced = params.get('sky');
   village.setSky(forced === 'evening' ? 'evening' : 'day', true);
@@ -482,6 +474,11 @@ function placeLabels() {
     const x = (lv.x * 0.5 + 0.5) * innerWidth, y = (-lv.y * 0.5 + 0.5) * innerHeight;
     el.style.transform = `translate(${x | 0}px, ${y | 0}px) translate(-50%, -100%)`;
   }
+  // your own name floats over your head (the camera is behind you, so the chest tag is out of sight)
+  if (player.name) {
+    me.getWorldPosition(lv); lv.y += 1.98; lv.project(camera);
+    $('myName').style.transform = `translate(${((lv.x * 0.5 + 0.5) * innerWidth) | 0}px, ${((-lv.y * 0.5 + 0.5) * innerHeight) | 0}px) translate(-50%, -100%)`;
+  }
 }
 
 // shop list
@@ -497,15 +494,6 @@ function openList() {
   openSheet('listSheet');
 }
 $('listBtn').addEventListener('click', openList);
-
-// cart (sample, kept on this device only)
-function updateCartCount() { $('cartCount').hidden = !cart.length; $('cartCount').textContent = String(cart.length); store.set('kc.cart', JSON.stringify(cart)); }
-$('cartBtn').addEventListener('click', () => {
-  const ul = $('cartList'); ul.textContent = '';
-  if (!cart.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Your bag is empty.'; ul.append(li); }
-  cart.forEach(([shop, name, price]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = `${name} \u00b7 ${shop}`; b.textContent = price; li.append(a, b); ul.append(li); });
-  openSheet('cartSheet');
-});
 
 // ---------- walking ----------
 let walk = null, walkT = 0;
@@ -590,18 +578,8 @@ function openShop(id) {
     $('spWatch').hidden = !l.url; $('spNoLink').hidden = !!l.url; if (l.url) $('spWatch').href = l.url;
   }
   $('spPopup').hidden = !s.popup; tickPopup();
-  const box = $('spItems'); box.textContent = '';
-  s.items.forEach(([name, price, col]) => {
-    const it = document.createElement('div'); it.className = 'item';
-    const sw = document.createElement('div'); sw.className = 'sw'; sw.style.background = col + '33';
-    const bottle = document.createElement('span'); bottle.style.background = col; sw.append(bottle);
-    const b = document.createElement('b'); b.textContent = name;
-    const sm = document.createElement('small'); sm.textContent = price + ' \u00b7 Sample';
-    const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Add to bag';
-    bt.addEventListener('click', () => { cart.push([s.name, name, price]); updateCartCount(); bt.textContent = 'Added'; bt.classList.add('added'); });
-    it.append(sw, b, sm, bt); box.append(it);
-  });
   openSheet('shopPanel');
+  shop.open(s);
   members.shopOpened(id, !!(l && l.status === 'live'));
   const vb = $('spVote'); vb.hidden = !store.get('kc.token'); vb.classList.toggle('on', members.votedFor() === id); vb.textContent = members.votedFor() === id ? '♥ My best shop' : '♡ Vote best shop';
   if (walking()) { village.follow.yawGoal = me.rotation.y + Math.PI; lastLook = -1e9; }
@@ -699,6 +677,7 @@ $('spVote').addEventListener('click', async () => { if (!panelShop) return; cons
 // jump to any open village from anywhere (the ferry still works too)
 $('villagesBtn').addEventListener('click', () => { if (!riding) openFerry(); });
 window.__kc = {
+  shop, members,
   setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
   goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),

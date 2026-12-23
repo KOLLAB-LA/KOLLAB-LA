@@ -1,24 +1,17 @@
-// Members UI: character picker, "My KOLLAB" profile (Me · Coins · Explore · Live · Friends),
+// Members UI: one-time look picker, "My KOLLAB" profile (Me · Coins · Friends),
 // coin toasts, friend invites and the door sound. Coins are only ever given by the server.
-import * as THREE from 'three';
-import { chibi } from './common.js';
 
-// Six KOLLAB City characters, in brand colors (red, black, white, silver).
-export const CHARACTERS = [
-  { id: 'mina', name: 'Mina', title: 'The Trend Scout', village: 'Seongsu', likes: ['New pop-ups', 'Glass skin', 'Iced oat latte'], quote: 'First in line, every Saturday.',
-    look: { seed: 7, shirt: 0xDC1F26, pants: 0x0A0A0A, hair: 0x2a1d16, long: true } },
-  { id: 'jun', name: 'Jun', title: 'The Beat Hunter', village: 'Hongdae', likes: ['Vinyl', 'Street fashion', 'Late-night live sets'], quote: 'If there is a stage, I am there.',
-    look: { seed: 11, shirt: 0x0A0A0A, pants: 0x3a3a3a, hair: 0x111111, cap: 0xDC1F26, headphones: true } },
-  { id: 'sora', name: 'Sora', title: 'The Skin Nerd', village: 'Cheongdam', likes: ['Serums', 'Ingredient lists', 'Sheet-mask Sundays'], quote: 'Read the label, then fall in love.',
-    look: { seed: 23, shirt: 0xffffff, pants: 0xD3D3D3, hair: 0x3b2a20, long: true, shoes: 0x0A0A0A } },
-  { id: 'hana', name: 'Hana', title: 'The Island Soul', village: 'Jeju', likes: ['Camellia oil', 'Sunrise yoga', 'Green tea'], quote: 'Slow beauty, ocean air.',
-    look: { seed: 31, shirt: 0xD3D3D3, pants: 0xffffff, hair: 0x1d1410, long: true, backpack: 0xDC1F26 } },
-  { id: 'dohyun', name: 'Dohyun', title: 'The Collector', village: 'Euljiro', likes: ['Limited drops', 'Risograph prints', 'Vintage finds'], quote: 'The rare ones are worth the walk.',
-    look: { seed: 43, shirt: 0x0A0A0A, pants: 0x0A0A0A, hair: 0x15100c, backpack: 0xD3D3D3, shoes: 0xDC1F26 } },
-  { id: 'yuna', name: 'Yuna', title: 'The Live Host', village: 'Seongsu', likes: ['Going live', 'Lip tints', 'Meeting fans'], quote: 'Say hi in the chat!',
-    look: { seed: 57, shirt: 0xDC1F26, pants: 0xffffff, hair: 0x5a3a26, long: true, shoes: 0xDC1F26 } },
+// Six looks in brand colors (red, black, white, silver). A look has no name or story of its own:
+// everyone goes by the name they typed at the gate. The ids are only storage keys.
+export const LOOKS = [
+  { id: 'mina', alt: 'Long hair, red bow', look: { seed: 7, style: 'long', hair: 0x4a2f25, shirt: 0xDC1F26, skirt: 0xffffff, shoes: 0xDC1F26, bow: 0xDC1F26, skin: 0xffe0cc } },
+  { id: 'jun', alt: 'Short hair, cap and headphones', look: { seed: 11, style: 'short', hair: 0x17120f, shirt: 0x141414, pants: 0x3a3a3a, cap: 0xDC1F26, headphones: 0xD3D3D3, hoodie: true, skin: 0xf7cfae, eyes: '#5a3a2a' } },
+  { id: 'sora', alt: 'Bob hair, bear ears', look: { seed: 23, style: 'bob', hair: 0x241a17, shirt: 0xffffff, pants: 0xD3D3D3, hoodie: true, shoes: 0x141414, ears: 0xffffff, heart: 0xDC1F26, skin: 0xffe0cc } },
+  { id: 'hana', alt: 'Two buns, red backpack', look: { seed: 31, style: 'buns', hair: 0x6b4330, shirt: 0xE9E9E9, skirt: 0xDC1F26, backpack: 0xDC1F26, skin: 0xf2c3a0 } },
+  { id: 'dohyun', alt: 'Short hair, black beret', look: { seed: 43, style: 'short', hair: 0x7a5236, shirt: 0xffffff, pants: 0x141414, beret: 0x141414, backpack: 0xD3D3D3, shoes: 0xDC1F26, skin: 0xe0ab84, eyes: '#4a3426' } },
+  { id: 'yuna', alt: 'Pigtails, heart clip', look: { seed: 57, style: 'twin', hair: 0x1d1513, shirt: 0x141414, skirt: 0xDC1F26, shoes: 0x141414, clip: 0xDC1F26, skin: 0xffd9bf } },
 ];
-export const charById = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
+export const lookById = (id) => LOOKS.find((c) => c.id === id) || LOOKS[0];
 
 const VILLAGE_META = {
   seongsu: { name: 'Seongsu', ko: '성수', note: 'Pop-up street by the river', x: 52, y: 58 },
@@ -39,33 +32,8 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const dollars = (c) => '$' + (c / 100).toFixed(2);
 
-// ---------- character thumbnails (drawn once, offscreen) ----------
-let thumbs = null;
-function renderThumbs() {
-  if (thumbs) return thumbs;
-  thumbs = {};
-  try {
-    const W = 240, H = 300;
-    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace;
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc6c0, 2.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 3, 4); scene.add(sun);
-    const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 50); cam.position.set(0.9, 1.25, 4.6); cam.lookAt(0, 0.82, 0);
-    for (const c of CHARACTERS) {
-      const fig = chibi(c.look); fig.rotation.y = -0.35; scene.add(fig);
-      r.render(scene, cam); thumbs[c.id] = r.domElement.toDataURL('image/png');
-      scene.remove(fig); fig.traverse((o) => o.geometry && o.geometry.dispose());
-    }
-    r.dispose(); r.forceContextLoss?.();
-  } catch { /* no WebGL: cards show initials */ }
-  return thumbs;
-}
-function avatarImg(id, cls = 'av') {
-  const t = renderThumbs()[id];
-  if (t) { const i = el('img', cls); i.src = t; i.alt = ''; return i; }
-  const d = el('span', cls + ' noimg', charById(id).name[0]); return d;
-}
+// Pictures of the looks (public/looks, made with tools/looks.html; remake them when a look changes)
+function avatarImg(id, cls = 'av') { const i = el('img', cls); i.src = `/looks/${lookById(id).id}.webp`; i.alt = ''; return i; }
 
 // ---------- door sound (made in the browser, no audio file) ----------
 let actx = null;
@@ -111,7 +79,7 @@ let localStorageSafe = () => null;
 
 // ---------- setup ----------
 export function setupMembers(deps) {
-  const { store, $, openSheet, closeSheets, villages, sail, currentVillage, onCharacter, canSail } = deps;
+  const { store, $, openSheet, closeSheets, currentVillage } = deps;
   localStorageSafe = (k) => store.get(k);
   let me = null;
   const token = () => store.get('kc.token');
@@ -146,38 +114,32 @@ export function setupMembers(deps) {
     } catch { return null; }
   }
   function setMe(m) { if (!m) return; const before = me ? me.coins : null; me = m; paintMeBtn(); if (!$('meSheet').hidden) renderTab(); return before; }
+  // coins that arrived because of a friend or an order
+  let queue = Promise.resolve();
+  function announce(extra) {
+    (extra || []).forEach((x) => { queue = queue.then(() => new Promise((ok) => { coinSound(); showToast(`+${fmt(x.coins)} coins`, x.note); setTimeout(ok, 2600); })); });
+  }
+  async function refresh() { const m = await api('/api/me'); if (m && !m.locked) { setMe(m); announce(m.extra); } return m; }
   async function earn(type, ref) {
     const out = await api('/api/earn', { type, ref });
     if (!out || !out.me) return;
-    setMe(out.me);
+    setMe(out.me); announce(out.extra);
     const labels = { shop: 'New shop visited', village: `First trip to ${VILLAGE_META[ref]?.name || ref}`, live: 'Watched a live show', vote: 'Thanks for voting', secret: 'Secret code', calendar: 'Added to calendar' };
     if (out.coins > 0) { coinSound(); showToast(`+${fmt(out.coins)} coins`, labels[type]); }
     else if (out.stamped) showToast('New passport stamp', STAMP_META[type === 'live' ? 'live' : type === 'vote' ? 'vote' : ref]?.[0]);
     return out;
   }
 
-  // ----- character picker -----
-  let picked = store.get('kc.character') || 'mina', afterPick = null;
+  // ----- look picker: shown once, before the first check-in. No names here; people type their own. -----
+  let picked = store.get('kc.character') || LOOKS[0].id, afterPick = null;
   function renderPicker() {
     const grid = $('charGrid'); grid.textContent = '';
-    for (const c of CHARACTERS) {
-      const b = el('button', 'char' + (c.id === picked ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', c.id === picked);
-      b.append(avatarImg(c.id), el('b', null, c.name), el('small', null, c.title));
+    for (const c of LOOKS) {
+      const b = el('button', 'char' + (c.id === picked ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', c.id === picked); b.setAttribute('aria-label', c.alt);
+      b.append(avatarImg(c.id));
       b.addEventListener('click', () => { picked = c.id; renderPicker(); });
       grid.append(b);
     }
-    const c = charById(picked), card = $('charCard'); card.textContent = '';
-    card.append(infoCard(c));
-    $('charGo').textContent = `Play as ${c.name}`;
-  }
-  function infoCard(c) {
-    const wrap = el('div', 'info');
-    const h = el('div', 'infohead'); h.append(el('b', null, c.name), el('span', null, c.title)); wrap.append(h);
-    const dl = el('dl');
-    const row = (k, v) => { dl.append(el('dt', null, k), el('dd', null, v)); };
-    row('Favorite village', c.village); row('Likes', c.likes.join(' · '));
-    wrap.append(dl, el('q', null, c.quote));
-    return wrap;
   }
   $('charGo').addEventListener('click', () => {
     store.set('kc.character', picked); paintMeBtn();
@@ -191,7 +153,7 @@ export function setupMembers(deps) {
   meBtn.addEventListener('click', openProfile);
   async function openProfile() {
     openSheet('meSheet'); renderTab();
-    const m = await api('/api/me'); if (m) setMe(m);
+    await refresh();
   }
   function renderTab() {
     document.querySelectorAll('#meTabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -205,12 +167,10 @@ export function setupMembers(deps) {
   function section(box, title, sub) { const s = el('section', 'msec'); s.append(el('h3', null, title)); if (sub) s.append(el('p', 'sub', sub)); box.append(s); return s; }
 
   function tabMe(box) {
-    const c = charById(me.character);
     const hero = el('div', 'mhero');
-    const av = el('button', 'mav'); av.type = 'button'; av.title = 'Change character'; av.append(avatarImg(c.id, 'big'), el('span', 'edit', 'Change'));
-    av.addEventListener('click', () => pickCharacter(async (id) => { const m = await api('/api/me', { character: id }); if (m) setMe(m); onCharacter(id); openSheet('meSheet'); tab = 'me'; renderTab(); }));
+    const av = el('div', 'mav'); av.append(avatarImg(me.character, 'big'));
     const who = el('div', 'mwho');
-    who.append(el('h3', null, me.name), el('p', 'msub', `${c.name} · ${c.title}`));
+    who.append(el('h3', null, me.name), el('p', 'msub', me.city));
     hero.append(av, who); box.append(hero);
 
     const got = me.stampList.filter((s) => me.stamps[s]).length;
@@ -263,7 +223,11 @@ export function setupMembers(deps) {
     const P = me.popup, vil = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'].filter((v) => me.stamps[v]).length;
     const ig = me.igPosts.some((x) => x.status === 'approved') ? 'done' : me.igPosts.some((x) => x.status === 'pending') ? 'Checking' : '';
     // [icon, coins, name, done?, progress note]
+    const F = r.friendRsvpMax, friendAll = r.friendRsvp + r.friendEnter;
     const missions = [
+      ['👯', friendAll, 'Bring a friend', me.friendEnters >= F, `${Math.min(me.friendEnters, F)}/${F} friends came in`, 'best'],
+      ['🤝', r.together, 'Be here with a friend', P.together >= r.togetherMax, `${P.together}/${r.togetherMax} · you both get coins`],
+      ['🛒', `${r.perDollarSpent} per $1`, 'Buy something', false, r.orders ? `Up to ${fmt(r.orderMax)} per order` : 'Coins for orders start soon'],
       ['🎟️', r.checkin, 'Check in today', P.checkin, ''],
       ['🌸', r.village, 'Visit all 5 villages', vil >= 5, `${vil}/5`],
       ['🛍️', r.shop, 'Open a new shop', false, P.shops ? `${P.shops} so far` : 'Every shop'],
@@ -271,14 +235,14 @@ export function setupMembers(deps) {
       ['❤️', r.vote, 'Vote best shop', !!me.vote, ''],
       ['📅', r.calendar, 'Add to calendar', me.calendar, ''],
       ['📸', r.igPost, 'Post on Instagram', ig === 'done', ig === 'Checking' ? 'Checking' : ''],
-      ['👯', r.friendRsvp, 'Invite friends', me.friendRsvps >= 5, `${Math.min(me.friendRsvps, 5)}/5`],
     ];
     const todo = missions.filter((m) => !m[3]), done = missions.filter((m) => m[3]);
-    const row = ([ic, n, t, ok, note]) => {
-      const d = el('div', 'mis' + (ok ? ' done' : ''));
+    const row = ([ic, n, t, ok, note, cls]) => {
+      const d = el('div', 'mis' + (ok ? ' done' : cls ? ' ' + cls : ''));
       d.append(el('span', 'ic', ic));
       const tx = el('div', 'mt'); tx.append(el('b', null, t)); if (note && !ok) tx.append(el('small', null, note)); d.append(tx);
-      d.append(ok ? el('span', 'ok', '✓ Completed') : el('span', 'amt', '+' + fmt(n)));
+      d.append(ok ? el('span', 'ok', '✓ Completed') : el('span', 'amt', '+' + (typeof n === 'number' ? fmt(n) : n)));
+      if (cls && !ok) { d.setAttribute('role', 'button'); d.tabIndex = 0; d.addEventListener('click', () => { tab = 'friends'; renderTab(); }); }
       return d;
     };
     box.append(el('h4', 'mh', `Missions · ${done.length}/${missions.length} done` + (r.sample ? ' · sample' : '')));
@@ -334,10 +298,15 @@ export function setupMembers(deps) {
       row.append(sh);
     }
     box.append(row);
-    const n = Math.min(me.friendRsvps, me.rules.friendRsvpMax);
+    const R = me.rules, n = Math.min(me.friendEnters, R.friendRsvpMax);
     const dots = el('div', 'dots');
-    for (let i = 0; i < me.rules.friendRsvpMax; i++) dots.append(el('i', i < n ? 'on' : ''));
-    const d = el('div', 'level'); d.append(el('span', null, `+${fmt(me.rules.friendRsvp)} coins per friend`), dots); box.append(d);
+    for (let i = 0; i < R.friendRsvpMax; i++) dots.append(el('i', i < n ? 'on' : ''));
+    const d = el('div', 'level'); d.append(el('span', null, `+${fmt(R.friendRsvp + R.friendEnter)} coins per friend`), dots); box.append(d);
+    const steps = el('div', 'fsteps');
+    [['Joins', R.friendRsvp], ['Walks in', R.friendEnter], ['First order' + (R.orders ? '' : ' (soon)'), R.invite], ['Here together', R.together]]
+      .forEach(([t, c]) => { const x = el('div'); x.append(el('b', null, '+' + fmt(c)), el('small', null, t)); steps.append(x); });
+    box.append(steps);
+    if (R.sample) box.append(el('p', 'msub', 'Sample amounts'));
 
     box.append(el('h4', 'mh', 'Rooms'));
     const rooms = el('div', 'rooms2');
@@ -352,7 +321,7 @@ export function setupMembers(deps) {
     if (me.invites.length) {
       box.append(el('h4', 'mh', `Friends (${me.invites.length})`));
       const ul = el('ul', 'ledger');
-      me.invites.forEach((x) => { const li = el('li'); li.append(el('span', null, x.name), el('small', null, x.city || '')); ul.append(li); });
+      me.invites.forEach((x) => { const li = el('li'); li.append(el('span', null, x.name), el('small', null, x.city || ''), el('b', 'st', x.status === 'entered' ? 'Came in' : 'Joined')); ul.append(li); });
       box.append(ul);
     }
   }
@@ -381,13 +350,13 @@ export function setupMembers(deps) {
       if (d.getUTCMinutes() === ev.dropMinute && now - lastDropShown > 120000) { lastDropShown = now; coinSound(); showToast('The drop is open', 'Limited items for the next hour'); }
     } else banner.hidden = true;
   }, 1000);
-  setInterval(() => { if (me && currentVillage() && !document.hidden) api('/api/earn', { type: 'ping', ref: '' }); }, 60000);
+  setInterval(() => { if (me && currentVillage() && !document.hidden) earn('ping', ''); }, 60000);
 
   paintMeBtn();
-  if (token()) api('/api/me').then(setMe);
+  if (token()) refresh();
 
   return {
-    pickCharacter, earn, setMe, shopOpened, shopClosed, openProfile, items: () => me?.items || [],
+    pickCharacter, earn, refresh, buysPay: () => !!me?.rules?.orders, shopOpened, shopClosed, openProfile, items: () => me?.items || [],
     vote: async (shopId) => { if (!me) return null; const out = await earn('vote', shopId); return out; },
     votedFor: () => me?.vote || null,
     character: () => me?.character || store.get('kc.character') || 'mina',

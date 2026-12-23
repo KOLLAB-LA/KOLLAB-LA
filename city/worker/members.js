@@ -7,8 +7,10 @@
 // Storage: VISITORS KV. Every member key starts with the season prefix (MEMBER_SEASON) so a test season can be left
 // behind without deleting anything. Personal data: never log it.
 //   <s>user:<uid>  (metadata = small summary for dashboards)  <s>email:<sha>  <s>tok:<sha>  <s>code:<KC-XXXX>
+//   <s>grant:<uid>:<id>  coins waiting for a member because of someone else (friend, order); paid in once on their next visit
 //   <s>count:members  <s>count:rsvp   <s>creator:<CODE>  <s>pending:ig:<uid>:<n>
 
+// Look ids (storage keys only). A look is chosen once at the first check-in and stays; people are known by their own name.
 export const CHARACTERS = ['mina', 'jun', 'sora', 'hana', 'dohyun', 'yuna'];
 export const VILLAGE_IDS = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'];
 export const STAMPS = [...VILLAGE_IDS, 'live', 'friend', 'vote', 'opening', 'qr'];
@@ -38,7 +40,12 @@ export function coinRules(env) {
     friendRsvp: n('COINS_FRIEND_RSVP', 100), friendRsvpMax: n('COINS_FRIEND_RSVP_MAX', 5),
     checkin: n('COINS_CHECKIN', 100), shop: n('COINS_SHOP', 20), village: n('COINS_VILLAGE', 100),
     live: n('COINS_LIVE', 50), liveMax: n('COINS_LIVE_MAX', 300), vote: n('COINS_VOTE', 20),
-    invite: n('COINS_INVITE', 500), passport: n('COINS_PASSPORT', 200), passportAt: 5,
+    // Bringing a friend is always the biggest single reward: 100 when they join + 400 when they walk into the city,
+    // and 500 more on their first order.
+    friendEnter: n('COINS_FRIEND_ENTER', 400), invite: n('COINS_INVITE', 500),
+    together: n('COINS_TOGETHER', 50), togetherMax: n('COINS_TOGETHER_MAX', 5),
+    perDollarSpent: n('COINS_PER_DOLLAR_SPENT', 5), orderMax: n('COINS_ORDER_MAX', 400), orders: !!env.SHOPIFY_WEBHOOK_SECRET,
+    passport: n('COINS_PASSPORT', 200), passportAt: 5,
     founders: n('FOUNDERS_LIMIT', 100), waitlistBump: n('WAITLIST_BUMP', 20),
   };
 }
@@ -110,6 +117,71 @@ function stamp(u, env, now, id) {
   return true;
 }
 
+// ---------- coins that come from someone else ----------
+// Two people's actions can land at the same second, so nobody ever writes into another member's record.
+// Instead a small "grant" is left for them, and their own next visit pays it in exactly once.
+async function leaveGrant(env, uid, id, g) { await env.VISITORS.put(`${P(env)}grant:${uid}:${id}`, JSON.stringify(g), { expirationTtl: 60 * 60 * 24 * 365 }); }
+export async function collectGrants(env, u) {
+  const pre = `${P(env)}grant:${u.id}:`, r = await env.VISITORS.list({ prefix: pre, limit: 50 });
+  if (!r.keys.length) return [];
+  const now = Date.now(), rules = coinRules(env), paid = [], add = (coins, type, note, o) => { const a = give(u, env, now, coins, type, note, o); if (a) paid.push({ coins: a, note }); };
+  u.grants = u.grants || [];
+  // friends first, so a friend's later steps find them in the list
+  const old = [], keys = r.keys.sort((a, b) => b.name.includes(':join-') - a.name.includes(':join-'));
+  for (const k of keys) {
+    const id = k.name.slice(pre.length);
+    // Already in the saved record: safe to throw away. (Deleting right after paying could lose it if two requests overlap.)
+    if (u.grants.includes(id)) { old.push(k.name); continue; }
+    let g; try { g = JSON.parse(await env.VISITORS.get(k.name)); } catch { g = null; }
+    if (!g) continue;
+    u.grants = [id, ...u.grants].slice(0, 1000);
+    if (g.t === 'join') {
+      u.invites = [{ id: g.id, name: g.name, city: g.city, at: g.at, status: u.grants.includes(`enter-${g.id}`) ? 'entered' : 'joined' }, ...(u.invites || [])].slice(0, 300);
+      u.friendRsvps = (u.friendRsvps || 0) + 1;
+      if (u.friendRsvps <= rules.friendRsvpMax) add(rules.friendRsvp, 'friend', `${g.name} joined with your code`, { capped: false });
+      stamp(u, env, now, 'friend');
+    } else if (g.t === 'enter') {
+      const f = (u.invites || []).find((x) => x.id === g.id); if (f) f.status = 'entered';
+      u.friendEnters = (u.friendEnters || 0) + 1;
+      if (u.friendEnters <= rules.friendRsvpMax) add(rules.friendEnter, 'friend', `${g.name} walked into the city`);
+    } else if (g.t === 'order') {
+      u.orders = [{ name: g.name, total: g.total, at: g.at }, ...(u.orders || [])].slice(0, 50);
+      add(g.coins, 'order', `Order ${g.name}`, { capped: false });
+    } else if (g.t === 'friendorder') add(rules.invite, 'friend', `${g.name} made a first order`, { capped: false });
+  }
+  if (old.length < keys.length) await putUser(env, u);
+  await Promise.all(old.map((n) => env.VISITORS.delete(n)));
+  return paid;
+}
+// A paid Shopify order that was started inside the city (checked in worker/index.js).
+export async function orderPaid(env, order) {
+  const attr = (order.note_attributes || []).find((a) => a && a.name === 'KOLLAB City code');
+  const uid = attr && (await lookup(env, 'code', cleanCode(attr.value, 8)));
+  if (!uid || !order.id || order.test) return false;
+  const rules = coinRules(env), spent = Math.max(0, Number(order.current_subtotal_price ?? order.subtotal_price) || 0);
+  const at = new Date().toISOString();
+  await leaveGrant(env, uid, `order-${order.id}`, { t: 'order', name: String(order.name || '').slice(0, 20), total: '$' + spent.toFixed(2), at, coins: Math.min(rules.orderMax, Math.floor(spent * rules.perDollarSpent)) });
+  const u = await getUser(env, uid);
+  if (u && u.invitedBy && spent > 0) await leaveGrant(env, u.invitedBy.id, `first-${uid}`, { t: 'friendorder', id: uid, name: u.name });
+  return true;
+}
+// Friends in the city at the same time: both get coins, once per friend per pop-up.
+const HERE_MS = 200000; // a ping comes every minute; storage can lag about a minute
+async function together(env, u, p, now) {
+  const rules = coinRules(env); p.together = p.together || [];
+  const ids = [...(u.invitedBy ? [u.invitedBy.id] : []), ...(u.invites || []).map((x) => x.id)].filter((id) => id && !p.together.includes(id)).slice(0, 12);
+  if (!ids.length || p.together.length >= rules.togetherMax) return [];
+  const friends = await Promise.all(ids.map((id) => getUser(env, id))), out = [];
+  for (const f of friends) {
+    const last = f && f.popups && f.popups[popupId(env, now)]?.lastPing;
+    if (!last || now - last > HERE_MS || p.together.length >= rules.togetherMax) continue;
+    p.together.push(f.id);
+    const note = `You and ${f.name} are here together`, a = give(u, env, now, rules.together, 'together', note);
+    if (a) out.push({ coins: a, note });
+  }
+  return out;
+}
+
 // ---------- join (RSVP or gate check-in) ----------
 // source 'rsvp' = joined the waitlist before the opening; 'gate' = checked in at the Secret Gate.
 export async function join(env, data, { character, invite, creator, village, source = 'gate' }) {
@@ -129,8 +201,8 @@ export async function join(env, data, { character, invite, creator, village, sou
     give(u, env, now, rules.signup, 'signup', 'Joined KOLLAB City', { capped: false });
   }
   Object.assign(u, { name: data.name, email: data.email, city: data.city });
-  if (CHARACTERS.includes(character)) u.character = character;
-  if (!u.character) u.character = 'mina';
+  // The look is picked once and never changes (Chloe, Dec 23).
+  if (!u.character) u.character = CHARACTERS.includes(character) ? character : 'mina';
 
   // RSVP before the opening: waitlist number, Founders Member badge, RSVP avatar item.
   if (!u.rsvpNo && (source === 'rsvp' || ev.phase === 'before' || ev.phase === 'unset' || ev.phase === 'preview')) {
@@ -155,12 +227,7 @@ export async function join(env, data, { character, invite, creator, village, sou
       const inv = await getUser(env, inviterId);
       if (inv) {
         u.invitedBy = { id: inv.id, name: inv.name };
-        inv.invites = [{ name: data.name, city: data.city, at, status: 'joined' }, ...(inv.invites || [])].slice(0, 300);
-        inv.friendRsvps = (inv.friendRsvps || 0) + 1;
-        if (inv.friendRsvps <= rules.friendRsvpMax) give(inv, env, now, rules.friendRsvp, 'friend', `${data.name} joined with your code`, { capped: false });
-        stamp(inv, env, now, 'friend');
-        // Plan V3: the bigger invite reward (+500) lands when the friend makes a first purchase (Shopify checkout).
-        await putUser(env, inv);
+        await leaveGrant(env, inv.id, `join-${uid}`, { t: 'join', id: uid, name: data.name, city: data.city, at });
       }
     }
   }
@@ -170,6 +237,8 @@ export async function join(env, data, { character, invite, creator, village, sou
       give(u, env, now, rules.checkin, 'checkin', 'Pop-up check-in');
       p.checkin = true; u.visits = (u.visits || 0) + 1;
     }
+    // The friend really came in: now the person who invited them gets the big reward.
+    if (u.invitedBy && !u.enterPaid) { u.enterPaid = true; await leaveGrant(env, u.invitedBy.id, `enter-${uid}`, { t: 'enter', id: uid, name: data.name }); }
     if (ev.phase === 'open' || ev.phase === 'preview') stamp(u, env, now, 'opening');
     if (VILLAGE_IDS.includes(village)) stamp(u, env, now, village);
   }
@@ -193,7 +262,7 @@ export const canPreview = (u) => !!(u && (u.founder || u.role === 'creator'));
 //   secret:<CODE> said by the host on a live · igpost:<url> Instagram post (waits for KOLLAB's OK) · ping (time spent)
 export async function earn(env, u, type, ref, validShops) {
   const now = Date.now(), rules = coinRules(env), p = popupRec(u, env, now);
-  let got = 0, stamped = false, msg = '';
+  let got = 0, stamped = false, msg = '', extra = [];
   if (type === 'shop') {
     if (!validShops.has(ref)) return { ok: false };
     if (!p.shops.includes(ref)) { p.shops.push(ref); got = give(u, env, now, rules.shop, 'shop', 'Visited a new shop'); }
@@ -227,7 +296,7 @@ export async function earn(env, u, type, ref, validShops) {
     u.secrets = u.secrets || [];
     if (u.secrets.includes(code)) return { ok: true, coins: 0, msg: 'used' };
     u.secrets.push(code);
-    got = give(u, env, now, Math.min(1000, Number(s.coins) || 0), 'secret', 'Secret code from a live show'); msg = 'ok';
+    got = give(u, env, now, Math.min(400, Number(s.coins) || 0), 'secret', 'Secret code from a live show'); msg = 'ok';
   } else if (type === 'igpost') {
     const url = String(ref || '').trim();
     if (!/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._/?=&-]{3,200}$/.test(url)) return { ok: true, coins: 0, msg: 'badurl' };
@@ -238,15 +307,11 @@ export async function earn(env, u, type, ref, validShops) {
     msg = 'pending';
   } else if (type === 'ping') {
     // one ping a minute while the city is open on screen; used for "average time spent"
-    if (now - (p.lastPing || 0) >= 50000) { p.lastPing = now; p.minutes = (p.minutes || 0) + 1; }
+    if (now - (p.lastPing || 0) >= 50000) { p.lastPing = now; p.minutes = (p.minutes || 0) + 1; extra = await together(env, u, p, now); }
   } else return { ok: false };
   await putUser(env, u);
-  return { ok: true, coins: got, stamped, msg };
-}
-
-export async function setCharacter(env, u, character) {
-  if (!CHARACTERS.includes(character)) return false;
-  u.character = character; await putUser(env, u); return true;
+  if (type === 'ping') extra = extra.concat(await collectGrants(env, u));
+  return { ok: true, coins: got, stamped, msg, extra };
 }
 
 // ---------- lists (leaderboards and the admin dashboard) ----------
@@ -308,14 +373,14 @@ export function publicMe(u, env) {
   return {
     name: u.name, email: maskEmail(u.email), city: u.city, character: u.character, since: u.since, memberNo: u.memberNo || null,
     coins: u.coins || 0, dollars: (u.coins || 0) / rules.perDollar, ledger: (u.ledger || []).slice(0, 40), rules,
-    popup: { earned: p.earned || 0, cap: rules.popupCap, checkin: !!p.checkin, shops: (p.shops || []).length, live: p.live || 0 },
+    popup: { earned: p.earned || 0, cap: rules.popupCap, checkin: !!p.checkin, shops: (p.shops || []).length, live: p.live || 0, together: (p.together || []).length },
     tier: tier.id, visits, nextTier: next ? { id: next.id, visitsLeft: next.visits - visits } : null,
     stamps: u.stamps || {}, stampList: STAMPS, activeStamps: ACTIVE_STAMPS,
     orders: u.orders || [], invites: (u.invites || []).map((i) => ({ name: i.name, city: i.city, at: i.at, status: i.status })),
     inviteCode: u.inviteCode, invitedBy: u.invitedBy ? u.invitedBy.name : null,
     rsvp: u.rsvpNo ? { no: u.rsvpNo, at: u.rsvpAt, place } : null,
     founder: !!u.founder, badges: u.badges || [], items: u.items || [],
-    friendRsvps: u.friendRsvps || 0, calendar: !!u.calendar, sms: !!u.sms,
+    friendRsvps: u.friendRsvps || 0, friendEnters: u.friendEnters || 0, calendar: !!u.calendar, sms: !!u.sms,
     igPosts: (u.igPosts || []).map((x) => ({ url: x.url, at: x.at, status: x.status })),
     creator: u.creator || null, role: u.role || null,
     rooms: { friends: (u.friendRsvps || 0) >= 1 || u.role === 'creator', creator: !!u.creator || u.role === 'creator' },
