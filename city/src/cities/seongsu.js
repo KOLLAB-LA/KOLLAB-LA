@@ -1,6 +1,8 @@
 // City data for SEONGSU, the first KOLLAB City village.
 // Change names, colours, categories and sample products here; the scene reads everything from this file.
-// De:MAF, RAUME and COSRX are brand shops you can walk into (src/shops3d); the others are SAMPLE shops until vendors are signed.
+// De:MAF, RAUME, COSRX, hince, Muzigae Mansion and ShaiShaiShai are brand shops you can walk into (src/shops3d); the others are SAMPLE shops until vendors are signed.
+
+import { SHAISHAISHAI, MUZIGAE, HINCE } from './brand-cards.js';
 
 export const CITY = {
   id: 'seongsu',
@@ -37,15 +39,12 @@ export const CITY = {
       items: [['Barley Tea', '$12', '#d9b37a'], ['Collagen Jelly', '$29', '#f6a7a0'], ['Sleep Patch', '$14', '#c8c2ec']] },
     { id: 'cafe', name: 'CAFE', cat: 'K-Food and drinks', color: '#ffffff', trim: '#DC1F26', floors: 2, slot: 6,
       items: [['Strawberry Latte', '$7', '#f5b5c4'], ['Honey Butter Chips', '$5', '#f3cf63'], ['Tteokbokki Kit', '$11', '#DC1F26']] },
-    { id: 'popup', name: 'POP-UP', brand: 'hince', cat: 'This month\u2019s pop-up', color: '#f9d9e4', trim: '#DC1F26', floors: 1, slot: 7, popup: true,
-      items: [['Pop-up Box', '$45', '#DC1F26'], ['Tote Bag', '$16', '#0A0A0A'], ['Sticker Pack', '$6', '#f9d9e4']] },
-    { id: 'creator', name: 'CREATOR', cat: 'Creator picks', color: '#e2d6f5', trim: '#ffffff', floors: 2, slot: 8,
-      items: [['Creator Kit', '$39', '#b9a3e6'], ['Ring Light Mini', '$25', '#f5f5f5'], ['Phone Stand', '$13', '#0A0A0A']] },
+    { id: 'hince', name: 'hince', cat: 'Half Moon Cheek and Radiance Balm', color: '#f9d9e4', trim: '#DC1F26', floors: 1, slot: 7, items: [], soon: HINCE },
+    { id: 'muzigae', name: 'Muzigae Mansion', cat: 'Lips, eyes and little objects', color: '#e4e0ea', trim: '#ffffff', floors: 2, slot: 8, items: [], soon: MUZIGAE },
     { id: 'gifts', name: 'GIFTS', cat: 'Gift sets and wrapping', color: '#d4ecd3', trim: '#ffffff', floors: 1, slot: 9,
       items: [['Mini Gift Set', '$32', '#f6c9cf'], ['Bojagi Wrap', '$8', '#DC1F26'], ['Card Set', '$7', '#f7e3a8']] },
     { id: 'vendors', name: 'VENDORS', cat: 'New brands every week', color: '#fde5c8', trim: '#ffffff', floors: 2, slot: 10,
       items: [['New Brand Pick', '$20', '#f39fb0'], ['Sample Box', '$10', '#c9def4'], ['Weekly Drop', '$25', '#d9c8f0']] },
-    { id: 'sound', name: 'SOUND', cat: 'Music room and K-pop', color: '#c8d8f2', trim: '#0A0A0A', floors: 1, slot: 11,
-      items: [['Lightstick', '$45', '#f5f5f5'], ['Album Sampler', '$18', '#c8d8f2'], ['Earbud Case', '$12', '#f6c9cf']] },
+    { id: 'shaishaishai', name: 'ShaiShaiShai', cat: 'Eye creams, serums, pads and masks', color: '#1f4f49', trim: '#ffffff', floors: 2, slot: 11, items: [], soon: SHAISHAISHAI },
   ],
 };

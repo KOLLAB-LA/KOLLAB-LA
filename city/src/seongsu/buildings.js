@@ -6,6 +6,7 @@ import { plasterMaterial, premiumGroundFloor } from './premium.js';
 import { addModel } from './model3d.js';
 import { glassPopupShell } from './popup.js';
 import { demafFront, raumeFront, cosrxFront } from './fronts.js';
+import { shaishaishaiFront, muzigaeFront } from './fronts-makeup.js';
 
 export const W = 5.2, D = 4.6, FLOOR = 3.25;
 
@@ -116,7 +117,7 @@ export function shopBuilding(shop, opts = {}) {
     // hince-style glass house: 3D inside (Higgsfield) + real glass, pastel frame, roof, curtains, sign built in code
     const h = 3.0;
     addModel(group, shop.id, { W, fz, glowList: glow.interior });
-    glassPopupShell(group, { W, D, h, name: shop.brand || shop.name, glass: glass(), glowSigns: glow.signs, glowInterior: glow.interior });
+    const doors = glassPopupShell(group, { W, D, h, name: shop.brand || shop.name, glass: glass(), glowSigns: glow.signs, glowInterior: glow.interior });
     const ls = liveSign();
     const live = box(0.8, 0.3, 0.04, new THREE.MeshStandardMaterial({ map: ls.off, roughness: 0.5 }), { x: -W / 2 + 0.62, y: 0.42, z: fz + 0.07, parent: group });
     live.userData.keep = true;
@@ -124,7 +125,7 @@ export function shopBuilding(shop, opts = {}) {
     const screen = mesh(new THREE.PlaneGeometry(0.3, 0.54), new THREE.MeshBasicMaterial({ map: screenTex(shop.brand || shop.name, 0), toneMapped: false }), { x: W / 2 - 0.5, y: 0.42, z: fz + 0.095, cast: false, parent: group });
     screen.userData.keep = true;
     flowers.push([-W / 2 - 0.5, 0, fz + 0.2, 0.6, 1.6], [W / 2 + 0.5, 0, fz + 0.2, 0.6, 1.6]);
-    return finish(group, shop, H + 1.4, { live, ls, screen, flowers, popupY: h + 1.6 });
+    return { ...finish(group, shop, H + 1.4, { live, ls, screen, flowers, popupY: null }), setDoor: doors.set, depth: 1.7, nextAd() {} };
   }
 
   if (variant === 'glass') {
@@ -164,7 +165,7 @@ export function shopBuilding(shop, opts = {}) {
   }
 
   // Brand shops you can walk into. Their fronts have real doors and only show the brand's own name.
-  const front = { demaf: demafFront, raume: raumeFront, cosrx: cosrxFront }[shop.id];
+  const front = { demaf: demafFront, raume: raumeFront, cosrx: cosrxFront, shaishaishai: shaishaishaiFront, muzigae: muzigaeFront }[shop.id];
   if (front) {
     if (shop.id === 'demaf') addModel(group, 'demaf', { W, fz, glowList: glow.interior });
     const f = front(group, { W, D, FLOOR, H, fz, glass: glass(), glow, liveSign, flowers, plaster: plasterMaterial });

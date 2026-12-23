@@ -15,8 +15,11 @@ import { doorPair } from './door.js';
 import * as demaf from './interiors/demaf.js';
 import * as raume from './interiors/raume.js';
 import * as cosrx from './interiors/cosrx.js';
+import * as shaishaishai from './interiors/shaishaishai.js';
+import * as muzigae from './interiors/muzigae.js';
+import * as hince from './interiors/hince.js';
 
-const INTERIORS = { demaf, raume, cosrx };
+const INTERIORS = { demaf, raume, cosrx, shaishaishai, muzigae, hince };
 const SERIF = '"Instrument Serif", "Cormorant Garamond", Georgia, serif', SANS = 'NanumSquare, Nunito, sans-serif';
 
 // A flat sign drawn on a canvas; px = pixels per metre.
@@ -64,7 +67,7 @@ export function createRoom(id, { items, narrow = false, lite = false }) {
       const sh = softShadow(g, 0, 0, pw * 2.1, Math.min(pw, 0.7) * 2.1, 0.42, { y: 0.004 }); sh.renderOrder = 2;
       const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(pw, 0.4) + Math.abs(card[0]) + 0.2, ph + 0.25, 0.7), invisible); hit.position.set(card[0] / 2, ph / 2, 0); hit.userData = { product: i }; g.add(hit); pickables.push(hit);
       sparkle.push({ x: at.x, y: at.y, z: at.z, w: Math.max(pw, 0.35), h: ph, d: Math.min(pw, 0.8) / 2 + 0.05, n: sparks });
-      shown[i] = { item: it, slot: { ...at, hero: 1 }, g: p, tag, stand: new THREE.Vector3(at.x + Math.sin(ry) * away, 0, at.z + Math.cos(ry) * away), delay: 0.25 + i * 0.12, hero: true };
+      shown[i] = { item: it, slot: { ...at, hero: 1 }, g: p, tag, stand: new THREE.Vector3(at.x + Math.sin(ry) * away, 0, at.z + Math.cos(ry) * away), delay: 0.25 + Math.min(i, 9) * 0.12, hero: true };
       return shown[i];
     },
     // A stocked wall shelf in a wall group. Tapping a bay walks up to it and opens that product.

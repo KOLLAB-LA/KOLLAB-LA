@@ -7,10 +7,10 @@ import { doorPair } from '../shops3d/door.js';
 import { productMesh } from '../shops3d/products.js';
 
 const SERIF = '"Instrument Serif", "Cormorant Garamond", Georgia, serif', SANS = 'NanumSquare, Nunito, sans-serif';
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
-const keep = (m) => { m.userData.keep = true; return m; };
+export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
+export const keep = (m) => { m.userData.keep = true; return m; };
 
-function screen(group, x, y, z, bg, fg, name) {
+export function screen(group, x, y, z, bg, fg, name) {
   box(0.4, 0.76, 0.05, mat(0x111111, { roughness: 0.3, metalness: 0.4 }), { x, y, z, parent: group });
   const t = textCanvas(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff'); gr.addColorStop(1, bg); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.font = `900 25px ${SANS}`; g.fillText(name, w / 2, 112); g.font = `800 17px ${SANS}`; g.fillText('Come on in', w / 2, 146); });
   return keep(mesh(new THREE.PlaneGeometry(0.34, 0.68), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), { x, y, z: z + 0.03, cast: false, parent: group }));
@@ -43,7 +43,7 @@ export function demafFront(group, { W, D, fz, glow, liveSign }) {
 const DEMAF = { signY: 3.3, signZ: 0.3, doorX: 0, doorZ: 0.08, doorW: 1.35, doorH: 2.3 };
 
 // Shared body: closed upper floors over an open, lit ground floor with real doors.
-function openShop(group, { W, D, fz, FLOOR, wallM, inM, floorM, backM, trimM, glass, glow }) {
+export function openShop(group, { W, D, fz, FLOOR, wallM, inM, floorM, backM, trimM, glass, glow }) {
   const back = keep(mesh(new THREE.PlaneGeometry(W - 0.2, FLOOR), backM, { y: FLOOR / 2, z: -fz + 0.3, cast: false, parent: group }));
   for (const s of [-1, 1]) { box(0.14, FLOOR, D, wallM, { x: s * (W / 2 - 0.07), y: FLOOR / 2, parent: group }); mesh(new THREE.PlaneGeometry(D, FLOOR), inM, { x: s * (W / 2 - 0.15), y: FLOOR / 2, ry: -s * Math.PI / 2, cast: false, parent: group }); }
   box(W, FLOOR, 0.12, wallM, { y: FLOOR / 2, z: -fz + 0.06, parent: group });
@@ -52,7 +52,7 @@ function openShop(group, { W, D, fz, FLOOR, wallM, inM, floorM, backM, trimM, gl
   mesh(new THREE.PlaneGeometry(W - 0.3, D - 0.3), inM, { y: FLOOR - 0.02, rx: Math.PI / 2, cast: false, parent: group });
   void glass; void glow; return back;
 }
-const lit = (glow, m, mult = 1) => { m.userData.mult = mult; glow.interior.push(m); return m; };
+export const lit = (glow, m, mult = 1) => { m.userData.mult = mult; glow.interior.push(m); return m; };
 
 export function cosrxFront(group, { W, D, FLOOR, H, fz, glass, glow, liveSign }) {
   const r = rng(77), blue = new THREE.MeshPhysicalMaterial({ color: 0x1c49f0, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.12 }), white = std(0xffffff, { roughness: 0.35 });
