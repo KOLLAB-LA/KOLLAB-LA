@@ -2,6 +2,8 @@
 // flower paths, an elevated railway behind, the river and the ferry dock in front.
 import * as THREE from 'three';
 import { mat, box, cyl, mesh, rng, chibi, animateChibi } from '../common.js';
+import { plant as grow, floraOn } from '../flora/index.js';
+import { checkinZone } from './checkin.js';
 import { FlowerField, batchStatic, textCanvas } from './util.js';
 import { shopBuilding, glow, glass, W, D } from './buildings.js';
 import { Trees, lamp, lampBanner, bench, flowerArch, StringLights, streetClock, liveBoard, stage, dressStaff, lights } from './props.js';
@@ -81,9 +83,9 @@ function canvasTexFrom(w, h, draw, meta) {
 export function createSeongsu(CITY) {
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
-  const flowers = new FlowerField(9000);
+  const flowers = new FlowerField(9000, ['hydrangea', 'hydrangea_pink', 'rose', 'tulip', 'peony', 'lavender', 'cosmos', 'rose_white']);
   const MK = megakitEnabled();
-  const trees = new Trees({ mk: MK });
+  const trees = new Trees({ mk: MK, kinds: ['zelkova', 'zelkova', 'birch'] });
   const beds = [], lawns = [];
   const strings = new StringLights();
   const nav = new NavGrid(-27, -13.2, 27, RIVER_Z + 6.5, 0.5);
@@ -225,6 +227,12 @@ export function createSeongsu(CITY) {
   const captain = mkStaff(23, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3;
   nav.disc(DOCK.x1 - 0.8, DOCK.z0 + 2.2, 0.4, 1); nav.disc(DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4, 1);
 
+  // ----- check-in zone: right of the main path, a few steps from where the walk starts -----
+  const checkin = checkinZone(root, 2.62, 1.75, -Math.PI / 2);
+  { const [d, w, dp] = checkin.desk; nav.orect(d.x, d.z, w / 2, dp / 2, -Math.PI / 2, 1); }
+  for (const [a, b] of checkin.ropes) nav.rect(Math.min(a.x, b.x) - 0.1, a.z - 0.12, Math.max(a.x, b.x) + 0.1, a.z + 0.12, 1);
+  const host = mkStaff(24, checkin.hostAt.x, checkin.hostAt.z, -Math.PI / 2); host.position.y = 0; host.userData.waving = true;
+
   // ----- build instanced bits, then batch the static meshes -----
   trees.build(root);
   flowers.build(root);
@@ -249,8 +257,8 @@ export function createSeongsu(CITY) {
       // a couple of green bushes in the lawn corners
       bush.push([x0 + 0.6, 0, z0 + 0.6, 0.6 + r() * 0.15, r() * 6.28], [x1 - 0.6, 0, z1 - 0.6, 0.6 + r() * 0.15, r() * 6.28]);
     });
-    place(root, kit, 'Flower_3_Group', f3); place(root, kit, 'Flower_4_Group', f4);
-    place(root, kit, 'Bush_Common_Flowers', bushF); place(root, kit, 'Bush_Common_Flowers', bush);
+    const old = () => { place(root, kit, 'Flower_3_Group', f3); place(root, kit, 'Flower_4_Group', f4); place(root, kit, 'Bush_Common_Flowers', bushF); place(root, kit, 'Bush_Common_Flowers', bush); };
+    if (floraOn()) grow(root, [...bushF, ...bush].map(([x, y, z, s, ry], i) => ({ sp: i % 2 ? 'hydrangea' : 'hydrangea_pink', x, y, z, s: s * 1.7, ry }))).catch(old); else old();
     place(root, kit, 'Grass_Common_Short', grass, { shadow: false }); place(root, kit, 'Plant_1', plant, { shadow: false });
   }).catch((e) => console.warn('MegaKit garden skipped', e));
   strings.build(root);
@@ -366,7 +374,7 @@ export function createSeongsu(CITY) {
     scene.environmentIntensity = L.env;
     rv.water.color.copy(L.water);
     glow.interior.forEach((m) => (m.emissiveIntensity = L.interior * (m.userData.mult || 1)));
-    [...glow.signs, ...riverGlow.signs].forEach((m) => (m.emissiveIntensity = L.signs));
+    [...glow.signs, ...riverGlow.signs].forEach((m) => (m.emissiveIntensity = L.signs)); checkin.signs.forEach((m) => (m.emissiveIntensity = 0.35 + k * 0.4));
     if (lights.lamp) lights.lamp.emissiveIntensity = L.lamp;
     if (lights.bulbs) lights.bulbs.emissiveIntensity = L.bulbs;
     if (lights.halo) lights.halo.opacity = 0.35 + k * 0.5;
@@ -384,7 +392,7 @@ export function createSeongsu(CITY) {
 
   let adT = 0, trainX = -80;
   return {
-    scene, camera, pickables, shops, board, clocks, nav, boat, staff,
+    scene, camera, pickables, shops, checkin, board, clocks, nav, boat, staff,
     dockPoint: new THREE.Vector3(DOCK.x1 - 0.6, 0.05, DOCK.z0 + 3.4),
     boardPoint: new THREE.Vector3(9.0 - 0.3, 0, -5.6),
     arrival: new THREE.Vector3((DOCK.x0 + DOCK.x1) / 2 - 0.6, 0.05, DOCK.z0 + 1.4),
@@ -406,7 +414,7 @@ export function createSeongsu(CITY) {
       // sky blend over ~4 seconds
       if (skyK !== skyTo) { skyK += Math.sign(skyTo - skyK) * Math.min(Math.abs(skyTo - skyK), dt / 4); applyLook(skyK); }
       sky.uniforms.shift.value = t * 0.004;
-      fnt.update(t);
+      fnt.update(t); checkin.update(dt, t);
       pet.update(dt, t);
       board.update(dt, t);
       rv.water.normalMap.offset.set(t * 0.01, t * 0.006);

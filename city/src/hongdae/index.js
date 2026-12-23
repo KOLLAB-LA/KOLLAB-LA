@@ -128,9 +128,9 @@ function terrace(root, r0, r1, aLo, aHi, y0, y1, top, side) {
 export function createHongdae(CITY) {
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
-  const flowers = new FlowerField(7000);
+  const flowers = new FlowerField(7000, ['cosmos', 'rose', 'lavender', 'tulip']);
   const levels = {}; // a Trees set and a group per ground height
-  const at = (y) => { const k = y.toFixed(2); if (!levels[k]) { const g = new THREE.Group(); g.position.y = y; root.add(g); levels[k] = { g, trees: new Trees() }; } return levels[k]; };
+  const at = (y) => { const k = y.toFixed(2); if (!levels[k]) { const g = new THREE.Group(); g.position.y = y; root.add(g); levels[k] = { g, trees: new Trees({ kinds: ['zelkova', 'ginkgo', 'zelkova'] }) }; } return levels[k]; };
   const strings = new StringLights();
   const bunting = new Bunting();
   const nav = new NavGrid(-44, S.z - 42, 44, RIVER_Z + 6.5, 0.5);

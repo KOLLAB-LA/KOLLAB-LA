@@ -2,6 +2,7 @@
 // a rocky point, big JEJU letters, black basalt walls, dol hareubang statues, tangerine and palm trees, and six small
 // houses (YOGA, CAMELLIA, GREEN TEA, VOLCANIC, SUNCARE, SPA greenhouse) along stone paths.
 import * as THREE from 'three';
+import { floraOn } from '../flora/index.js';
 import { mat, box, mesh, cyl, ball, rng, paverTex, cobbleTex } from '../common.js';
 import { textCanvas, fitFont, plasterTex } from '../seongsu/util.js';
 import { glass, interiorMat, liveSign, screenTex, finish, stripeAwning } from '../seongsu/buildings.js';
@@ -149,7 +150,8 @@ export function createJeju() {
     const tangerine = (x, z, s, seed) => {
       trees.green(x, z, s, seed);
       const r = rng(seed + 9);
-      for (let i = 0; i < 9; i++) { const a = r() * 6.28, dd = 0.5 + r() * 0.7; ball(0.13 * s, orange, { x: x + Math.cos(a) * dd * s, y: (1.9 + r() * 1.2) * s, z: z + Math.sin(a) * dd * s, parent: root }, 6); }
+      if (floraOn()) { for (let i = 0; i < 16; i++) { const a = i * 2.4 + r(), u = r() * 1.3 - 0.45, c = Math.sqrt(1 - u * u), k = 1.32 * s; ball(0.1 * s, orange, { x: x + Math.cos(a) * c * k, y: (2.35 + u * 0.95) * s, z: z + Math.sin(a) * c * k, parent: root }, 6); } } // fruit on the outside of the fuller crown
+      else for (let i = 0; i < 9; i++) { const a = r() * 6.28, dd = 0.5 + r() * 0.7; ball(0.13 * s, orange, { x: x + Math.cos(a) * dd * s, y: (1.9 + r() * 1.2) * s, z: z + Math.sin(a) * dd * s, parent: root }, 6); }
       nav.disc(x, z, 0.6, 1);
     };
 

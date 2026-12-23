@@ -165,6 +165,23 @@
   <div class="quick" id="spDetail" hidden></div>
 </section>
 
+<!-- Opens by itself in front of a shop door and on the check-in spot (src/enter.js) -->
+<div class="ask" id="askBox" hidden role="dialog" aria-live="polite" aria-labelledby="akTitle">
+  <div class="askt"><h2 id="akTitle"><span id="akT">Enter</span><i id="akI"></i></h2><p id="akSub"></p><span class="onair" id="akLive" hidden><i></i>LIVE</span></div>
+  <div class="askb"><button type="button" class="yes" id="akYes">Yes</button><button type="button" class="no" id="akNo">No</button></div>
+</div>
+
+<section class="sheet checkin" id="checkinSheet" hidden role="dialog" aria-labelledby="ciTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="ciTitle">You're <i>in!</i></h2>
+  <div class="cipass">
+    <div><small>NAME</small><b id="ciName"></b><small>PLACE</small><b id="ciPlace"></b><small>LOS ANGELES TIME</small><b id="ciDate"></b></div>
+    <span class="cistamp" aria-hidden="true">✓<em>CHECKED IN</em></span>
+  </div>
+  <p class="small" id="ciNote"></p>
+  <button class="go" type="button" data-close>Start exploring</button>
+</section>
+
 <section class="sheet" id="liveSheet" hidden role="dialog" aria-labelledby="lvTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="lvTitle">TikTok <i>LIVE</i></h2>

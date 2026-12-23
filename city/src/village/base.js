@@ -38,11 +38,17 @@ export function signMat(tex, k = 0.6, opts = {}) {
   glow.signs.push(m); return m;
 }
 
+// which trees and flowers of the plant library (src/flora) grow in each village
+const PLANTS = {
+  cheongdam: { trees: (x, z) => (z < -10 ? 'pine' : 'zelkova'), size: 0.6, flowers: ['rose_white', 'hydrangea', 'peony', 'rose_white'] },
+  euljiro: { trees: ['ginkgo'], flowers: ['rose_red', 'cosmos', 'lavender'] },
+  jeju: { trees: ['zelkova'], size: 0.56, flowers: ['hydrangea', 'cosmos', 'hydrangea', 'lavender'] },
+};
 export function makeVillage(CITY, build) {
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
-  const flowers = new FlowerField(9000);
-  const trees = new Trees();
+  const flowers = new FlowerField(9000, PLANTS[CITY.id]?.flowers);
+  const trees = new Trees(PLANTS[CITY.id] && { kinds: PLANTS[CITY.id].trees, size: PLANTS[CITY.id].size });
   const strings = new StringLights();
   const nav = new NavGrid(-34, -24, 34, RIVER_Z + 6.5, 0.5);
   const bulbs = [];

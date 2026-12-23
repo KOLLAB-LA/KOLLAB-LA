@@ -332,3 +332,27 @@ body.inroom #labels,body.cine #labels,body.cine #myName,body.inroom #myName,body
 body.cine #labels *{visibility:hidden!important}body.inroom #labels *{visibility:hidden!important}
 .golink{display:grid;place-items:center;text-decoration:none}
 .soon{color:var(--red)!important;font-weight:800!important}
+
+/* "Enter? Yes / No" card in front of a shop, and the check-in card */
+.ask{position:fixed;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));transform:translateX(-50%);display:flex;align-items:center;gap:20px;max-width:calc(100vw - 28px);background:#fff;border-radius:22px;padding:14px 16px 14px 22px;box-shadow:0 14px 44px rgba(0,0,0,.32);z-index:7;animation:askin .28s cubic-bezier(.2,1.3,.4,1)}
+.ask[hidden]{display:none}
+@keyframes askin{from{opacity:0;transform:translate(-50%,16px) scale(.96)}}
+.askt{min-width:0}
+.ask h2{font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.02;margin:0;white-space:pre-wrap}
+.ask h2 i{color:var(--red)}
+.ask p{margin:3px 0 0;font-size:13px;font-weight:700;color:#555}
+.ask .onair{display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:var(--red);color:#fff;font-weight:900;font-size:11px;border-radius:999px;padding:3px 9px}.ask .onair[hidden]{display:none}.ask .onair i{width:6px;height:6px;border-radius:50%;background:#fff}
+.askb{display:flex;gap:8px;flex:none}
+.askb button{min-width:74px;min-height:50px;border-radius:999px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;border:2px solid var(--black);background:#fff;color:var(--black)}
+.askb .yes{background:var(--red);border-color:var(--red);color:#fff}
+.askb button:focus-visible{outline:3px solid var(--black);outline-offset:2px}
+@media (max-width:520px){.ask{flex-direction:column;align-items:stretch;gap:10px;width:min(300px,calc(100vw - 28px));padding:14px 16px;text-align:center;bottom:max(162px,calc(env(safe-area-inset-bottom) + 162px))}.askb button{flex:1}}
+@media (max-height:430px){.ask{bottom:16px}}
+body.cine .ask{visibility:hidden}
+.cipass{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px;padding:16px 18px;border-radius:16px;background:var(--black);color:#fff}
+.cipass small{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--silver);margin-top:8px}.cipass small:first-child{margin-top:0}
+.cipass b{display:block;font-size:17px;font-weight:900;overflow-wrap:anywhere}
+.cistamp{flex:none;width:104px;height:104px;border:4px solid var(--red);border-radius:50%;color:#fff;display:grid;place-content:center;text-align:center;font-size:42px;font-weight:900;line-height:1;transform:rotate(-12deg);animation:stampin .45s .15s cubic-bezier(.2,1.6,.4,1) backwards}
+.cistamp em{display:block;font-style:normal;font-size:10px;letter-spacing:.04em;margin-top:5px}
+@keyframes stampin{from{opacity:0;transform:rotate(8deg) scale(2)}}
+@media (prefers-reduced-motion:reduce){.ask,.cistamp{animation:none}}

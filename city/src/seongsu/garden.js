@@ -3,6 +3,7 @@
 // Everything is instanced, so a whole bed is only a handful of draw calls.
 import * as THREE from 'three';
 import { rng } from '../common.js';
+import { plant, floraOn } from '../flora/index.js';
 
 const loader = new THREE.TextureLoader();
 const tx = {};
@@ -56,6 +57,13 @@ export function gardenBed(w, d, { h = 0.5, seed = 1, hydrangeas = 4, tulips = 20
     bw.setMatrixAt(i, o.matrix); bw.setColorAt(i, c.setHSL(0.27, 0.35, rand(0.62, 0.9)));
   }
   bw.castShadow = true; g.add(bw);
+
+  if (floraOn()) { // clumps from the plant library
+    const list = [], n = Math.max(2, Math.round(iw / 0.42));
+    for (let i = 0; i < n; i++) list.push({ sp: ['hydrangea', 'tulip', 'rose', 'hydrangea_pink'][(i + seed) % 4], x: ((i + 0.5) / n - 0.5) * (iw - 0.1), y: top - 0.02, z: rand(-0.05, 0.05), s: rand(0.52, 0.62), ry: rand(0, 6.28) });
+    plant(g, list).catch((e) => console.warn('Planter flowers skipped', e));
+    g.traverse((x) => { x.userData.keep = true; }); g.userData.keep = true; return g;
+  }
 
   // hydrangea heads: ~110 florets on a dome, with a few big leaves under each
   const heads = [];

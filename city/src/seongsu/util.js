@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTex, rng, roundRect } from '../common.js';
+import { plant, floraOn } from '../flora/index.js';
+import { foliage } from '../flora/material.js';
 
 export const FLOWER_COLS = [0xf7a8c0, 0xffc8d8, 0xf27fa1, 0xffffff, 0xf9e07a, 0xc9a7ec, 0x9db8f0, 0xff9e7a, 0xe86a92];
 
@@ -52,10 +54,12 @@ export function interiorTex(variant = 0) {
 
 // Instanced flowers: little blooms on short stems, scattered in rectangles or along lines.
 export class FlowerField {
-  constructor(max = 6000) {
-    this.max = max; this.items = [];
+  // kinds = clumps from the plant library (src/flora) that grow in the wider beds
+  constructor(max = 6000, kinds = null) {
+    this.max = max; this.items = []; this.kinds = kinds; this.rects = [];
   }
   addRect(cx, cz, w, d, y, density = 9, seed = 1, palette = FLOWER_COLS, ry = 0) {
+    this.rects.push([cx, cz, w, d, y, density, seed, ry]);
     const r = rng(seed), n = Math.round(w * d * density), cs = Math.cos(ry), sn = Math.sin(ry);
     for (let i = 0; i < n; i++) {
       const lx = (r() - 0.5) * w, lz = (r() - 0.5) * d;
@@ -71,8 +75,52 @@ export class FlowerField {
   }
   addPoint(x, y, z, col, s = 1) { this.items.push([x, y, z, col, s, 0.5]); }
   build(parent) {
+    if (floraOn()) { this.clumps(parent); return this.buildFlora(parent); }
     if (new URLSearchParams(location.search).get('real') !== '0') return this.buildReal(parent);
     return this.buildSimple(parent);
+  }
+  // 3D clumps: a row along each bed, a loose scatter on lawns. Window boxes and roofs keep only the small blooms.
+  clumps(parent) {
+    if (!this.kinds) return;
+    const out = [];
+    this.rects.forEach(([cx, cz, w, d, y, density, seed, ry]) => {
+      const short = Math.min(w, d), long = Math.max(w, d), r = rng((seed | 0) + 4000), cs = Math.cos(ry), sn = Math.sin(ry);
+      if (y > 1.2 || short < 0.42 || long < 1) return;
+      const put = (lx, lz, s) => out.push({ sp: this.kinds[r() * this.kinds.length | 0], x: cx + lx * cs + lz * sn, z: cz - lx * sn + lz * cs, y: y - 0.02, s, ry: r() * 6.28 });
+      if (density <= 8) { const n = Math.round(w * d * 0.28); for (let i = 0; i < n; i++) put((r() - 0.5) * (w - 0.6), (r() - 0.5) * (d - 0.6), 0.75 + r() * 0.35); return; }
+      const rows = Math.max(1, Math.round(short / 0.95)), n = Math.max(2, Math.round(long / 0.72)), s0 = Math.min(1, short / rows / 0.82);
+      for (let k = 0; k < rows; k++) for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * long + (r() - 0.5) * 0.12, b = ((k + 0.5) / rows - 0.5) * short + (r() - 0.5) * 0.1; put(w > d ? a : b, w > d ? b : a, s0 * (0.82 + r() * 0.26)); }
+    });
+    plant(parent, out).catch((e) => console.warn('Flower clumps skipped', e));
+  }
+  // Small blooms photographed from our own 3D flowers (tools/flora), each with a leafy sprig.
+  buildFlora(parent) {
+    const items = this.items.slice(0, this.max), tex = new THREE.TextureLoader().load('/models/flora/flower_heads.webp');
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const NAMES = ['cosmos', 'white', 'yellow', 'purple', 'red', 'rose', 'peach', 'sprig'], groups = {}, hsl = {}, c0 = new THREE.Color();
+    items.forEach((it) => {
+      c0.set(it[3]).getHSL(hsl, THREE.SRGBColorSpace); const h = hsl.h * 360;
+      const k = hsl.l > 0.86 || hsl.s < 0.2 ? 'white' : h >= 35 && h < 75 ? 'yellow' : h >= 190 && h < 300 ? 'purple' : (h < 12 || h >= 345) && hsl.l < 0.62 ? 'red' : h >= 12 && h < 35 ? 'peach' : (it[5] * 97 | 0) % 2 ? 'rose' : 'cosmos';
+      (groups[k] ||= []).push(it);
+    });
+    const cell = (g, name) => { const i = NAMES.indexOf(name), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, (i % 4 + 0.01 + uv.getX(k) * 0.98) / 4, 1 - ((i / 4 | 0) + 0.99 - uv.getY(k) * 0.98) / 2); return g; };
+    const mm = foliage(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 }), { sway: 0, size: 1024 });
+    // sprig: two crossed cards, lit from above
+    const a = new THREE.PlaneGeometry(0.2, 0.2).translate(0, 0.085, 0), b = a.clone().rotateY(Math.PI / 2), sprig = cell(mergeGeometries([a, b]), 'sprig');
+    for (let i = 0; i < sprig.attributes.normal.count; i++) sprig.attributes.normal.setXYZ(i, 0, 1, 0);
+    const leaves = new THREE.InstancedMesh(sprig, mm, items.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), col = new THREE.Color();
+    let li = 0;
+    for (const [k, list] of Object.entries(groups)) {
+      const geo = cell(new THREE.PlaneGeometry(0.17, 0.17, 2, 2), k); geo.attributes.position.setZ(4, -0.022); geo.computeVertexNormals(); geo.rotateX(-Math.PI / 2 + 0.45);
+      const heads = new THREE.InstancedMesh(geo, mm, list.length);
+      list.forEach(([x, y, z, c, sc, kk], i) => {
+        e.set((kk - 0.5) * 0.6, kk * 6.28, (kk * 7 % 1 - 0.5) * 0.5); q.setFromEuler(e); s.setScalar(sc * (0.8 + kk * 0.35)); p.set(x, y + (0.15 + (kk * 13 % 1) * 0.05) * sc, z); m.compose(p, q, s); heads.setMatrixAt(i, m);
+        col.setScalar(0.9 + kk * 0.14); heads.setColorAt(i, col);
+        e.set(0, kk * 6.28, 0); q.setFromEuler(e); s.set(sc * 1.05, sc, sc * 1.05); p.set(x, y, z); m.compose(p, q, s); leaves.setMatrixAt(li, m); leaves.setColorAt(li++, col);
+      });
+      heads.receiveShadow = true; parent.add(heads);
+    }
+    leaves.receiveShadow = true; parent.add(leaves); return leaves;
   }
   // Photo-painted petals (Quaternius MegaKit flower atlas, CC0) on flat flower heads, same count as before.
   buildReal(parent) {

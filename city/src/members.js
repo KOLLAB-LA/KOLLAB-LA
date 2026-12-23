@@ -382,7 +382,7 @@ export function setupMembers(deps) {
   return {
     pickCharacter, earn, refresh, buysPay: () => !!me?.rules?.orders, shopOpened, shopClosed, openProfile, items: () => me?.items || [],
     vote: async (shopId) => { if (!me) return null; const out = await earn('vote', shopId); return out; },
-    votedFor: () => me?.vote || null,
+    votedFor: () => me?.vote || null, coins: () => me?.coins, checkedIn: () => !!me?.popup?.checkin,
     character: () => me?.character || store.get('kc.character') || 'mina',
     invite: () => invite,
     signedIn: (out) => { if (out.token) store.set('kc.token', out.token); setMe(out.me); },

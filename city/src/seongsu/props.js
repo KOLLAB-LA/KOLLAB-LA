@@ -1,5 +1,6 @@
 // Street furniture and landmarks for the village: trees, fountain, lamps, benches, arches, clocks, the LIVE NOW board, the stage.
 import * as THREE from 'three';
+import { plant, floraOn } from '../flora/index.js';
 import { loadKit, place } from './megakit.js';
 import { mat, box, cyl, ball, mesh, rng, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
@@ -20,7 +21,8 @@ const iron = () => mat(0x1d1d1f, { roughness: 0.45, metalness: 0.6 });
 export class Trees {
   // mk = true: only remember the spots; build() places Quaternius MegaKit trees (CC0) there,
   // and falls back to the simple code-built trees if the models fail to load.
-  constructor({ mk = false } = {}) { this.blobs = { cherry: [], green: [] }; this.group = new THREE.Group(); this.mk = mk; this.spots = { cherry: [], green: [] }; }
+  // kinds = which trees of the plant library (src/flora) stand in for the green ones, and how often (or a function of the place)
+  constructor({ mk = false, kinds = ['zelkova'], size = 0.76 } = {}) { this.size = size; this.flora = floraOn(); this.kinds = kinds; this.wantKit = mk; mk = mk || this.flora; this.blobs = { cherry: [], green: [] }; this.group = new THREE.Group(); this.mk = mk; this.spots = { cherry: [], green: [] }; }
   cherry(x, z, s = 1, seed = 1) {
     this.spots.cherry.push([x, z, s, seed]);
     if (!this.mk) this._cherry(x, z, s, seed);
@@ -49,6 +51,16 @@ export class Trees {
     }
   }
   build(parent) {
+    if (this.flora) {
+      const at = (list, sp, size) => list.map(([x, z, s, seed], i) => { const r = rng(Math.abs(seed | 0) + 900); return { sp: sp(i, x, z), x, z, y: -0.03, s: s * size * (0.94 + r() * 0.12), ry: r() * 6.28 }; });
+      this.ready = plant(parent, [...at(this.spots.cherry, () => 'cherry', 0.88), ...at(this.spots.green, (i, x, z) => (typeof this.kinds === 'function' ? this.kinds(x, z) : this.kinds[i % this.kinds.length]), this.size)]).catch((e) => {
+        console.warn('Plant library failed, using the earlier trees', e);
+        this.flora = false; this.mk = this.wantKit;
+        if (!this.mk) { for (const a of this.spots.cherry) this._cherry(...a); for (const a of this.spots.green) this._green(...a); }
+        this.build(parent);
+      });
+      return;
+    }
     if (this.mk) {
       this.ready = loadKit().then((kit) => this._buildKit(parent, kit)).catch((e) => {
         console.warn('MegaKit trees failed, using simple trees', e);
@@ -208,6 +220,14 @@ export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4) 
   g.updateMatrixWorld(true);
   const r = rng(seed), pal = [0xffc2d4, 0xf7a8c0, 0xffffff, 0xf27fa1, 0xffe1ea];
   const v = new THREE.Vector3();
+  if (floraOn()) { // climbing roses: clumps growing out of the arch in every direction
+    const list = [], up = new THREE.Vector3(0, 1, 0), kinds = ['rose', 'rose_white', 'rose', 'peony'];
+    const add = (x0, y0, dx, dy, dz) => { const d = new THREE.Vector3(dx, dy, dz).normalize(); list.push({ sp: kinds[list.length % 4], x: x0 - d.x * 0.08, y: y0 - d.y * 0.08, z: -d.z * 0.08, s: 0.62 + r() * 0.16, q: new THREE.Quaternion().setFromUnitVectors(up, d).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.28)) }); };
+    for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI, c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) add(c * rad, 2.2 + s * rad, c * 0.75, s * 0.75, f * (0.8 + r() * 0.3)); }
+    for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) add(sd * rad, 0.35 + i * 0.32, sd * (r() - 0.35), 0.35, (i % 2 ? 1 : -1) * (0.7 + r() * 0.4));
+    plant(g, list).catch((e) => console.warn('Arch flowers skipped', e));
+    return g;
+  }
   for (let i = 0; i < 70; i++) {
     const a = r() * Math.PI, onPost = i < 26;
     if (onPost) { const sd = i % 2 ? 1 : -1; v.set(sd * rad + (r() - 0.5) * 0.25, 0.3 + r() * 1.9, (r() - 0.5) * 0.25); }

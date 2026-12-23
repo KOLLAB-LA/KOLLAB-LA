@@ -9,6 +9,7 @@ import { CITY as JEJU } from './cities/jeju.js';
 import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 import { setupShop } from './shop.js';
+import { setupAsk } from './enter.js';
 import { setupPass } from './pass.js';
 import { isRoom, BRANDS } from './shops3d/brands.js';
 import { setupMembers, lookById, doorSound, unlockAudio } from './members.js';
@@ -523,9 +524,38 @@ function walkTo(target, done) {
 function goToShop(id) {
   const s = village.shops.get(id); if (!s || room || cine) return;
   setHover(null);
-  const inside = isRoom(id) && s.setDoor;
-  if (inside) loadRoom(id); // get the room and its products ready while walking there
-  walkTo(s.door, () => { faceTowards(s.x, s.z); inside ? enterShop(id) : openShop(id); });
+  if (isRoom(id) && s.setDoor) loadRoom(id); // get the room and its products ready while walking there
+  walkTo(s.door, () => { faceTowards(s.x, s.z); ask.ask(id); }); // at the door the "Enter? Yes / No" card opens
+}
+// ---------- "Enter? Yes / No" in front of a shop, and the check-in zone ----------
+let askSpots = [], askFor = null;
+function spotsHere() {
+  if (askFor === village) return askSpots;
+  askFor = village;
+  askSpots = CITY.shops.filter((c) => village.shops.has(c.id)).map((c) => {
+    const s = village.shops.get(c.id), inside = isRoom(c.id) && s.setDoor;
+    return {
+      key: c.id, x: s.door.x, z: s.door.z, r: 1.9, title: ['Enter', (inside ? BRANDS[c.id].title : c.name) + '?'], sub: c.cat,
+      get live() { return cityState?.shops[c.id]?.status === 'live'; },
+      near: () => inside && loadRoom(c.id).catch(() => {}),
+      yes: () => walkTo(s.door, () => { faceTowards(s.x, s.z); inside ? enterShop(c.id) : openShop(c.id); }),
+    };
+  });
+  const z = village.checkin;
+  if (z) askSpots.push({ key: 'checkin', x: z.spot.x, z: z.spot.z, r: 1.0, title: ['Check', 'in?'], sub: `KOLLAB City \u00b7 ${VILLAGES[villageId].title}`, yes: () => walkTo(z.spot, checkInHere) });
+  return askSpots;
+}
+const ask = setupAsk({
+  $, spots: spotsHere,
+  blocked: () => active !== village || !!room || !!cine || riding || !!walk || !!document.querySelector('.sheet:not([hidden]),.panel:not([hidden])'),
+});
+function checkInHere() {
+  const z = village.checkin; faceTowards(z.face.x, z.face.z); z.celebrate();
+  $('ciName').textContent = player.name || 'Guest'; $('ciPlace').textContent = `${VILLAGES[villageId].title} \u00b7 ${VILLAGES[villageId].ko}`;
+  $('ciDate').textContent = new Date(Date.now() + clockOffset).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  // the check-in coins are given once per pop-up, at the gate; this desk never pays a second time
+  $('ciNote').textContent = members.checkedIn() ? 'Your check-in coins are already in your wallet.' : 'Walk up to any shop door to go in.';
+  setTimeout(() => { if (village?.checkin === z && !room && !cine) openSheet('checkinSheet'); }, 900);
 }
 function goToDock() {
   walkTo(village.dockPoint, () => { faceTowards(village.boat.position.x, village.boat.position.z); openFerry(); });
@@ -822,6 +852,7 @@ function step(dt, t) {
   if (active === gate) active.update(dt);
   else {
     if (cine) cine.walk(dt); else updateWalk(dt);
+    ask.update(me.position.x, me.position.z);
     me.getWorldPosition(world().follow.at);
     world().update(dt, t);
     if (cine) cine.shoot();
@@ -849,7 +880,7 @@ window.__kc = {
   shop, members,
   setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
-  goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),
+  ask, goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),
   setSky: (m, instant) => village && village.setSky(m, instant), openBoard: () => openBoard(), openList: () => openList(), walking: () => !!walk,
   enterNow: async () => { enterVillage(await VILLAGES[villageId].load()); },
 };
