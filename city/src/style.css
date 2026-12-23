@@ -285,7 +285,7 @@ canvas{touch-action:none}
 .qtop{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
 .picwrap{position:relative;min-width:0}
 .pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;background:#f5f5f5;aspect-ratio:1;scrollbar-width:none;touch-action:pan-x pan-y}.pics::-webkit-scrollbar{display:none}
-.pics img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.pics img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;background:#fff;scroll-snap-align:center}
 .pdots{display:flex;justify-content:center;gap:6px;margin-top:8px}.pdots i{width:7px;height:7px;border-radius:50%;background:#d3d3d3}.pdots i.on{background:var(--red)}
 .arr{position:absolute;top:calc(50% - 30px);width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.92);font:700 24px/1 var(--sans);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);color:var(--black)}.arr.l{left:8px}.arr.r{right:8px}
 .qinfo{min-width:0}.qinfo h3{margin:2px 0 6px;font-size:22px;line-height:1.2;font-weight:900}

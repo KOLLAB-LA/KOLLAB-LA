@@ -14,7 +14,7 @@ export const SHOP_PRODUCTS = {
   skincare: { q: ANY('Serum', 'Toner', 'Cream', 'Ampoule', 'Mask') },
   makeup: { q: ANY('Balm') },
   body: { q: ANY('Body', 'Cleanser', 'Lotion', 'Mist') },
-  wellness: { q: ANY('Shake', 'Syrup', 'Toothpaste', 'Toothbrush', 'Oral') },
+  wellness: { q: `(${ANY('Shake', 'Syrup', 'Toothpaste', 'Toothbrush', 'Oral')}) AND NOT title:Nail` },
   gifts: { q: ANY('Gift', 'SET') },
   vendors: { q: '', newest: true },
   nail: { q: ANY('Nail') },
@@ -85,26 +85,29 @@ export function digest(html) {
 }
 
 const money = (m) => (m ? Number(m.amount) : null);
-const CARD = `id handle title vendor availableForSale featuredImage{url(transform:{maxWidth:480}) altText}
-  priceRange{minVariantPrice{amount currencyCode} maxVariantPrice{amount}} compareAtPriceRange{minVariantPrice{amount}}`;
+const CARD = `id handle title vendor availableForSale featuredImage{url(transform:{maxWidth:480}) altText}`;
+const PRICES = 'variants(first:20){nodes{availableForSale price{amount currencyCode} compareAtPrice{amount}}}';
 function card(p) {
-  const t = splitTitle(p.title), price = money(p.priceRange.minVariantPrice), was = money(p.compareAtPriceRange?.minVariantPrice);
-  return { handle: p.handle, ...t, image: p.featuredImage?.url || '', price, from: money(p.priceRange.maxVariantPrice) > price, was: was > price ? was : null, currency: p.priceRange.minVariantPrice.currencyCode };
+  // The price on a card is the lowest one that can still be bought, so sold-out options do not count.
+  const open = p.variants.nodes.filter((v) => v.availableForSale), vs = open.length ? open : p.variants.nodes;
+  const low = vs.reduce((a, v) => (Number(v.price.amount) < Number(a.price.amount) ? v : a), vs[0]);
+  const t = splitTitle(p.title), price = money(low.price), was = money(low.compareAtPrice);
+  return { handle: p.handle, ...t, image: p.featuredImage?.url || '', price, from: vs.some((v) => Number(v.price.amount) > price), was: was > price ? was : null, currency: low.price.currencyCode };
 }
 export async function shopProducts(env, id) {
   const s = SHOP_PRODUCTS[id]; if (!s) return { sample: true, items: [] };
-  return cached(`shop4/${id}`, 300, async () => {
+  return cached(`shop6/${id}`, 300, async () => {
     const q = 'available_for_sale:true' + (s.q ? ` AND (${s.q})` : '');
-    const d = await storefront(env, `query($q:String!){products(first:12,query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD}}}}`, { q });
+    const d = await storefront(env, `query($q:String!){products(first:12,query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD} ${PRICES}}}}`, { q });
     return { sample: false, items: d.products.nodes.filter((p) => p.availableForSale && p.featuredImage).map(card) };
   });
 }
 export async function product(env, handle) {
   if (!/^[a-z0-9][a-z0-9_-]{0,160}$/i.test(handle || '')) return null;
-  return cached(`product4/${handle}`, 300, async () => {
+  return cached(`product5/${handle}`, 300, async () => {
     const d = await storefront(env, `query($h:String!){product(handle:$h){${CARD} descriptionHtml
       images(first:8){nodes{url(transform:{maxWidth:900}) altText}} options{name}
-      variants(first:40){nodes{id title availableForSale price{amount} compareAtPrice{amount} image{url(transform:{maxWidth:900})}}}}}`, { h: handle });
+      variants(first:40){nodes{id title availableForSale price{amount currencyCode} compareAtPrice{amount} image{url(transform:{maxWidth:900})}}}}}`, { h: handle });
     const p = d.product; if (!p) return null;
     const vs = p.variants.nodes.map((v) => ({ id: v.id, title: v.title === 'Default Title' ? '' : v.title, ok: v.availableForSale, price: money(v.price), was: money(v.compareAtPrice) > money(v.price) ? money(v.compareAtPrice) : null, image: v.image?.url || '' }));
     return { ...card(p), images: p.images.nodes.map((i) => ({ url: i.url, alt: i.altText || '' })), option: p.options.map((o) => o.name).join(' / '), variants: vs, ...(({ images, ...r }) => ({ ...r, detailImages: images }))(digest(p.descriptionHtml)) };
