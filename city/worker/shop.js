@@ -101,7 +101,7 @@ function card(p) {
 }
 export async function shopProducts(env, id) {
   const s = SHOP_PRODUCTS[id]; if (!s) return { sample: true, items: [] };
-  return cached(`shop8/${id}`, 300, async () => {
+  return cached(`shop9/${id}`, 300, async () => {
     const q = 'available_for_sale:true' + (s.q ? ` AND (${s.q})` : '');
     const d = await storefront(env, `query($q:String!){products(first:${s.newest ? 40 : 20},query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD} ${PRICES}}}}`, { q });
     return { sample: false, items: d.products.nodes.filter((p) => p.availableForSale && p.featuredImage).slice(0, 12).map(card) };
