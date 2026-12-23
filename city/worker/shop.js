@@ -9,18 +9,21 @@
 const API = (env) => `https://${env.SHOP_DOMAIN || 'kollab-la.com'}/api/${env.SHOP_API_VERSION || '2026-10'}/graphql.json`;
 const ANY = (...w) => w.map((x) => `title:${/\s/.test(x) ? `"${x}"` : x}`).join(' OR ');
 
+const NOT_NAIL = ' AND NOT title:Nail'; // nail tips have names like "Cream Beige"
+
 // Which products each shop carries. Shops that are not listed keep their marked sample items.
 export const SHOP_PRODUCTS = {
-  skincare: { q: ANY('Serum', 'Toner', 'Cream', 'Ampoule', 'Mask') },
-  makeup: { q: ANY('Balm') },
+  skincare: { q: `(${ANY('Serum', 'Toner', 'Cream', 'Ampoule', 'Mask')})` + NOT_NAIL },
+  makeup: { q: `(${ANY('Balm', 'Blush', 'Lip')})` + NOT_NAIL },
   body: { q: ANY('Body', 'Cleanser', 'Lotion', 'Mist') },
-  wellness: { q: `(${ANY('Shake', 'Syrup', 'Toothpaste', 'Toothbrush', 'Oral')}) AND NOT title:Nail` },
+  wellness: { q: `(${ANY('Shake', 'Syrup', 'Toothpaste', 'Toothbrush', 'Oral')})` + NOT_NAIL },
   gifts: { q: ANY('Gift', 'SET') },
   vendors: { q: '', newest: true },
   nail: { q: ANY('Nail') },
-  makeupwear: { q: ANY('Balm') },
+  makeupwear: { q: `(${ANY('Balm', 'Blush', 'Lip')})` + NOT_NAIL },
   serum: { q: ANY('Serum', 'Ampoule') },
   esthetic: { q: ANY('Mask', 'Peeling', 'Pack') },
+  suncare: { q: ANY('Sunscreen', 'SPF') },
   spa: { q: ANY('Body', 'Mist', 'Oil') },
 };
 
@@ -96,10 +99,10 @@ function card(p) {
 }
 export async function shopProducts(env, id) {
   const s = SHOP_PRODUCTS[id]; if (!s) return { sample: true, items: [] };
-  return cached(`shop6/${id}`, 300, async () => {
+  return cached(`shop7/${id}`, 300, async () => {
     const q = 'available_for_sale:true' + (s.q ? ` AND (${s.q})` : '');
-    const d = await storefront(env, `query($q:String!){products(first:12,query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD} ${PRICES}}}}`, { q });
-    return { sample: false, items: d.products.nodes.filter((p) => p.availableForSale && p.featuredImage).map(card) };
+    const d = await storefront(env, `query($q:String!){products(first:${s.newest ? 40 : 20},query:$q,sortKey:${s.newest ? 'CREATED_AT,reverse:true' : 'BEST_SELLING'}){nodes{${CARD} ${PRICES}}}}`, { q });
+    return { sample: false, items: d.products.nodes.filter((p) => p.availableForSale && p.featuredImage).slice(0, 12).map(card) };
   });
 }
 export async function product(env, handle) {
