@@ -28,6 +28,7 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
     let d = null;
     try { const r = await fetch('/api/shop?id=' + encodeURIComponent(s.id)); d = r.ok ? await r.json() : null; } catch { d = null; }
     const real = d && !d.sample ? d.items : [];
+    for (const c of s.soon || []) { const p = real.find((x) => x.handle.includes(c.handle.replace('soon-', ''))); if (p) p.short = c.short; } // the short name fits the price card
     const soon = (s.soon || []).filter((c) => !real.some((p) => p.handle.includes(c.handle.replace('soon-', ''))));
     return { answered: !!d, items: [...real, ...soon] };
   }
