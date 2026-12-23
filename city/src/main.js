@@ -135,7 +135,7 @@ function tickCountdown() {
   if (!status.preview && status.open && status.closesAt && now >= Date.parse(status.closesAt)) { loadStatus(); return; }
   if (!status.preview && !status.open && status.opensAt && now >= Date.parse(status.opensAt)) { loadStatus(); return; }
   let board, sub, parts = null;
-  // GATE_COUNTDOWN_AT: the moons around the gate count down to this moment, also while testers can already come in with a code.
+  // GATE_COUNTDOWN_AT: the clock over the gate counts down to this moment, also while testers can already come in with a code.
   const target = status.countdownAt ? Date.parse(status.countdownAt) : 0;
   if (target > now) { const t = untilText(target - now); board = t.long; parts = t.parts; sub = `OPENS ${gateDate(target)}`; $('gsCount').textContent = t.long; }
   else if (status.open && status.trial) { board = 'TRIAL'; sub = 'VIRTUAL POP-UP · INVITE ONLY'; }

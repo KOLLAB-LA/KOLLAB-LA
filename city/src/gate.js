@@ -2,7 +2,7 @@
 // slightly open, so Seongsu shines through the gap, and the other villages float far behind the wall.
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { C, mat, mesh, box, cyl, ball, canvasTex, brickTex, loadTex, roundRect, realTex, rng } from './common.js';
+import { C, mat, mesh, box, cyl, ball, canvasTex, brickTex, loadTex, roundRect, realTex, rng, chibi, animateChibi } from './common.js';
 import { skyDome } from './seongsu/sky.js';
 import { createBlossoms, createPetals, fallenPetals, petalTex } from './gate/blossom.js';
 import { createIslands } from './gate/islands.js';
@@ -12,7 +12,7 @@ const AJAR = 0.68, WIDE = 1.75; // door angles: resting (a gap to peek through) 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 // The wall rises in one soft wave over the gate.
 const bump = (x) => { const k = Math.min(1, Math.abs(x) / 5.9); return 0.5 * (1 + Math.cos(Math.PI * k)); };
-const wallTop = (x) => 3.7 + 3.05 * bump(x);
+const wallTop = (x) => 3.7 + 3.4 * bump(x);
 
 function radial(stops, size = 128) {
   return canvasTex(size, size, (g) => { const h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, size, size); });
@@ -119,45 +119,61 @@ export function createGate({ touch = false } = {}) {
   const rays = [-0.34, 0, 0.34].map((a, i) => { const g = new THREE.PlaneGeometry(1.7, 5.4); g.translate(0, -2.7, 0); return mesh(g, add(beamT, 0xffcf96, 0.16), { y: CY + 0.7, z: 0.4 + i * 0.03, rx: -1.0, rz: a, cast: false, receive: false, parent: scene }); });
 
   // ---------- KOLLAB sign and countdown ----------
-  const sign = new THREE.Group(); sign.position.set(0, CY + 3.3, 0.42); sign.rotation.x = 0.07; scene.add(sign);
+  const sign = new THREE.Group(); sign.position.set(0, CY + 3.66, 0.42); sign.rotation.x = 0.07; scene.add(sign);
   box(2.34, 0.72, 0.1, gold, { parent: sign }); box(2.24, 0.62, 0.12, mat(0x0a0a0a, { roughness: 0.35 }), { parent: sign });
   mesh(new THREE.PlaneGeometry(2.1, 0.52), new THREE.MeshBasicMaterial({ map: loadTex('/brand/logo-white-on-black.png'), fog: false }), { z: 0.065, cast: false, receive: false, parent: sign });
 
-  const subCanvas = document.createElement('canvas'); subCanvas.width = 768; subCanvas.height = 96;
-  const subTex = new THREE.CanvasTexture(subCanvas); subTex.colorSpace = THREE.SRGBColorSpace; subTex.anisotropy = 4;
-  mesh(new THREE.PlaneGeometry(2.4, 0.3), new THREE.MeshBasicMaterial({ map: subTex, transparent: true, fog: false, toneMapped: false }), { y: CY + 2.66, z: 0.36, cast: false, receive: false, parent: scene });
-  function drawSub(text) {
-    const g = subCanvas.getContext('2d'); g.clearRect(0, 0, 768, 96); g.textAlign = 'center'; g.textBaseline = 'middle';
-    let s = 48; do { g.font = `800 ${s}px NanumSquare, Nunito, sans-serif`; s -= 2; } while (g.measureText(text).width > 740 && s > 20);
-    g.shadowColor = 'rgba(255,190,140,.9)'; g.shadowBlur = 14; g.fillStyle = '#fff3e6'; g.fillText(text, 384, 50); subTex.needsUpdate = true;
-  }
-  // Four small moons around the gate: days, hours, minutes, seconds
-  const moons = [['DAYS', 152], ['HRS', 125.5], ['MIN', 54.5], ['SEC', 28]].map(([label, deg]) => {
-    const a = THREE.MathUtils.degToRad(deg), g = new THREE.Group(); g.position.set(Math.cos(a) * 3.08, CY + Math.sin(a) * 3.08, 0.42); scene.add(g);
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    mesh(new THREE.TorusGeometry(0.585, 0.045, 12, 48), gold, { parent: g });
-    cyl(0.58, 0.58, 0.06, mat(0xfff0dc), { rx: Math.PI / 2, z: -0.02, parent: g }, 40);
-    mesh(new THREE.CircleGeometry(0.565, 48), new THREE.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false }), { z: 0.03, cast: false, receive: false, parent: g });
-    mesh(new THREE.PlaneGeometry(2.3, 2.3), add(soft, 0xffd9b0, 0.3), { z: -0.045, cast: false, receive: false, parent: g });
-    return { g, cv, tex, label, shown: null };
-  });
-  function drawMoon(m, value) {
-    if (m.shown === value) return; m.shown = value;
-    const g = m.cv.getContext('2d'), gr = g.createRadialGradient(108, 92, 10, 128, 128, 132);
-    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.72, '#fff6ec'); gr.addColorStop(1, '#ffdcd6'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#0A0A0A'; g.font = '400 136px "Instrument Serif", "Times New Roman", serif'; g.fillText(value, 128, 112);
-    g.fillStyle = '#DC1F26'; g.font = '900 34px NanumSquare, Nunito, sans-serif'; g.fillText(m.label, 128, 192); m.tex.needsUpdate = true;
+  // One digital clock over the door: red seven-segment digits, days then hours:minutes:seconds, with the date under them.
+  const silver = mat(0xd3d3d3, { metalness: 0.85, roughness: 0.28 });
+  const clockBox = new THREE.Group(); clockBox.position.set(0, CY + 2.84, 0.4); scene.add(clockBox);
+  box(3.36, 0.92, 0.12, silver, { parent: clockBox }); box(3.22, 0.78, 0.15, mat(0x0a0a0a, { roughness: 0.4 }), { parent: clockBox });
+  const cdCanvas = document.createElement('canvas'); cdCanvas.width = 1280; cdCanvas.height = 300;
+  const cdTex = new THREE.CanvasTexture(cdCanvas); cdTex.colorSpace = THREE.SRGBColorSpace; cdTex.anisotropy = 8;
+  mesh(new THREE.PlaneGeometry(3.14, 0.736), new THREE.MeshBasicMaterial({ map: cdTex, fog: false, toneMapped: false }), { z: 0.08, cast: false, receive: false, parent: clockBox });
+  mesh(new THREE.PlaneGeometry(5.4, 2.4), add(soft, 0xff3a30, 0.2), { z: -0.07, cast: false, receive: false, parent: clockBox });
+  const SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011']; // top, left-up, right-up, middle, left-low, right-low, bottom
+  function digit(g, n, x, y, w, h) {
+    const k = 21, m = h / 2, bar = (on, pts) => { g.fillStyle = on ? '#ff3b30' : 'rgba(255,59,48,.10)'; g.shadowBlur = on ? 22 : 0; g.beginPath(); pts.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a, y + b)); g.closePath(); g.fill(); };
+    const flat = (cy) => [[k * 0.6, cy], [k * 1.1, cy - k / 2], [w - k * 1.1, cy - k / 2], [w - k * 0.6, cy], [w - k * 1.1, cy + k / 2], [k * 1.1, cy + k / 2]];
+    const up = (cx, y0, y1) => [[cx, y0 + 3], [cx + k / 2, y0 + k * 0.6], [cx + k / 2, y1 - k * 0.6], [cx, y1 - 3], [cx - k / 2, y1 - k * 0.6], [cx - k / 2, y0 + k * 0.6]];
+    const c = SEG[n], q = k / 2;
+    [flat(q), up(q, q, m), up(w - q, q, m), flat(m), up(q, m, h - q), up(w - q, m, h - q), flat(h - q)].forEach((pts, i) => bar(c[i] === '1', pts));
   }
   let lastArgs = ['', '', null];
-  // parts = { d, h, m, s } while counting down; otherwise the short text is shown under the KOLLAB sign.
+  // parts = { d, h, m, s } while counting down; otherwise the short text is shown in the same clock.
   function setCountdown(text, sub, parts = null) {
     lastArgs = [text, sub, parts];
-    moons.forEach((m) => (m.g.visible = !!parts));
-    if (parts) { const two = (n) => String(n).padStart(2, '0'); [String(parts.d), two(parts.h), two(parts.m), two(parts.s)].forEach((v, i) => drawMoon(moons[i], v)); drawSub(sub); }
-    else drawSub(sub && !/\d/.test(text) ? `${text} · ${sub}` : sub || text);
+    const g = cdCanvas.getContext('2d'); g.shadowBlur = 0; g.fillStyle = '#120507'; g.fillRect(0, 0, 1280, 300); g.shadowColor = '#ff3b30'; g.textBaseline = 'middle';
+    if (parts) {
+      const two = (n) => String(n).padStart(2, '0'), W = 96, H = 178, G = 18, y = 26, cells = [...String(parts.d).padStart(2, '0'), 'D', ...two(parts.h), ':', ...two(parts.m), ':', ...two(parts.s)];
+      const wide = (c) => (c === 'D' ? 150 : c === ':' ? 34 : W), total = cells.reduce((n, c) => n + wide(c) + G, -G); let x = (1280 - total) / 2;
+      for (const c of cells) {
+        if (c === 'D') { g.shadowBlur = 14; g.fillStyle = '#ff3b30'; g.textAlign = 'left'; g.font = '900 52px NanumSquare, Nunito, sans-serif'; g.fillText(parts.d === 1 ? 'DAY' : 'DAYS', x, y + H - 24, 146); }
+        else if (c === ':') { g.shadowBlur = 20; g.fillStyle = '#ff3b30'; for (const k of [0.32, 0.68]) { g.beginPath(); g.arc(x + 17, y + H * k, 12, 0, 7); g.fill(); } }
+        else digit(g, +c, x, y, W, H);
+        x += wide(c) + G;
+      }
+    } else { g.shadowBlur = 24; g.fillStyle = '#ff3b30'; g.textAlign = 'center'; g.font = '900 150px NanumSquare, Nunito, sans-serif'; g.fillText(text, 640, 122, 1180); }
+    g.shadowBlur = 0; g.textAlign = 'center'; g.fillStyle = '#ffc9c2'; g.font = '800 46px NanumSquare, Nunito, sans-serif'; g.fillText(sub, 640, 254, 1200);
+    cdTex.needsUpdate = true;
   }
-  document.fonts?.ready?.then(() => { moons.forEach((m) => (m.shown = null)); setCountdown(...lastArgs); });
-  document.fonts?.load?.('136px "Instrument Serif"').then(() => { moons.forEach((m) => (m.shown = null)); setCountdown(...lastArgs); }).catch(() => {});
+  document.fonts?.ready?.then(() => setCountdown(...lastArgs));
+
+  // ---------- people in line behind the velvet rope ----------
+  const line = [
+    { backpack: 0x3d7bd9, seed: 11, shirt: 0xff8fb1 },
+    { cap: 0xff7a2f, backpack: 0xf3cf63, seed: 12, shirt: 0x3d7bd9 },
+    { headphones: true, seed: 13, shirt: 0x2f9e8f },
+    { long: true, seed: 14, shirt: 0xc7a0e8, hair: 0xe0b45e },
+    { cap: 0x7a62c9, seed: 15, shirt: 0xf3cf63 },
+  ].map((o, i) => { const c = chibi(o); c.scale.setScalar(1.12); c.rotation.y = -Math.PI / 2 + (i % 2 ? 0.45 : 0.2); scene.add(c); return c; });
+  const rope = mat(C.red, { roughness: 0.6 }), posts = [-7.4, -5.2, -3.0, 2.2, 4.4, 6.6, 8.8], RZ = 2.12;
+  posts.forEach((x, i) => {
+    cyl(0.2, 0.24, 0.06, gold, { x, y: 0.18, z: RZ, parent: scene }, 20); cyl(0.045, 0.05, 1.0, gold, { x, y: 0.68, z: RZ, parent: scene }, 12); ball(0.085, gold, { x, y: 1.23, z: RZ, parent: scene }, 14);
+    if (i === posts.length - 1 || x === -3.0) return;
+    const a = new THREE.Vector3(x, 1.12, RZ), b = new THREE.Vector3(posts[i + 1], 1.12, RZ), mid = a.clone().lerp(b, 0.5); mid.y -= 0.36;
+    mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 16, 0.04, 8), rope, { parent: scene });
+  });
 
   // ---------- still water and the stone path ----------
   const mirror = new Reflector(new THREE.PlaneGeometry(2 * HALF, 26), { textureWidth: touch ? 512 : 1280, textureHeight: touch ? 512 : 1024, clipBias: 0.003, multisample: touch ? 0 : 4,
@@ -185,11 +201,11 @@ export function createGate({ touch = false } = {}) {
 
   const slabT = realTex('plaster'); slabT.repeat.set(0.7, 0.7);
   const slab = mat(0x9c92b4, { map: slabT, roughness: 0.85 });
-  box(2 * HALF, 0.36, 1.15, slab, { y: -0.03, z: 0.86, parent: scene }); // bank along the wall
-  box(4.6, 0.2, 1.0, slab, { y: 0.1, z: 0.85, parent: scene });
+  box(2 * HALF, 0.36, 2.3, slab, { y: -0.03, z: 1.43, parent: scene }); // the bank along the wall, where people wait
+  box(4.2, 0.2, 1.0, slab, { y: 0.1, z: 0.85, parent: scene });
   const spots = [];
-  for (let i = 0; i < 13; i++) {
-    const z = 2.02 + i * 1.12, w = 2.5 + rand(-0.2, 0.2), x = rand(-0.07, 0.07), s = new THREE.Shape(), d = 1.0, c = 0.13;
+  for (let i = 0; i < 12; i++) {
+    const z = 3.12 + i * 1.12, w = 2.5 + rand(-0.2, 0.2), x = rand(-0.07, 0.07), s = new THREE.Shape(), d = 1.0, c = 0.13;
     s.moveTo(-w / 2 + c, -d / 2); s.lineTo(w / 2 - c, -d / 2); s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + c); s.lineTo(w / 2, d / 2 - c); s.quadraticCurveTo(w / 2, d / 2, w / 2 - c, d / 2); s.lineTo(-w / 2 + c, d / 2); s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - c); s.lineTo(-w / 2, -d / 2 + c); s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + c, -d / 2);
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }); g.rotateX(-Math.PI / 2);
     mesh(g, slab, { x, y: -0.05, z, ry: rand(-0.025, 0.025), parent: scene });
@@ -198,8 +214,8 @@ export function createGate({ touch = false } = {}) {
 
   // stone lanterns with a warm light, two pairs along the path
   const stone = mat(0xa9a2bb, { map: slabT, roughness: 0.9 }), lit = new THREE.MeshBasicMaterial({ color: 0xffd896, fog: false, toneMapped: false }), glows = [];
-  [[-2.05, 3.0], [2.05, 3.0], [-2.15, 6.6], [2.15, 6.6]].forEach(([x, z]) => {
-    const g = new THREE.Group(); g.position.set(x, -0.05, z); g.scale.setScalar(0.92); scene.add(g);
+  [[-1.95, 3.7], [1.95, 3.7], [-1.95, 6.9], [1.95, 6.9]].forEach(([x, z]) => {
+    const g = new THREE.Group(); g.position.set(x, -0.05, z); g.scale.setScalar(0.68); scene.add(g);
     cyl(0.36, 0.42, 0.24, stone, { y: 0.1, parent: g }, 8); cyl(0.1, 0.14, 0.72, stone, { y: 0.56, parent: g }, 8); cyl(0.3, 0.16, 0.16, stone, { y: 0.98, parent: g }, 8);
     cyl(0.2, 0.2, 0.3, lit, { y: 1.21, parent: g, cast: false }, 8); for (let i = 0; i < 4; i++) box(0.07, 0.32, 0.07, stone, { x: Math.cos(i * 1.571 + 0.785) * 0.2, z: Math.sin(i * 1.571 + 0.785) * 0.2, y: 1.21, parent: g });
     mesh(new THREE.ConeGeometry(0.46, 0.26, 8), stone, { y: 1.49, parent: g }); ball(0.08, stone, { y: 1.67, parent: g }, 10);
@@ -209,29 +225,29 @@ export function createGate({ touch = false } = {}) {
   // ---------- cherry trees ----------
   const bl = createBlossoms(scene, { density: touch ? 0.62 : 1 });
   [-1, 1].forEach((sd) => { // two old trees leaning over the gate
-    const X = (x) => sd * x, dz = sd < 0 ? 0 : 0.35;
+    const X = (x) => sd * (x + (sd > 0 ? 1.75 : 1.15)), dz = sd < 0 ? 0 : 0.35;
     bl.limb([[X(6.7), -0.2, 1.5 + dz], [X(6.1), 1.3, 1.6 + dz], [X(6.75), 2.9, 1.5 + dz], [X(6.0), 4.5, 1.7 + dz]], 0.5, 0.3);
-    const a = bl.limb([[X(6.05), 4.4, 1.7 + dz], [X(5.6), 5.3, 2.1 + dz], ...(touch ? [[X(4.4), 6.5, 2.4 + dz], [X(2.9), 7.0, 2.6 + dz]] : [[X(4.7), 6.0, 2.4 + dz], [X(3.7), 6.2, 2.6 + dz]])], 0.27, 0.06);
+    const a = bl.limb([[X(6.05), 4.4, 1.7 + dz], [X(5.6), 5.3, 2.1 + dz], ...(touch ? [[X(3.6), 6.6, 2.4 + dz], [X(1.7), 7.3, 2.6 + dz]] : [[X(4.5), 6.2, 2.4 + dz], [X(3.0), 6.7, 2.6 + dz]])], 0.27, 0.06);
     const b = bl.limb([[X(6.2), 4.2, 1.7 + dz], [X(7.2), 5.4, 1.4 + dz], [X(8.8), 6.0, 1.2 + dz], [X(10.4), 5.9, 1.2 + dz]], 0.26, 0.06);
     const c = bl.limb([[X(6.5), 3.2, 1.6 + dz], [X(5.6), 3.9, 2.4 + dz], [X(5.0), 4.4, 3.1 + dz]], 0.15, 0.04);
     bl.along(a, 0.2, 1, 7, 0.86, 56, 1.8); bl.along(b, 0.2, 1, 7, 1.05, 60, 1.9); bl.along(c, 0.5, 1, 3, 0.5, 24, 1.0);
     const mound = ball(1, mat(0x5d5470, { roughness: 1, flatShading: true }), { x: X(6.7), y: -0.15, z: 1.7 + dz, parent: scene }, 9); mound.scale.set(1.5, 0.42, 0.95);
     for (let i = 0; i < 9; i++) bl.puff(X(6.7) + Math.cos(i * 0.7) * 1.25, 0.12, 1.7 + dz + Math.sin(i * 0.7) * 0.8, 0.3, 9, 0.2);
     // small trees further out along the wall
-    const t2 = bl.limb([[X(12.6), 0, 0.9], [X(12.3), 2, 1.0], [X(12.8), 4.4, 1.0]], 0.3, 0.12); bl.along(t2, 0.75, 1, 5, 1.7, 80, 1.2);
+    const t2 = bl.limb([[X(12.4), 0, 0.9], [X(12.1), 2, 1.0], [X(12.6), 4.4, 1.0]], 0.3, 0.12); bl.along(t2, 0.75, 1, 5, 1.7, 80, 1.2);
     // blossoms spilling over the wall
     for (let i = 0; i < 6; i++) { const x = 4.4 + i * 1.5; bl.puff(X(x), wallTop(x) + 0.75, -0.7, 0.75, 26, 0.4); }
   });
   
   // flowers climbing the red ring on one side, and at the foot of the wall
   for (let i = 0; i < 34; i++) { const a = THREE.MathUtils.degToRad(158 + i * 3.3), rr = R + 0.24 + rand(-0.12, 0.2); bl.puff(Math.cos(a) * rr, CY + Math.sin(a) * rr, 0.5, 0.15 + 0.13 * Math.sin(i / 33 * Math.PI), 5 + 13 * Math.sin(i / 33 * Math.PI), 0.15, 0.55); }
-  [-1, 1].forEach((sd) => { for (let i = 0; i < 13; i++) bl.puff(sd * (2.9 + i * 0.95 + rand(-0.2, 0.2)), 0.3 + rand(0, 0.12), 0.95 + rand(-0.15, 0.25), 0.42, 13, 0.2); });
+  [-1, 1].forEach((sd) => { for (let i = 0; i < 13; i++) bl.puff(sd * (2.9 + i * 0.95 + rand(-0.2, 0.2)), 0.36 + rand(0, 0.12), 0.72 + rand(-0.1, 0.12), 0.36, 13, 0.2); });
   const flowers = bl.finish();
 
   // ---------- petals, fireflies, mist ----------
   const pTex = petalTex();
   const petals = createPetals(touch ? 300 : 620, pTex); scene.add(petals.mesh);
-  for (let i = 0; i < (touch ? 260 : 520); i++) { const x = (r() < 0.5 ? -1 : 1) * (1.4 + Math.pow(r(), 1.5) * 13); spots.push([x, -0.04, rand(1.6, 15)]); }
+  for (let i = 0; i < (touch ? 260 : 520); i++) { const x = (r() < 0.5 ? -1 : 1) * (1.4 + Math.pow(r(), 1.5) * 13); spots.push([x, -0.04, rand(2.7, 15)]); }
   scene.add(fallenPetals(spots, pTex));
   const FN = touch ? 34 : 64, fBase = [], fGeo = new THREE.BufferGeometry(), fPos = new Float32Array(FN * 3), fCol = new Float32Array(FN * 3);
   for (let i = 0; i < FN; i++) fBase.push([rand(-9, 9), rand(0.4, 6), rand(0.8, 10), rand(0, 6.28), rand(0.4, 1.2)]);
@@ -251,9 +267,10 @@ export function createGate({ touch = false } = {}) {
 
   function frame() {
     const tall = aspect < 1, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    home.z = tall ? Math.max(14.5, 3.75 / (half * aspect)) : Math.max(15.2, 8.6 / (half * aspect));
+    home.z = tall ? Math.max(14.5, 4.25 / (half * aspect)) : Math.max(15.2, 8.6 / (half * aspect));
     home.y = tall ? 3.0 : 2.5; look.y = tall ? 4.1 : 4.25;
     const top = look.y + home.z * half; // highest point seen on the gate's plane
+    line.forEach((c, i) => c.position.set(tall ? 2.62 + i * 0.66 : 2.85 + i * 0.96, 0.15, tall ? 1.3 + (i % 2) * 0.3 : 1.45)); // phones are narrow: the line stands closer together
     if (tall) { islands.place([[-2.3, top - 2.5, 0.56], [2.5, top - 3.6, 0.54], [-2.75, top - 4.75, 0.46], [1.75, top - 1.45, 0.46]], home); moon.position.set(0.6, 3 + (top - 6.2) * 4.6, -60); moon.scale.setScalar(6.5); }
     else { const w = home.z * half * aspect; islands.place([[-w * 0.76, top - 1.75, 0.6], [-w * 0.37, top - 1.3, 0.5], [w * 0.36, top - 1.35, 0.5], [w * 0.77, top - 1.7, 0.6]], home); moon.position.set(-w * 0.1 * 4.5, 3 + (top - 4.4) * 4.6, -60); moon.scale.setScalar(9); }
   }
@@ -302,6 +319,7 @@ export function createGate({ touch = false } = {}) {
         const g = Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 * s + a * 3), 3); fCol[i * 3] = g; fCol[i * 3 + 1] = g * 0.84; fCol[i * 3 + 2] = g * 0.5;
       }
       fGeo.attributes.position.needsUpdate = fGeo.attributes.color.needsUpdate = true;
+      line.forEach((c, i) => { animateChibi(c, t + i, 0); c.userData.head.rotation.y = Math.sin(t * 0.7 + i * 1.7) * 0.35; });
       islands.update(t);
     },
   };
