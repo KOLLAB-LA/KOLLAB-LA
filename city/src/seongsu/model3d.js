@@ -1,7 +1,6 @@
 // Shop fronts made as one 3D model (GLB) instead of code-built boxes.
-// SKINCARE: made Dec 18 2026 with Higgsfield (concept image -> Meshy v7 image-to-3D), ~30k triangles,
+// The first one (SKINCARE, now De:MAF): made Dec 18 2026 with Higgsfield (concept image -> Meshy v7 image-to-3D), ~30k triangles,
 // texture shrunk to 2048 WebP and the mesh packed with meshopt (5.6 MB -> 1.1 MB).
-// `?glb=0` in the address shows the old code-built front.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -9,8 +8,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // Where each model's building body sits inside the file (measured from the raw model), so it can be
 // scaled to the shop size W x H and its pavement top put on the ground.
 export const MODELS = {
-  skincare: {
-    url: '/models/shops/skincare.glb',
+  // De:MAF (Dec 23 2026): the SKINCARE house with its texture repainted yellow and the old sign text removed.
+  demaf: {
+    url: '/models/shops/demaf.glb',
     bodyW: 1.22, centerX: 0.01, frontZ: 0.42, groundY: -0.87,
   },
   // POP-UP (Dec 23 2026, hince look): only the inside and the floor platform; the glass house is built in popup.js.

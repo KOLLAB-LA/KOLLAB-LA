@@ -5,6 +5,7 @@ import { plasterTex, interiorTex, textCanvas, fitFont } from './util.js';
 import { plasterMaterial, premiumGroundFloor } from './premium.js';
 import { addModel } from './model3d.js';
 import { glassPopupShell } from './popup.js';
+import { demafFront, raumeFront, cosrxFront } from './fronts.js';
 
 export const W = 5.2, D = 4.6, FLOOR = 3.25;
 
@@ -160,6 +161,15 @@ export function shopBuilding(shop, opts = {}) {
     screen.userData.keep = true;
     flowers.push([-W / 2 - 0.5, 0, fz + 0.2, 0.6, 1.6], [W / 2 + 0.5, 0, fz + 0.2, 0.6, 1.6]);
     return finish(group, shop, H + 1, { live, ls, screen, flowers, popupY: h + 0.55 });
+  }
+
+  // Brand shops you can walk into. Their fronts have real doors and only show the brand's own name.
+  const front = { demaf: demafFront, raume: raumeFront, cosrx: cosrxFront }[shop.id];
+  if (front) {
+    if (shop.id === 'demaf') addModel(group, 'demaf', { W, fz, glowList: glow.interior });
+    const f = front(group, { W, D, FLOOR, H, fz, glass: glass(), glow, liveSign, flowers, plaster: plasterMaterial });
+    const b = finish(group, shop, f.top || H + 0.6, { live: f.live, ls: f.ls, screen: f.screen, flowers, popupY: null });
+    return { ...b, door: new THREE.Vector3(f.doorX, 0, D / 2 + 1.35), setDoor: f.doors.set, depth: f.depth || 2.3, nextAd() {} };
   }
 
   if (opts.model) {

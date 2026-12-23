@@ -1,6 +1,6 @@
 // City data for SEONGSU, the first KOLLAB City village.
 // Change names, colours, categories and sample products here; the scene reads everything from this file.
-// Every shop and product below is SAMPLE data until real vendors are signed.
+// De:MAF, RAUME and COSRX are brand shops you can walk into (src/shops3d); the others are SAMPLE shops until vendors are signed.
 
 export const CITY = {
   id: 'seongsu',
@@ -18,14 +18,19 @@ export const CITY = {
   ],
   // 12 boutiques, one small building each. slot = position in the layout (see seongsu-scene.js).
   shops: [
-    { id: 'skincare', name: 'SKINCARE', cat: 'Serums, toners, masks', color: '#f6c9cf', trim: '#ffffff', floors: 2, slot: 0,
-      items: [['Glow Serum', '$28', '#f39fb0'], ['Rice Toner', '$22', '#f4e3c8'], ['Sheet Mask Set', '$15', '#9fd3c7']] },
+    { id: 'demaf', name: 'De:MAF', cat: 'Serums, ampoules, cleansers', color: '#ffd84d', trim: '#fff4cf', floors: 2, slot: 0, items: [] },
     { id: 'makeup', name: 'MAKEUP', cat: 'Lips, cheeks, eyes', color: '#d9c8f0', trim: '#ffffff', floors: 2, slot: 1,
       items: [['Velvet Tint', '$18', '#DC1F26'], ['Blush Duo', '$24', '#f5a3b5'], ['Brow Pencil', '$12', '#6b4a3a']] },
-    { id: 'hair', name: 'HAIR', cat: 'Oils, masks, tools', color: '#cfe8df', trim: '#ffffff', floors: 1, slot: 2,
-      items: [['Hair Oil', '$26', '#e8c37a'], ['Silk Scrunchie', '$9', '#f5f0f2'], ['Repair Mask', '$21', '#bfe3d6']] },
-    { id: 'fragrance', name: 'FRAGRANCE', cat: 'Perfume and home scent', color: '#f7e3a8', trim: '#ffffff', floors: 2, slot: 3,
-      items: [['Cherry Blossom EDP', '$58', '#f7c6d4'], ['Room Mist', '$24', '#e8e0f5'], ['Solid Perfume', '$19', '#f3d38a']] },
+    { id: 'raume', name: 'RAUME', cat: 'Cerafit Time skincare', color: '#f4d6ce', trim: '#9fb39c', floors: 2, slot: 2, items: [] },
+    // The three Blue Peptide products Chloe picked. The KOLLAB store does not sell them online yet, so until it does the shop
+    // shows these cards (names and prices from her screenshot, Dec 23) as "coming soon". Once they are published in
+    // Shopify, worker/shop.js finds them and the real price and the bag button replace the cards by themselves.
+    { id: 'cosrx', name: 'COSRX', cat: 'The Blue Peptide line', color: '#1c49f0', trim: '#ffffff', floors: 2, slot: 3, items: [],
+      soon: [
+        { model: 'cosrx-serum', handle: 'soon-serum', brand: 'COSRX', name: 'The Blue Peptide Bakuchiol Plump Glow Serum', short: 'Plump Glow Serum', price: 27, image: '/brands/cosrx-serum.jpg', soon: true },
+        { model: 'cosrx-cream', handle: 'soon-cream', brand: 'COSRX', name: 'The Blue Peptide Bakuchiol Plump Bounce Cream', short: 'Plump Bounce Cream', price: 28, image: '/brands/cosrx-cream.jpg', soon: true },
+        { model: 'cosrx-mist', handle: 'soon-mist', brand: 'COSRX', name: 'The Blue Peptide Bakuchiol Hydra Plump Boosting Mist', short: 'Hydra Plump Boosting Mist', price: 24, from: true, image: '/brands/cosrx-mist.jpg', soon: true },
+      ] },
     { id: 'body', name: 'BODY', cat: 'Lotions, washes, scrubs', color: '#c9def4', trim: '#ffffff', floors: 1, slot: 4,
       items: [['Body Lotion', '$19', '#cfe1f5'], ['Salt Scrub', '$17', '#f1e7dc'], ['Hand Cream Trio', '$20', '#f6c9cf']] },
     { id: 'wellness', name: 'WELLNESS', cat: 'Teas, supplements, rituals', color: '#fbd3bd', trim: '#ffffff', floors: 2, slot: 5,

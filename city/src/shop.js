@@ -20,20 +20,27 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
   }
 
   // ---------- shop shelf ----------
-  let shown = 0, shop = null;
+  let shown = 0, shop = null, listed = '';
   const box = $('spItems'), detail = $('spDetail'), list = $('spList');
   function showList() { detail.hidden = true; list.hidden = false; $('shopPanel').scrollTop = 0; }
+  // Everything one shop shows: what the KOLLAB store sells now, plus "coming soon" cards for products it does not sell yet.
+  async function itemsOf(s) {
+    let d = null;
+    try { const r = await fetch('/api/shop?id=' + encodeURIComponent(s.id)); d = r.ok ? await r.json() : null; } catch { d = null; }
+    const real = d && !d.sample ? d.items : [];
+    const soon = (s.soon || []).filter((c) => !real.some((p) => p.handle.includes(c.handle.replace('soon-', ''))));
+    return { answered: !!d, items: [...real, ...soon] };
+  }
   async function open(s) {
     const mine = ++shown; shop = s; showList();
     $('spTag').hidden = true; $('spNote').textContent = ''; box.className = 'items real'; box.textContent = '';
     for (let i = 0; i < 6; i++) box.append(el('div', 'item ghosted'));
-    let d = null;
-    try { const r = await fetch('/api/shop?id=' + encodeURIComponent(s.id)); d = r.ok ? await r.json() : null; } catch { d = null; }
+    const d = await itemsOf(s);
     if (mine !== shown) return;
-    box.textContent = '';
-    if (d && !d.sample && d.items.length) { d.items.forEach((p) => box.append(cardFor(p))); return; }
-    if (!d) $('spNote').textContent = 'The store is not answering right now. These are sample items.';
-    sampleItems(s);
+    box.textContent = ''; listed = s.id;
+    if (d.items.length) { d.items.forEach((p) => box.append(cardFor(p))); return; }
+    if (!d.answered) $('spNote').textContent = s.items.length ? 'The store is not answering right now. These are sample items.' : 'The store is not answering right now. Please try again in a moment.';
+    if (s.items.length) sampleItems(s);
   }
   // Shops without real products yet: marked samples that can't be bought.
   function sampleItems(s) {
@@ -51,7 +58,7 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
     const b = el('button', 'item pcard'); b.type = 'button';
     const im = el('span', 'pic'); im.append(photo(p.image, '')); b.append(im);
     if (p.brand) b.append(el('small', 'brand', p.brand));
-    b.append(el('span', 'nm', p.name), price(p));
+    b.append(el('span', 'nm', p.name), price(p)); if (p.soon) b.append(el('small', 'soon', 'Coming soon'));
     b.addEventListener('click', () => openProduct(p));
     return b;
   }
@@ -60,7 +67,7 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
   async function openProduct(card) {
     const mine = ++shown;
     list.hidden = true; detail.hidden = false; detail.textContent = ''; $('shopPanel').scrollTop = 0;
-    const back = el('button', 'back', '\u2039 ' + (shop ? shop.name : 'Back')); back.type = 'button'; back.addEventListener('click', () => { shown++; if (box.querySelector('.ghosted')) open(shop); else showList(); });
+    const back = el('button', 'back', '\u2039 ' + (shop ? shop.name : 'Back')); back.type = 'button'; back.addEventListener('click', () => { shown++; if (listed !== shop.id || box.querySelector('.ghosted')) open(shop); else showList(); });
     const pics = el('div', 'pics'), dots = el('div', 'pdots'), top = el('div', 'qtop');
     pics.append(photo(card.image, card.name, true));
     const info = el('div', 'qinfo');
@@ -68,6 +75,7 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
     info.append(el('h3', null, card.name));
     const pr = el('div', 'qprice'); pr.append(price(card)); info.append(pr);
     top.append(pics, info); detail.append(back, top);
+    if (card.soon) { info.append(el('p', 'sum', 'Coming soon to KOLLAB. You will be able to add it to your bag right here.')); return; }
     let p = null;
     try { const r = await fetch('/api/product?handle=' + encodeURIComponent(card.handle)); p = r.ok ? await r.json() : null; } catch { p = null; }
     if (mine !== shown) return;
@@ -187,5 +195,5 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
   $('tyGo').addEventListener('click', closeSheets);
 
   save();
-  return { open, openBag, close: () => { shown++; } };
+  return { open, openBag, itemsOf, openItem: (s, card) => { shop = s; $('spTag').hidden = true; openProduct(card); }, close: () => { shown++; } };
 }

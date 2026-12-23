@@ -121,6 +121,8 @@
   <button type="button" class="tbtn" id="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button type="button" class="tbtn mebtn" id="meBtn" aria-label="My KOLLAB">Me</button>
   <button type="button" class="tbtn" id="mapBtn">Map</button>
+  <button type="button" class="tbtn inshop" id="roomList">All products</button>
+  <button type="button" class="tbtn inshop leave" id="roomExit">Leave shop</button>
   <button type="button" class="tbtn" id="villagesBtn">Villages</button>
   <button type="button" class="tbtn" id="listBtn">Shop list</button>
   <button type="button" class="tbtn cartbtn" id="cartBtn" aria-label="Cart">
@@ -163,10 +165,17 @@
   <div class="quick" id="spDetail" hidden></div>
 </section>
 
+<section class="sheet" id="liveSheet" hidden role="dialog" aria-labelledby="lvTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="lvTitle">TikTok <i>LIVE</i></h2>
+  <p id="lvText"></p>
+  <a class="go golink" id="lvGo" target="_blank" rel="noopener">Open TikTok LIVE</a>
+</section>
+
 <section class="sheet" id="listSheet" hidden role="dialog" aria-labelledby="lsTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="lsTitle">Shops in <i>Seongsu.</i></h2>
-  <p class="small">Sample shops. Tap one to walk there.</p>
+  <p class="small">Tap one to walk there.</p>
   <ul class="shoplist" id="shopList"></ul>
 </section>
 

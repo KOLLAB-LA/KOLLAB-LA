@@ -324,3 +324,11 @@ canvas{touch-action:none}
 .ticket button{border:0;border-radius:999px;background:#fff;color:var(--red);font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
 .ticket.used{background:#eee;color:#666}.ticket .by{font-weight:800;color:var(--black);min-width:0;overflow-wrap:anywhere;text-align:right}
 .psheet .go[hidden]{display:none}.psheet .small.big{font-size:0}.psheet .small.big a{display:block;background:var(--red);color:#fff;border-radius:999px;padding:16px;font-size:17px;font-weight:800;text-decoration:none}
+/* ---------- inside a brand shop ---------- */
+.inshop{display:none}
+body.inroom .inshop{display:inline-flex}body.inroom #mapBtn,body.inroom #villagesBtn,body.inroom #listBtn{display:none}
+.leave{background:var(--black);color:#fff}
+body.inroom #labels,body.cine #labels,body.cine #myName,body.inroom #myName,body.cine .tools,body.cine .stick,body.cine .zoombtns{visibility:hidden}
+body.cine #labels *{visibility:hidden!important}body.inroom #labels *{visibility:hidden!important}
+.golink{display:grid;place-items:center;text-decoration:none}
+.soon{color:var(--red)!important;font-weight:800!important}

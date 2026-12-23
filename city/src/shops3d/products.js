@@ -1,0 +1,112 @@
+// Real product photos turned into 3D: each photo has an outline (profiles.json, one left/right edge per row),
+// the outline is inflated into a rounded bottle, tube or box and the photo is laid over it.
+// Products without an outline (new in the store) appear as a standing photo card, so a shop is never empty.
+import * as THREE from 'three';
+import { textCanvas } from '../seongsu/util.js';
+import PROFILES from './profiles.json';
+
+const loader = new THREE.TextureLoader();
+loader.setCrossOrigin('anonymous');
+const texCache = new Map();
+function photoTex(url) {
+  if (!texCache.has(url)) { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texCache.set(url, t); }
+  return texCache.get(url);
+}
+
+const geoCache = new Map();
+function inflate(key) {
+  if (geoCache.has(key)) return geoCache.get(key);
+  const p = PROFILES[key], rows = p.l.length, F = 18, B = 8, cols = F + B, pos = [], uv = [], idx = [];
+  // unit height, base at y = 0, centred on the widest part
+  const maxR = Math.max(...p.r.map((r, i) => (r - p.l[i]) / 2)) * p.a, e = p.k === 'square' ? 5 : 2;
+  for (let i = 0; i < rows; i++) {
+    const t = i / (rows - 1), y = 1 - t, cx = ((p.l[i] + p.r[i]) / 2 - 0.5) * p.a, r = Math.max(0.0005, (p.r[i] - p.l[i]) / 2 * p.a);
+    let d = p.k === 'tube' ? r * Math.min(1, 0.1 + t * 1.05) : p.k === 'square' ? r * 0.72 : r;
+    if (p.pump && t < p.pump) d = Math.min(r, maxR * 0.42); // a pump head is long but thin
+    for (let j = 0; j < cols; j++) {
+      const a = j <= F ? Math.PI * (1 - j / F) : -Math.PI * (j - F) / B; // front half left to right, then the back
+      const c = Math.cos(a), s = Math.sin(a), k = e === 2 ? 1 : Math.pow(Math.abs(c) ** e + Math.abs(s) ** e, -1 / e);
+      const x = c * k * r;
+      pos.push(cx + x, y, s * k * d);
+      uv.push(0.5 + (cx + x * 0.985) / p.a, y);
+    }
+  }
+  for (let i = 0; i < rows - 1; i++) for (let j = 0; j < cols; j++) {
+    const a = i * cols + j, b = i * cols + (j + 1) % cols, c = a + cols, d = b + cols;
+    idx.push(a, c, b, b, c, d);
+  }
+  // close the top and the bottom
+  for (const [row, up] of [[0, true], [rows - 1, false]]) {
+    const n = pos.length / 3, y = 1 - row / (rows - 1), cx = ((p.l[row] + p.r[row]) / 2 - 0.5) * p.a;
+    pos.push(cx, y, 0); uv.push(0.5 + cx / p.a, up ? 0.985 : 0.015);
+    for (let j = 0; j < cols; j++) { const a = row * cols + j, b = row * cols + (j + 1) % cols; up ? idx.push(n, a, b) : idx.push(n, b, a); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  geoCache.set(key, g);
+  return g;
+}
+
+const matCache = new Map();
+function productMat(key) {
+  if (!matCache.has(key)) {
+    const map = photoTex(`/models/products/${key}.webp`);
+    // the photo already has its own light, so part of it glows by itself and labels stay readable
+    matCache.set(key, new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.34, color: 0xd8d8d8, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.12 }));
+  }
+  return matCache.get(key);
+}
+
+// Which outline belongs to a store product. COSRX is matched by product type because its store pages are not live yet.
+export function profileKey(item) {
+  if (item.model && PROFILES[item.model]) return item.model;
+  if (PROFILES[item.handle]) return item.handle;
+  if (/blue-peptide/.test(item.handle || '')) { const m = /serum|cream|mist/.exec(item.handle); if (m) return 'cosrx-' + m[0]; }
+  return null;
+}
+// How wide a product is when it stands `height` tall.
+export function productWidth(item, height) { const k = profileKey(item); return (k ? PROFILES[k].a : 0.8) * height; }
+
+// A product standing on y = 0. `box` limits both height and width, so jars and tall bottles fit the same shelf.
+export function productMesh(item, height, maxWidth = Infinity) {
+  const g = new THREE.Group(), key = profileKey(item);
+  if (key) {
+    const h = Math.min(height, maxWidth / PROFILES[key].a), m = new THREE.Mesh(inflate(key), productMat(key));
+    m.scale.setScalar(h); m.castShadow = true; m.receiveShadow = false; g.add(m); g.userData.h = h; g.userData.w = h * PROFILES[key].a;
+    return g;
+  }
+  const h = Math.min(height, maxWidth), t = photoTex(item.image);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(h * 0.86, h, 0.05), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+  board.position.y = h / 2; board.castShadow = true; g.add(board);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8, h * 0.94), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.6 }));
+  pic.position.set(0, h / 2, 0.027); g.add(pic); g.userData.h = h; g.userData.w = h * 0.86;
+  return g;
+}
+
+const usd = (n) => '$' + Number(n).toFixed(2);
+function wrap(g, text, max, lines) {
+  const out = []; let cur = '';
+  for (const w of text.split(' ')) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width <= max || !cur) cur = n; else { out.push(cur); cur = w; } }
+  if (cur) out.push(cur);
+  if (out.length > lines) { out.length = lines; while (g.measureText(out[lines - 1] + '\u2026').width > max) out[lines - 1] = out[lines - 1].slice(0, -1); out[lines - 1] += '\u2026'; }
+  return out;
+}
+// Small price card that stands next to a product.
+export function priceTag(item, { ink = '#0A0A0A', accent = '#DC1F26', w = 0.5 } = {}) {
+  const t = textCanvas(384, 216, (g, W, H) => {
+    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(0, 0, W, H, 26); g.fill();
+    g.fillStyle = ink; g.textBaseline = 'alphabetic'; g.font = '700 30px NanumSquare, Nunito, sans-serif';
+    wrap(g, item.short || item.name, W - 44, 2).forEach((l, i) => g.fillText(l, 22, 48 + i * 36));
+    const price = (item.from ? 'From ' : '') + usd(item.price);
+    let s = 62; do { g.font = `900 ${s}px NanumSquare, Nunito, sans-serif`; s -= 2; } while (g.measureText(price).width > (item.was && !item.from ? 220 : W - 44));
+    g.fillStyle = accent; g.fillText(price, 22, 182); const pw = g.measureText(price).width;
+    if (item.was && !item.from) { g.font = '700 28px NanumSquare, Nunito, sans-serif'; g.fillStyle = '#777'; const x = 34 + pw; g.fillText(usd(item.was), x, 182); g.fillRect(x - 2, 171, g.measureText(usd(item.was)).width + 4, 3); }
+  });
+  t.anisotropy = 8;
+  const h = w * 216 / 384, g = new THREE.Group();
+  const card = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, 0.018), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, transparent: true }));
+  card.position.y = h / 2; face.position.set(0, h / 2, 0.011); card.castShadow = true; g.add(card, face); g.rotation.x = -0.14;
+  return g;
+}

@@ -10,6 +10,7 @@ import { player, setPlayer } from './state.js';
 import { gateStatus } from '../worker/gate.js';
 import { setupShop } from './shop.js';
 import { setupPass } from './pass.js';
+import { isRoom, BRANDS } from './shops3d/brands.js';
 import { setupMembers, lookById, doorSound, unlockAudio } from './members.js';
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +38,9 @@ const gate = createGate();
 applyEnvironment(renderer, gate.scene, 0.4);
 let active = gate; // the scene object being shown
 let village = null, me = null;
+let room = null;  // the inside of a brand shop, while the visitor is in one
+let cine = null;  // the short walk through a shop door; taps and keys wait until it ends
+const world = () => room || village;
 let camera = gate.camera;
 
 function resize() {
@@ -44,6 +48,7 @@ function resize() {
   renderer.setSize(w, h, false);
   gate.resize(w, h);
   if (village) village.fit(w, h);
+  if (room) room.fit(w, h);
 }
 addEventListener('resize', resize); resize();
 
@@ -146,7 +151,7 @@ function pick(e) {
   ray.setFromCamera(ndc, camera);
   return ray.intersectObjects(active.pickables, false)[0] || null;
 }
-const walking = () => village && village.follow.on;
+const walking = () => world() && world().follow.on;
 let lookDrag = null, lastLook = -1e9;
 // fingers on the screen: one finger turns (walk) or slides (map) the view, two fingers pinch to zoom
 const touches = new Map();
@@ -162,7 +167,7 @@ function groundAt(e) {
 // zoom by a factor (k > 1 = farther), in walk view or map view
 function zoomBy(k, e) {
   if (!village) return;
-  if (walking()) { const f = village.follow; f.distGoal = THREE.MathUtils.clamp(f.distGoal * k, 3.2, 16); }
+  if (walking()) { const f = world().follow; f.distGoal = THREE.MathUtils.clamp(f.distGoal * k, 3.2, 16); }
   else village.zoomMap(k, e ? groundAt(e) : null);
 }
 canvas.addEventListener('pointerdown', (e) => {
@@ -191,9 +196,13 @@ canvas.addEventListener('pointerup', (e) => {
   if (moved > 10) return;
   const hit = pick(e);
   if (active === gate) { if (hit) onGateTap(); return; }
+  if (cine) return;
   if (!hit) { if (walking()) walkToGround(e); return; }
   const u = hit.object.userData;
-  if (u.shop) goToShop(u.shop);
+  if (u.product !== undefined) goToProduct(room.shown[u.product]);
+  else if (u.host) openLive();
+  else if (u.exit) leaveShop();
+  else if (u.shop) goToShop(u.shop);
   else if (u.boardRow) goToShop(u.boardRow);
   else if (u.board) openBoard();
   else if (u.dock) goToDock();
@@ -211,7 +220,7 @@ canvas.addEventListener('pointermove', (e) => {
       clearTimeout(pressTimer);
       if (walking()) {
         // gentle turn: slower than before and eased in the camera, so it never whips around
-        const f = village.follow;
+        const f = world().follow;
         f.yawGoal -= dx * 0.0042;
         f.pitchGoal = THREE.MathUtils.clamp(f.pitchGoal + dy * 0.003, 0.1, 0.9);
         lastLook = performance.now();
@@ -225,7 +234,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (active === gate || e.pointerType !== 'mouse') return;
   const h = pick(e), u = h && h.object.userData;
   setHover(u && u.shop ? u.shop : null);
-  canvas.style.cursor = u && (u.shop || u.board || u.boardRow || u.dock) ? 'pointer' : '';
+  canvas.style.cursor = u && (u.shop || u.board || u.boardRow || u.dock || u.host || u.exit || u.product !== undefined) ? 'pointer' : '';
 });
 
 // tap on open ground: walk there
@@ -233,10 +242,11 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), gp = new THR
 function walkToGround(e) {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (riding) return;
-  if (village.groundHit) { const p = village.groundHit(ray); if (!p) return; gp.copy(p); }
+  if (riding || cine) return;
+  if (!room && village.groundHit) { const p = village.groundHit(ray); if (!p) return; gp.copy(p); }
   else if (!ray.ray.intersectPlane(groundPlane, gp)) return;
-  const [x, z] = village.nav.nearestFree(gp.x, gp.z);
+  if (room) { gp.x = THREE.MathUtils.clamp(gp.x, -room.W / 2, room.W / 2); gp.z = THREE.MathUtils.clamp(gp.z, -room.D / 2, room.D / 2); }
+  const [x, z] = world().nav.nearestFree(gp.x, gp.z);
   showMarker(x, z);
   walkTo(new THREE.Vector3(x, 0, z));
 }
@@ -244,9 +254,10 @@ let marker = null;
 function showMarker(x, z) {
   if (!marker) {
     marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 32), new THREE.MeshBasicMaterial({ color: 0xDC1F26, transparent: true, depthWrite: false }));
-    marker.rotation.x = -Math.PI / 2; village.scene.add(marker);
+    marker.rotation.x = -Math.PI / 2;
   }
-  marker.position.set(x, (village.heightAt ? village.heightAt(x, z) : 0) + 0.06, z); marker.userData.t = 0; marker.visible = true;
+  if (marker.parent !== world().scene) world().scene.add(marker);
+  marker.position.set(x, (!room && village.heightAt ? village.heightAt(x, z) : 0) + 0.06, z); marker.userData.t = 0; marker.visible = true;
 }
 // wheel zoom
 canvas.addEventListener('wheel', (e) => {
@@ -369,7 +380,7 @@ function enterVillage(create, arrived = false) {
   if (!me) {
     me = makeMe(members.character());
   }
-  walk = null; riding = false; marker = null;
+  walk = null; riding = false; marker = null; rooms.clear();
   me.position.copy(village.arrival);
   me.rotation.y = Math.PI;
   village.scene.add(me);
@@ -470,7 +481,7 @@ function setHover(id) {
 }
 const lv = new THREE.Vector3();
 function placeLabels() {
-  for (const [id, el] of labels) {
+  if (!room) for (const [id, el] of labels) {
     const s = village.shops.get(id);
     const far = walking() && s.labelPos.distanceTo(camera.position) > 34;
     lv.copy(s.labelPos).project(camera);
@@ -503,16 +514,18 @@ $('listBtn').addEventListener('click', openList);
 let walk = null, walkT = 0;
 function walkTo(target, done) {
   closeSheets();
-  const path = village.nav.find(me.position.x, me.position.z, target.x, target.z).map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const path = world().nav.find(me.position.x, me.position.z, target.x, target.z).map(([x, z]) => new THREE.Vector3(x, 0, z));
   let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   const speed = walking() ? THREE.MathUtils.clamp(len / 3.0, 4.2, 7.5) : THREE.MathUtils.clamp(len / 2.0, 3.2, 11);
   walk = { path, i: 1, speed, done };
   if (path.length < 2 || len < 0.2) { walk = null; done && done(); }
 }
 function goToShop(id) {
-  const s = village.shops.get(id); if (!s) return;
+  const s = village.shops.get(id); if (!s || room || cine) return;
   setHover(null);
-  walkTo(s.door, () => { faceTowards(s.x, s.z); openShop(id); });
+  const inside = isRoom(id) && s.setDoor;
+  if (inside) loadRoom(id); // get the room and its products ready while walking there
+  walkTo(s.door, () => { faceTowards(s.x, s.z); inside ? enterShop(id) : openShop(id); });
 }
 function goToDock() {
   walkTo(village.dockPoint, () => { faceTowards(village.boat.position.x, village.boat.position.z); openFerry(); });
@@ -522,7 +535,7 @@ const mv = new THREE.Vector3();
 function updateWalk(dt) {
   let moving = false;
   // free movement from keys or the stick, relative to the camera
-  if (walking() && !riding && village.follow.k >= 1) {
+  if (walking() && !riding && world().follow.k >= 1) {
     let fx = 0, fz = 0;
     if (keys.has('w') || keys.has('arrowup')) fz += 1;
     if (keys.has('s') || keys.has('arrowdown')) fz -= 1;
@@ -533,12 +546,12 @@ function updateWalk(dt) {
     if (m > 0.15) {
       if (walk) { walk = null; }
       closeSheetsSoft();
-      const yaw = village.follow.yaw, sp = 4.6 * Math.min(1, m) * dt;
+      const yaw = world().follow.yaw, sp = 4.6 * Math.min(1, m) * dt;
       // forward = away from the camera
       const ffx = -Math.sin(yaw), ffz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       mv.set(ffx * fz + rx * fx, 0, ffz * fz + rz * fx).normalize();
       const nx = me.position.x + mv.x * sp, nz = me.position.z + mv.z * sp;
-      const nav = village.nav;
+      const nav = world().nav;
       if (nav.free(nx, nz)) { me.position.x = nx; me.position.z = nz; }
       else if (nav.free(nx, me.position.z)) me.position.x = nx;
       else if (nav.free(me.position.x, nz)) me.position.z = nz;
@@ -561,7 +574,7 @@ function updateWalk(dt) {
     // it only turns when the visitor drags, or gently when a shop opens
   }
   if (marker && marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 1 - marker.userData.t / 1.2); marker.scale.setScalar(1 + marker.userData.t * 0.5); if (marker.userData.t > 1.2) marker.visible = false; }
-  const gy = onDock(me.position) ? 0.05 : village.heightAt ? village.heightAt(me.position.x, me.position.z) : 0;
+  const gy = room ? 0 : onDock(me.position) ? 0.05 : village.heightAt ? village.heightAt(me.position.x, me.position.z) : 0;
   me.position.y += (gy - me.position.y) * Math.min(1, dt * 14);
   if (Math.abs(gy - me.position.y) > 1.2) me.position.y = gy;
   animateChibi(me, walkT + performance.now() / 4000, moving ? 1 : 0);
@@ -586,6 +599,7 @@ function openShop(id) {
   shop.open(s);
   members.shopOpened(id, !!(l && l.status === 'live'));
   const vb = $('spVote'); vb.hidden = !store.get('kc.token'); vb.classList.toggle('on', members.votedFor() === id); vb.textContent = members.votedFor() === id ? '♥ My best shop' : '♡ Vote best shop';
+  if (room) return;
   if (walking()) { village.follow.yawGoal = me.rotation.y + Math.PI; lastLook = -1e9; }
   else village.focusOn(village.shops.get(id).door);
 }
@@ -595,6 +609,151 @@ function tickPopup() {
   const t = untilText(end - (Date.now() + clockOffset));
   $('spPopupT').textContent = t.board;
 }
+
+// ---------- walking into a brand shop ----------
+// Outside: the camera drops behind the visitor, the doors open, they walk through and the picture fills with the
+// brand's colour. Inside: the walk goes on into the room while the products pop up. Leaving plays it the other way.
+const rooms = new Map(); // shop id -> promise of its room (kept while the visitor stays in this village)
+let roomShop = null, visitT = null;
+function loadRoom(id) {
+  if (!rooms.has(id)) {
+    const s = CITY.shops.find((x) => x.id === id);
+    const job = Promise.all([import('./shops3d/room.js'), shop.itemsOf(s)]).then(([m, d]) => {
+      const made = m.createRoom(id, { items: d.items, narrow: innerWidth < innerHeight });
+      applyEnvironment(renderer, made.scene, 0.45); made.fit(innerWidth, innerHeight);
+      if (!d.answered) rooms.delete(id); // the store did not answer: ask again next time
+      return made;
+    });
+    job.catch(() => rooms.delete(id));
+    rooms.set(id, job);
+  }
+  return rooms.get(id);
+}
+const smooth = (a, b, x) => { const k = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+// One scene of the walk. `pose(t, pos, look)` moves the camera, `move(t, dt)` moves everything else.
+function play({ length, move, pose, end }) {
+  let t = 0;
+  const pos = new THREE.Vector3(), look = new THREE.Vector3(), here = me.position.clone();
+  document.body.classList.add('cine'); closeSheetsSoft(); setHover(null); walk = null; keys.clear();
+  cine = {
+    walk(dt) {
+      t += dt; move(t, dt);
+      const gone = me.position.distanceTo(here); here.copy(me.position);
+      const moving = gone > 0.002; if (moving) walkT += dt * 1.0;
+      animateChibi(me, walkT + performance.now() / 4000, moving ? 1 : 0);
+    },
+    shoot() {
+      if (pose && pose(t, pos, look) !== false) { camera.position.copy(pos); camera.lookAt(look); }
+      if (t >= length) { cine = null; document.body.classList.remove('cine'); end && end(); }
+    },
+  };
+}
+const fadeTo = (color, on) => { $('fade').style.background = color; $('fade').classList.toggle('on', on); };
+async function enterShop(id) {
+  const s = village.shops.get(id); if (!s || !s.setDoor || cine || room) return;
+  const v = village, B = BRANDS[id], ready = loadRoom(id);
+  const out = new THREE.Vector3(Math.sin(s.ry), 0, Math.cos(s.ry)), a = s.door.clone(), b = a.clone().addScaledVector(out, -(s.depth || 2.3));
+  const p0 = camera.position.clone(), l0 = p0.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(6));
+  const p1 = a.clone().addScaledVector(out, 3.6).setY(2.15), p2 = a.clone().addScaledVector(out, 0.7).setY(1.75);
+  const l1 = a.clone().addScaledVector(out, -1.4).setY(1.45), l2 = a.clone().addScaledVector(out, -4).setY(1.5);
+  const face = Math.atan2(-out.x, -out.z);
+  let sounded = false, faded = false, swapped = false;
+  me.position.copy(a); me.rotation.y = face;
+  play({
+    length: Infinity,
+    move(t) {
+      if (t > 0.6 && !sounded) { sounded = true; doorSound(); }
+      s.setDoor(smooth(0.75, 1.75, t));
+      me.position.lerpVectors(a, b, smooth(1.45, 2.95, t)); me.rotation.y = face;
+      if (t > 2.35 && !faded) { faded = true; fadeTo(B.veil, true); }
+      if (t > 3.0 && !swapped) {
+        swapped = true;
+        ready.then((r) => { if (village === v) showRoom(id, r, s); }, () => { // no room: use the normal shop panel
+          cine = null; document.body.classList.remove('cine'); s.setDoor(0); me.position.copy(a); fadeTo(B.veil, false); openShop(id);
+        });
+      }
+    },
+    pose(t, pos, look) {
+      const k = smooth(0, 1.3, t), q = smooth(1.5, 3.0, t);
+      pos.lerpVectors(p0, p1, k).lerp(p2, q); look.lerpVectors(l0, l1, k).lerp(l2, q);
+    },
+  });
+}
+function showRoom(id, r, s) {
+  room = r; roomShop = CITY.shops.find((x) => x.id === id); active = r; camera = r.camera; marker && (marker.visible = false);
+  r.reset(); r.fit(innerWidth, innerHeight); r.scene.add(me); r.doors.set(1);
+  document.body.classList.add('inroom'); $('stick').hidden = !isTouch;
+  $('where').textContent = `${BRANDS[id].title} \u00b7 ${CITY.name}`;
+  setPlayer({ scene: `${villageId}/${id}` });
+  clearTimeout(visitT); visitT = setTimeout(() => members.earn('shop', id), 10000);
+  const a = r.entry, b = r.inside;
+  me.position.copy(a); me.rotation.y = Math.PI;
+  fadeTo(BRANDS[id].veil, false);
+  play({
+    length: 2.1,
+    move(t) { me.position.lerpVectors(a, b, smooth(0.1, 1.7, t)); me.rotation.y = Math.PI; r.doors.set(1 - smooth(0.9, 1.8, t)); },
+    end() {
+      s.setDoor(0);
+      $('hint').textContent = r.host ? 'Tap a product, or tap the host for TikTok LIVE' : 'Tap a product to see it'; $('hint').hidden = false;
+      clearTimeout(showRoom.h); showRoom.h = setTimeout(() => ($('hint').hidden = true), 5000);
+    },
+  });
+}
+function leaveShop() {
+  if (!room || cine) return;
+  const r = room, id = roomShop.id, s = village.shops.get(id), veil = BRANDS[id].veil;
+  clearTimeout(visitT); $('hint').hidden = true;
+  const go = () => {
+    const a = me.position.clone(), b = r.entry.clone().add(new THREE.Vector3(0, 0, 0.7)); let faded = false, sounded = false;
+    play({
+      length: 1.5,
+      move(t) {
+        if (!sounded) { sounded = true; doorSound(); }
+        r.follow.yawGoal = 0; r.doors.set(smooth(0.1, 0.8, t)); me.rotation.y = 0; me.position.lerpVectors(a, b, smooth(0.4, 1.5, t));
+        if (t > 0.85 && !faded) { faded = true; fadeTo(veil, true); }
+      },
+      end: () => backOutside(id, s, veil),
+    });
+  };
+  walkTo(r.entry.clone().add(new THREE.Vector3(0, 0, -0.4)), go);
+}
+function backOutside(id, s, veil) {
+  const out = new THREE.Vector3(Math.sin(s.ry), 0, Math.cos(s.ry)), b = s.door.clone(), a = b.clone().addScaledVector(out, -Math.min(1.9, s.depth || 1.9));
+  room = null; roomShop = null; active = village; camera = village.camera; marker && (marker.visible = false);
+  document.body.classList.remove('inroom');
+  $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
+  setPlayer({ scene: villageId });
+  village.scene.add(me); me.position.copy(a); me.rotation.y = Math.atan2(out.x, out.z);
+  if (!village.follow.on) setWalkMode(true);
+  Object.assign(village.follow, { k: 1, yaw: s.ry, yawGoal: s.ry });
+  resize(); refreshBoard(); s.setDoor(1);
+  setTimeout(() => fadeTo(veil, false), 60);
+  play({
+    length: 2.0,
+    move(t) { me.position.lerpVectors(a, b, smooth(0.2, 1.3, t)); me.rotation.y = Math.atan2(out.x, out.z); s.setDoor(1 - smooth(1.1, 1.9, t)); },
+    pose: () => false, // the street camera is already in front of the shop
+  });
+}
+function goToProduct(p) {
+  if (!p || cine) return;
+  const s = roomShop;
+  walkTo(p.stand, () => {
+    faceTowards(p.slot.x, p.slot.z);
+    panelShop = s; $('spCat').textContent = s.cat; $('spTitle').textContent = s.name; $('spLive').hidden = $('spPopup').hidden = true;
+    openSheet('shopPanel'); shop.openItem(s, p.item);
+  });
+}
+// TikTok does not let other sites show a LIVE inside their page, so it opens in its own small window over the city.
+function openLive() {
+  const l = cityState && cityState.shops[roomShop.id], url = (l && l.url) || BRANDS[roomShop.id].host.url;
+  const w = Math.min(460, screen.availWidth), h = Math.min(860, screen.availHeight);
+  const win = window.open(url, 'kollab-live', `popup,width=${w},height=${h},left=${Math.max(0, screen.availWidth - w - 40)},top=40`);
+  if (win) { try { win.opener = null; } catch { /* the window already left our site */ } }
+  $('lvText').textContent = win ? 'TikTok LIVE opened in its own window. Your spot in the city stays right here.' : 'Tap below to watch the show on TikTok.';
+  $('lvGo').href = url; openSheet('liveSheet'); members.earn('live', roomShop.id);
+}
+$('roomExit').addEventListener('click', leaveShop);
+$('roomList').addEventListener('click', () => { if (room && !cine) openShop(roomShop.id); });
 
 // ---------- ferry ----------
 let riding = false;
@@ -654,19 +813,23 @@ function tickClocks() {
 const clock = new THREE.Clock();
 let countT = 0, secT = 0, boardT = 0;
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const dt = Math.min(clock.getDelta(), 0.05);
+  step(dt, clock.elapsedTime);
+  renderer.render(active.scene, camera);
+}
+function step(dt, t) {
   countT += dt; if (countT > 0.25) { countT = 0; if (active === gate) tickCountdown(); }
   if (active === gate) active.update(dt);
   else {
-    updateWalk(dt);
-    me.getWorldPosition(village.follow.at);
-    village.update(dt, t);
+    if (cine) cine.walk(dt); else updateWalk(dt);
+    me.getWorldPosition(world().follow.at);
+    world().update(dt, t);
+    if (cine) cine.shoot();
     secT += dt; if (secT > 1) { secT = 0; tickClocks(); tickPopup(); }
     boardT += dt; if (boardT > 30) { boardT = 0; refreshBoard(); }
-    renderer.toneMappingExposure = village.scene.userData.exposure || 0.92;
+    renderer.toneMappingExposure = world().scene.userData.exposure || 0.92;
     placeLabels();
   }
-  renderer.render(active.scene, camera);
 }
 renderer.setAnimationLoop(frame);
 document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden ? null : frame));
@@ -679,8 +842,10 @@ $('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
 $('spWatch').addEventListener('click', () => panelShop && members.earn('live', panelShop.id));
 $('spVote').addEventListener('click', async () => { if (!panelShop) return; const id = panelShop.id; await members.vote(id); if (panelShop && panelShop.id === id) { $('spVote').classList.add('on'); $('spVote').textContent = '♥ My best shop'; } });
 // jump to any open village from anywhere (the ferry still works too)
-$('villagesBtn').addEventListener('click', () => { if (!riding) openFerry(); });
+$('villagesBtn').addEventListener('click', () => { if (!riding && !room && !cine) openFerry(); });
 window.__kc = {
+  room: () => room, cine: () => !!cine, enterShop: (id) => enterShop(id), leaveShop: () => leaveShop(), openLive: () => openLive(), goToProduct: (i) => goToProduct(room.shown[i]),
+  pause: () => renderer.setAnimationLoop(null), step: (dt, t) => step(dt, t), render: () => renderer.render(active.scene, camera),
   shop, members,
   setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,

@@ -6,7 +6,7 @@ import { skyPlan } from './sun.js';
 
 const TZ = 'America/Los_Angeles';
 export const CITY_SHOPS = {
-  seongsu: ['skincare', 'makeup', 'hair', 'fragrance', 'body', 'wellness', 'cafe', 'popup', 'creator', 'gifts', 'vendors', 'sound'],
+  seongsu: ['demaf', 'makeup', 'raume', 'cosrx', 'body', 'wellness', 'cafe', 'popup', 'creator', 'gifts', 'vendors', 'sound'],
   hongdae: ['liveclub', 'vinyl', 'karaoke', 'makeupwear', 'streetwear', 'records', 'nail', 'coffee', 'guitar'],
   cheongdam: ['academy', 'derma', 'device', 'proskin', 'esthetic', 'serum', 'lab'],
   jeju: ['yoga', 'camellia', 'greentea', 'volcanic', 'suncare', 'spa'],
@@ -27,7 +27,7 @@ function nextAt(now, hour) {
 
 // Sample live/next shows per village, so every village board has something to show until real shows are set.
 const SAMPLE_LIVE = {
-  seongsu: (now, r, iso) => ({ makeup: { status: 'live', endsAt: iso(r(now + 90 * 60000)), url: '' }, skincare: { status: 'live', endsAt: iso(r(now + 45 * 60000)), url: '' }, fragrance: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, cafe: { status: 'next', startsAt: iso(nextAt(now, 17)), url: '' } }),
+  seongsu: (now, r, iso) => ({ makeup: { status: 'live', endsAt: iso(r(now + 90 * 60000)), url: '' }, cosrx: { status: 'live', endsAt: iso(r(now + 45 * 60000)), url: 'https://www.tiktok.com/@kollab_la/live' }, demaf: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, cafe: { status: 'next', startsAt: iso(nextAt(now, 17)), url: '' } }),
   hongdae: (now, r, iso) => ({ liveclub: { status: 'live', endsAt: iso(r(now + 60 * 60000)), url: '' }, makeupwear: { status: 'live', endsAt: iso(r(now + 35 * 60000)), url: '' }, karaoke: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, streetwear: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),
   cheongdam: (now, r, iso) => ({ academy: { status: 'live', endsAt: iso(r(now + 55 * 60000)), url: '' }, derma: { status: 'live', endsAt: iso(r(now + 25 * 60000)), url: '' }, serum: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, device: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),
   jeju: (now, r, iso) => ({ camellia: { status: 'live', endsAt: iso(r(now + 40 * 60000)), url: '' }, yoga: { status: 'live', endsAt: iso(r(now + 65 * 60000)), url: '' }, suncare: { status: 'next', startsAt: iso(nextAt(now, 15)), url: '' }, spa: { status: 'next', startsAt: iso(nextAt(now, 16)), url: '' } }),

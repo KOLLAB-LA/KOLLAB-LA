@@ -130,7 +130,7 @@ export function createSeongsu(CITY) {
   const shops = new Map();
   CITY.shops.forEach((s) => {
     const [x, z, ry, variant, roof] = SLOTS[s.slot];
-    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5, premium: s.id === 'skincare' && new URLSearchParams(location.search).get('real') !== '0', model: modelEnabled(s.id) });
+    const b = shopBuilding(s, { variant, roof, seed: s.slot * 13 + 5, model: modelEnabled(s.id) });
     b.group.position.set(x, 0, z); b.group.rotation.y = ry;
     root.add(b.group); b.group.updateMatrixWorld(true);
     // flowers belonging to the building (window boxes, pots, roof)
