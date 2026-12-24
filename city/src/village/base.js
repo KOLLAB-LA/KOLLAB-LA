@@ -1,6 +1,8 @@
 // Shared frame for the riverside villages (Euljiro, Cheongdam, Jeju): sky and light, river, dock and ferry,
 // KOLLAB staff, the whole-village camera and the walking camera, day/evening blending.
 // Each village passes a build(ctx) function that adds its own ground, shops and props.
+import { street } from './photo-props.js';
+import { photoOn } from './photo-load.js';
 import * as THREE from 'three';
 import { mat, box, mesh, chibi, animateChibi } from '../common.js';
 import { FlowerField, batchStatic, textCanvas } from '../seongsu/util.js';
@@ -45,6 +47,7 @@ const PLANTS = {
   jeju: { trees: ['zelkova'], size: 0.56, flowers: ['hydrangea', 'cosmos', 'hydrangea', 'lavender'] },
 };
 export function makeVillage(CITY, build) {
+  street.photo = photoOn && CITY.id === 'euljiro'; // photoreal street furniture: only Seongsu and Euljiro
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
   const flowers = new FlowerField(9000, PLANTS[CITY.id]?.flowers);
@@ -74,7 +77,8 @@ export function makeVillage(CITY, build) {
       for (const [lx, ly, lz, w, d, kind] of b.flowers) { const p = new THREE.Vector3(lx, ly, lz); b.group.localToWorld(p); flowers.addRect(p.x, p.z, w, d, p.y, kind === 'roof' ? 10 : 130, s.slot * 31 + Math.round(lx * 10), undefined, ry); }
       const door = b.door.clone(); b.group.localToWorld(door);
       const hw = (b.w || W) / 2 + 0.35, hd = (b.d || D) / 2 + 0.35;
-      nav.orect(x, z, hw, hd, ry, 1);
+      const ex = Math.max(0, (b.back || 0) - (b.d || D) / 2); // photoreal houses reach further back
+      nav.orect(x - Math.sin(ry) * ex / 2, z - Math.cos(ry) * ex / 2, hw, hd + ex / 2, ry, 1);
       shops.set(s.id, { ...b, shop: s, door, x, z, ry, labelPos: new THREE.Vector3(x, y + b.height + 1.2, z) });
     },
   };
@@ -104,7 +108,7 @@ export function makeVillage(CITY, build) {
   };
   mkStaff(27, DOCK.x1 - 0.8, DOCK.z0 + 2.2, -0.6);
   mkStaff(28, DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4);
-  const captain = mkStaff(29, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3;
+  const captain = mkStaff(29, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3; if (boat.userData.deck) captain.position.set(...boat.userData.deck);
   nav.disc(DOCK.x1 - 0.8, DOCK.z0 + 2.2, 0.4, 1); nav.disc(DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4, 1);
 
   // ----- instanced bits and batching -----

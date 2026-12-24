@@ -1,5 +1,7 @@
 // SEONGSU: the first KOLLAB City village. Pastel boutiques around a fountain plaza,
 // flower paths, an elevated railway behind, the river and the ferry dock in front.
+import { street, groundDetail } from '../village/photo-props.js';
+import { photoOn } from '../village/photo-load.js';
 import * as THREE from 'three';
 import { mat, box, cyl, mesh, rng, chibi, animateChibi } from '../common.js';
 import { plant as grow, floraOn } from '../flora/index.js';
@@ -81,6 +83,7 @@ function canvasTexFrom(w, h, draw, meta) {
 }
 
 export function createSeongsu(CITY) {
+  street.photo = photoOn; // photoreal lamps, benches, ferry
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
   const flowers = new FlowerField(9000, ['hydrangea', 'hydrangea_pink', 'rose', 'tulip', 'peony', 'lavender', 'cosmos', 'rose_white']);
@@ -101,8 +104,9 @@ export function createSeongsu(CITY) {
   scene.add(sun, sun.target);
 
   // ----- ground -----
+  const detail = (m) => (street.photo ? groundDetail(m) : m);
   const gt = groundTexture(), gm = gt.userData.meta;
-  const ground = mesh(new THREE.PlaneGeometry(gm.WX, gm.WZ), new THREE.MeshStandardMaterial({ map: gt, roughness: 0.95 }), { x: gm.X0 + gm.WX / 2, y: 0, z: gm.Z0 + gm.WZ / 2, rx: -Math.PI / 2, cast: false });
+  const ground = mesh(new THREE.PlaneGeometry(gm.WX, gm.WZ), detail(new THREE.MeshStandardMaterial({ map: gt, roughness: 0.95 })), { x: gm.X0 + gm.WX / 2, y: 0, z: gm.Z0 + gm.WZ / 2, rx: -Math.PI / 2, cast: false });
   root.add(ground);
   // real brick pavers on every path (photo-like color + bump), plaza rings drawn on top
   if (new URLSearchParams(location.search).get('real') !== '0') {
@@ -121,9 +125,9 @@ export function createSeongsu(CITY) {
     const disc = new THREE.CircleGeometry(PLAZA.r + 0.25, 64);
     const duv = disc.attributes.uv, dp = disc.attributes.position;
     for (let i = 0; i < duv.count; i++) { const x = PLAZA.x + dp.getX(i), z = PLAZA.z - dp.getY(i); duv.setXY(i, (x - gm.X0) / gm.WX, 1 - (z - gm.Z0) / gm.WZ); }
-    mesh(disc, new THREE.MeshStandardMaterial({ map: gt, normalMap: pn, normalScale: new THREE.Vector2(0.25, 0.25), roughness: 0.85 }), { x: PLAZA.x, y: 0.014, z: PLAZA.z, rx: -Math.PI / 2, cast: false, parent: root }).receiveShadow = true;
+    mesh(disc, detail(new THREE.MeshStandardMaterial({ map: gt, normalMap: pn, normalScale: new THREE.Vector2(0.25, 0.25), roughness: 0.85 })), { x: PLAZA.x, y: 0.014, z: PLAZA.z, rx: -Math.PI / 2, cast: false, parent: root }).receiveShadow = true;
   }
-  mesh(new THREE.CircleGeometry(150, 48, 0, Math.PI), mat(0x9fc985, { roughness: 1 }), { y: -0.03, z: RIVER_Z, rx: -Math.PI / 2, cast: false, parent: root }).scale.set(1, 0.36, 1);
+  mesh(new THREE.CircleGeometry(150, 48, 0, Math.PI), detail(mat(0x9fc985, { roughness: 1 }).clone()), { y: -0.03, z: RIVER_Z, rx: -Math.PI / 2, cast: false, parent: root }).scale.set(1, 0.36, 1);
   // hills far behind
   for (let i = 0; i < 26; i++) { const x = -64 + i * 5.1, z = -38 - (i % 3) * 3; trees.green(x, z, 1.35 + (i % 2) * 0.2, 200 + i); }
 
@@ -142,7 +146,8 @@ export function createSeongsu(CITY) {
       flowers.addRect(p.x, p.z, w, d, p.y, dens, s.slot * 31 + Math.round(lx * 10), undefined, ry);
     }
     const door = b.door.clone(); b.group.localToWorld(door);
-    nav.orect(x, z, W / 2 + 0.35, D / 2 + 0.35, ry, 1);
+    const extra = Math.max(0, (b.back || 0) - D / 2); // the photoreal houses reach further back than the old ones
+    nav.orect(x - Math.sin(ry) * extra / 2, z - Math.cos(ry) * extra / 2, W / 2 + 0.35, (D + extra) / 2 + 0.35, ry, 1);
     shops.set(s.id, { ...b, shop: s, door, x, z, ry, labelPos: new THREE.Vector3(x, b.height + 1.2, z) });
   });
 
@@ -224,7 +229,7 @@ export function createSeongsu(CITY) {
   };
   mkStaff(21, DOCK.x1 - 0.8, DOCK.z0 + 2.2, -0.6);
   mkStaff(22, DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4);
-  const captain = mkStaff(23, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3;
+  const captain = mkStaff(23, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3; if (boat.userData.deck) captain.position.set(...boat.userData.deck);
   nav.disc(DOCK.x1 - 0.8, DOCK.z0 + 2.2, 0.4, 1); nav.disc(DOCK.x0 + 2.0, DOCK.z0 + 4.4, 0.4, 1);
 
   // ----- check-in zone: right of the main path, next to where the walk starts (sign kept low, clear of the LIVE NOW board) -----
@@ -366,6 +371,7 @@ export function createSeongsu(CITY) {
   // ----- sky blending -----
   let skyK = 0, skyTo = 0;
   function applyLook(k) {
+    fnt.sky(k);
     const L = blendLook(k);
     sky.uniforms.top.value.copy(L.top); sky.uniforms.mid.value.copy(L.mid); sky.uniforms.horizon.value.copy(L.horizon); sky.uniforms.cloudCol.value.copy(L.cloud);
     scene.fog.color.copy(L.fog);

@@ -9,6 +9,9 @@ import { lamp, bench, streetClock, liveBoard, flowerArch } from '../seongsu/prop
 import { hongdaeShop } from '../hongdae/buildings.js';
 import { realTex } from '../common.js';
 import { makeVillage, bulbLetters, signMat, RIVER_Z, DOCK } from '../village/base.js';
+import { photoShop, photoEnabled } from '../village/photo-shop.js';
+import { street, groundDetail } from '../village/photo-props.js';
+import { typeTower } from '../village/type-tower.js';
 import { CITY } from '../cities/euljiro.js';
 
 let brickCanvas = null;
@@ -38,7 +41,7 @@ export function createEuljiro() {
     // ----- ground: cobbles for the streets, grass at the edges -----
     const ct = cobbleTex(23); ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(26, 13);
     mesh(new THREE.PlaneGeometry(74, 36), mat(0xffffff, { map: ct, roughness: 0.95 }), { y: 0.005, z: -12.5, rx: -Math.PI / 2, cast: false, parent: root });
-    mesh(new THREE.PlaneGeometry(300, 160), mat(0x8fae74, { roughness: 1 }), { y: -0.01, z: RIVER_Z - 80, rx: -Math.PI / 2, cast: false, parent: root });
+    mesh(new THREE.PlaneGeometry(300, 160), street.photo ? groundDetail(new THREE.MeshStandardMaterial({ color: 0x87996f, roughness: 1 })) : mat(0x8fae74, { roughness: 1 }), { y: -0.01, z: RIVER_Z - 80, rx: -Math.PI / 2, cast: false, parent: root });
     const pv = paverTex(31); pv.wrapS = pv.wrapT = THREE.RepeatWrapping; pv.repeat.set(40, 6);
     mesh(new THREE.PlaneGeometry(160, RIVER_Z - 3.6), mat(0xffffff, { map: pv, roughness: 0.95 }), { y: 0.008, z: (RIVER_Z + 3.6) / 2, rx: -Math.PI / 2, cast: false, parent: root });
     nav.rect(-34, -17, 34, 3.6, 0);
@@ -109,9 +112,12 @@ export function createEuljiro() {
     for (const s of CITY.shops) {
       const p = place[s.id]; if (!p) continue;
       const def = s.id === 'press' ? { ...s, style: 'redbrick', roof: 'flat', floors: 3, sign: 'warm', awning: '#DC1F26' } : s;
-      const b = hongdaeShop(def, { seed: s.slot * 13 + 5 });
+      const photo = photoEnabled(s.id); // photoreal house; the code-built one stays as the ?glb=0 look
+      if (photo && s.id === 'press') p[0] = 3.6; // tower and print hall are one model
+      const b = photo ? photoShop(s) : hongdaeShop(def, { seed: s.slot * 13 + 5 });
       ctx.addShop(b, s, p[0], 0, p[1], p[2]);
       shopPts.push(new THREE.Vector3(p[0], b.height + 1.5, p[1]));
+      if (photo) continue; // roof signs, roller and camera belong to the model
       if (s.id === 'press') {
         // wide print hall beside the tower, with big bulb letters on the roof
         const hall = new THREE.Group(); hall.position.set(p[0] + 6.3, 0, p[1] - 0.3); root.add(hall);
@@ -164,6 +170,10 @@ export function createEuljiro() {
       for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; bulbs.push(new THREE.Vector3(-8.3 + Math.cos(a) * 2.4, 3.6 + Math.sin(a) * 2.4, 1.6)); }
     }
 
+    // ----- KOLLAB type tower in the square beside the arch -----
+    const tower = photoEnabled('press') ? typeTower(root, -2.5, -1.5) : null;
+    if (tower) nav.disc(-2.5, -1.5, tower.radius + 0.3, 1);
+
     // ----- TREASURE HUNT flower arch and a small walled garden by the promenade -----
     {
       const ax = -16, az = 6.2;
@@ -185,7 +195,7 @@ export function createEuljiro() {
     }
 
     // ----- street life: lamps, string lights, trees, planters, a clock -----
-    const lampPts = [[-10.4, -6], [-10.4, -15], [-4.6, -5.4], [9.5, -6], [12.6, -15.5], [13, 2.6], [22, 2.8], [-24, 2.8], [-2, 2.8], [30.5, -6]];
+    const lampPts = [[-10.4, -6], [-10.4, -15], [-4.6, -5.4], [9.5, -6], [12.6, -15.5], [13, 2.6], [22, 2.8], [-24, 2.8], [-4.3, 3.3], [30.5, -6]];
     for (const [x, z] of lampPts) { lamp(root, x, z); nav.disc(x, z, 0.3, 1); }
     const sp = (x, y, z) => new THREE.Vector3(x, y, z);
     strings.add(sp(-22.4, 5.6, 1.2), sp(-10.4, 3.2, -6), 0.5);
@@ -194,7 +204,7 @@ export function createEuljiro() {
     strings.add(sp(9.5, 3.2, -6), sp(18.6, 5.6, 0.7), 0.6);
     strings.add(sp(9.5, 3.2, -6), sp(16.4, 5.6, -10.1), 0.5);
     strings.add(sp(-14.6, 5.6, -9.3), sp(-13.6, 5.6, 0.9), 0.7);
-    strings.add(sp(-2, 3.2, 2.8), sp(4.6, 3.6, 1.7), 0.3);
+    strings.add(sp(-4.3, 3.2, 3.3), sp(4.6, 3.6, 1.7), 0.3);
     strings.add(sp(-27, 3.6, -17), sp(-21.6, 5.6, -9.7), 0.4);
     for (const [x, z, s] of [[9.2, -2.6, 1.15], [31.5, 2.6, 1.2], [-31, -7, 1.1], [12, -17, 1.0], [-6.5, -15.5, 0.9]]) { trees.green(x, z, s, 60 + x | 0); nav.disc(x, z, 0.6, 1); }
     // cafe tables in front of FLOWER
@@ -210,12 +220,13 @@ export function createEuljiro() {
     const bx = -27, bz = RIVER_Z - 4.2, bry = Math.atan2((DOCK.x0 + DOCK.x1) / 2 - bx, DOCK.z0 + 3 - bz);
     const board = liveBoard(root, bx, bz, bry); board.group.scale.setScalar(1.35);
     nav.orect(bx, bz, 3.8, 0.6, bry, 1);
-    const clocks = [streetClock(root, -4.4, 4.2, -0.3), streetClock(root, DOCK.x1 + 2.0, RIVER_Z - 1.4, -0.35)];
-    nav.disc(-4.4, 4.2, 0.5, 1); nav.disc(DOCK.x1 + 2.0, RIVER_Z - 1.4, 0.5, 1);
+    const CLOCK = tower ? [0.7, 4.0] : [-4.4, 4.2]; // clear of the type tower
+    const clocks = [streetClock(root, CLOCK[0], CLOCK[1], -0.3), streetClock(root, DOCK.x1 + 2.0, RIVER_Z - 1.4, -0.35)];
+    nav.disc(CLOCK[0], CLOCK[1], 0.5, 1); nav.disc(DOCK.x1 + 2.0, RIVER_Z - 1.4, 0.5, 1);
     void r; void shops;
 
     return {
-      board, clocks,
+      board, clocks, look: (k) => tower && tower.look(k),
       yaw: -0.42, pitch: 0.66,
       fitPts: [...shopPts, new THREE.Vector3(-34, VH + 4, VZ), new THREE.Vector3(32, VH + 4, VZ), new THREE.Vector3(bx - 3, 0, bz + 2)],
       boardPoint: new THREE.Vector3(bx + Math.sin(bry) * 3.2, 0, bz + Math.cos(bry) * 3.2),

@@ -4,6 +4,7 @@ import { plant, floraOn } from '../flora/index.js';
 import { loadKit, place } from './megakit.js';
 import { mat, box, cyl, ball, mesh, rng, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
+import { street, photoLamp, photoBench } from '../village/photo-props.js';
 
 export const lights = { lamp: null, bulbs: null, halo: null }; // emissive materials that brighten in the evening
 
@@ -153,16 +154,16 @@ export function lampBanner(parent, x, z, ry = 0, h = 3.1) {
       if (img) g.drawImage(img, 40, 48, w - 80, w - 80);
       g.fillStyle = '#ffffff'; g.fillRect(28, 300, w - 56, 6);
     }, 'kollab-square');
-    bannerMat = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 });
+    bannerMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 });
   }
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
   box(0.62, 0.03, 0.03, iron(), { x: 0.31, y: h - 0.25, parent: g });
   box(0.62, 0.03, 0.03, iron(), { x: 0.31, y: h - 1.45, parent: g });
-  const b = mesh(new THREE.PlaneGeometry(0.56, 1.12), bannerMat, { x: 0.33, y: h - 0.85, parent: g, cast: true });
-  b.userData.keep = true;
+  for (const back of [0, 1]) mesh(new THREE.PlaneGeometry(0.56, 1.12), bannerMat, { x: 0.36, y: h - 0.85, z: back ? -0.004 : 0.004, ry: back * Math.PI, parent: g, cast: true }).userData.keep = true; // the logo reads right from both sides
   return g;
 }
 export function lamp(parent, x, z, h = 3.1) {
+  if (street.photo) return photoLamp(parent, x, z, h, haloMat(), lampMat());
   const im = iron();
   const halo = new THREE.Sprite(haloMat()); halo.position.set(x, h + 0.3, z); halo.scale.setScalar(1.6); halo.userData.keep = true; parent.add(halo);
   cyl(0.11, 0.16, 0.3, im, { x, y: 0.15, z, parent }, 10);
@@ -197,12 +198,13 @@ let plaqueTex = null;
 
 // ---------- Bench ----------
 export function bench(parent, x, z, ry = 0) {
+  if (!plaqueTex) plaqueTex = benchPlaque();
+  if (street.photo) return photoBench(parent, x, z, ry, plaqueTex);
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
   const wood = mat(0xa8774f, { roughness: 0.8 });
   for (let i = 0; i < 3; i++) box(1.6, 0.05, 0.12, wood, { y: 0.45, z: -0.14 + i * 0.14, parent: g });
   for (let i = 0; i < 2; i++) box(1.6, 0.12, 0.04, wood, { y: 0.65 + i * 0.16, z: -0.24, parent: g });
   // white backrest plaque: "Take a rest with us  KOLLAB"
-  if (!plaqueTex) plaqueTex = benchPlaque();
   const pl = mesh(new THREE.PlaneGeometry(1.36, 0.17), new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.6 }), { y: 0.81, z: -0.215, parent: g, cast: false });
   pl.userData.keep = true;
   for (const sx of [-0.7, 0.7]) { box(0.05, 0.45, 0.45, iron(), { x: sx, y: 0.22, parent: g }); box(0.05, 0.45, 0.05, iron(), { x: sx, y: 0.67, z: -0.25, parent: g }); }
@@ -213,9 +215,9 @@ export function bench(parent, x, z, ry = 0) {
 export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
   const rad = span / 2;
-  const leaf = mat(0x5f9a4c, { roughness: 0.9 });
-  for (const sd of [-1, 1]) cyl(0.09, 0.11, 2.2, leaf, { x: sd * rad, y: 1.1, parent: g }, 8);
-  const top = mesh(new THREE.TorusGeometry(rad, 0.16, 8, 24, Math.PI), leaf, { y: 2.2, parent: g });
+  const leaf = mat(street.photo ? 0x35592c : 0x5f9a4c, { roughness: 0.9 }), thin = street.photo ? 0.55 : 1;
+  for (const sd of [-1, 1]) cyl(0.09 * thin, 0.11 * thin, 2.2, leaf, { x: sd * rad, y: 1.1, parent: g }, 8);
+  const top = mesh(new THREE.TorusGeometry(rad, 0.16 * thin, 8, 24, Math.PI), leaf, { y: 2.2, parent: g });
   top.castShadow = true;
   g.updateMatrixWorld(true);
   const r = rng(seed), pal = [0xffc2d4, 0xf7a8c0, 0xffffff, 0xf27fa1, 0xffe1ea];
@@ -225,6 +227,11 @@ export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4) 
     const add = (x0, y0, dx, dy, dz) => { const d = new THREE.Vector3(dx, dy, dz).normalize(); list.push({ sp: kinds[list.length % 4], x: x0 - d.x * 0.08, y: y0 - d.y * 0.08, z: -d.z * 0.08, s: 0.62 + r() * 0.16, q: new THREE.Quaternion().setFromUnitVectors(up, d).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.28)) }); };
     for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI, c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) add(c * rad, 2.2 + s * rad, c * 0.75, s * 0.75, f * (0.8 + r() * 0.3)); }
     for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) add(sd * rad, 0.35 + i * 0.32, sd * (r() - 0.35), 0.35, (i % 2 ? 1 : -1) * (0.7 + r() * 0.4));
+    if (street.photo) { // a full garland: more clumps between and on top of the others, so that no bare arch shows
+      const n = Math.round(rad * 9);
+      for (let i = 0; i <= n; i++) { const a = (i + 0.5) / (n + 1) * Math.PI, c = Math.cos(a), s = Math.sin(a), t = i * 2.4; add(c * rad, 2.2 + s * rad, c * Math.cos(t), s * Math.cos(t), Math.sin(t)); }
+      for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const t = i * 2.4 + sd; add(sd * rad, 0.25 + i * 0.24, Math.cos(t), 0.3, Math.sin(t)); }
+    }
     plant(g, list).catch((e) => console.warn('Arch flowers skipped', e));
     return g;
   }

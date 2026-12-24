@@ -22,3 +22,12 @@ Built in code; uses the self-made stone textures in `public/tex`. No third-party
 
 ## Plant library (`public/models/flora/`: trees, flowers, flower pictures)
 Made by us with `tools/flora/` (0 credits). Tree shapes are grown with EZ-Tree 1.1.0 by Daniel Greenheck (MIT, https://github.com/dgreenheck/ez-tree), whose package also supplies the leaf pictures (ash, aspen, pine) and the bark photos: oak and willow from Poly Haven, pine and birch from TextureCan (CC0, https://texturecan.com/terms). Cherry blossom sprays, all flowers and all petals are modelled and painted in our own code. No third-party 3D model inside.
+
+## Photoreal Seongsu and Euljiro (`public/models/shops/<shop>.glb`, `-m.glb` for phones; Dec 24 2026)
+22 shop buildings, the steel peony, the street lamp, the bench and the ferry were made for KOLLAB with Higgsfield on KOLLAB's own account: concept image (Nano Banana), then Meshy v7 image-to-3D. Generated output owned by the account holder under Higgsfield's terms; no third-party asset inside. The name boards on the models are blank; names and logos are added in code. Fitted and lightened with `tools/shops/build.mjs` (glTF-Transform, meshopt, WebP).
+
+## KOLLAB type tower (`src/village/type-tower.js`)
+Blocks, letters and base are built in code. The iron and red metal surfaces (`public/tex/type_*`) are Higgsfield images from the same account. Letter outlines: DejaVu Serif Bold (free licence, https://dejavu-fonts.github.io/License.html).
+
+## Ticket kiosk and lawn (`src/village/photo-props.js`, `public/tex/grass_c.jpg`)
+Drawn by us in code. No third-party asset.

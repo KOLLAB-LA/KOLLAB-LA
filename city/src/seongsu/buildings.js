@@ -7,6 +7,7 @@ import { addModel } from './model3d.js';
 import { glassPopupShell } from './popup.js';
 import { demafFront, raumeFront, cosrxFront } from './fronts.js';
 import { shaishaishaiFront, muzigaeFront } from './fronts-makeup.js';
+import { photoShop, photoEnabled } from '../village/photo-shop.js';
 
 export const W = 5.2, D = 4.6, FLOOR = 3.25;
 
@@ -100,6 +101,7 @@ export function screenTex(shopName, k) {
 
 // Builds one shop. Returns { group, hit, door (local), live: { set(on) }, screen, flowers: [[lx,ly,lz,w,d]] }
 export function shopBuilding(shop, opts = {}) {
+  if (photoEnabled(shop.id)) return photoShop(shop, opts); // photoreal house; the code-built one below stays as the ?glb=0 look
   const r = rng(opts.seed || 3);
   const group = new THREE.Group();
   const floors = shop.floors || 1;
@@ -307,11 +309,11 @@ export function shopBuilding(shop, opts = {}) {
   return finish(group, shop, H + (kind === 'pergola' ? 1.7 : kind === 'dome' ? 1.3 : 0.4), { live, ls, screen, flowers, popupY: null });
 }
 
-export function finish(group, shop, height, { live, ls, screen, flowers, popupY }) {
+export function finish(group, shop, height, { live, ls, screen, flowers, popupY }, { w = W, d = D, x = 0 } = {}) {
   // invisible tap target
   const hitM = new THREE.MeshBasicMaterial(); hitM.visible = false;
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, height + 0.5, D + 2.0), hitM);
-  hit.position.set(0, (height + 0.5) / 2, 0.6); hit.userData = { shop: shop.id, keep: true };
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, height + 0.5, d + 2.0), hitM);
+  hit.position.set(x, (height + 0.5) / 2, 0.6); hit.userData = { shop: shop.id, keep: true };
   group.add(hit);
   let liveOn = false, screenK = 0;
   return {

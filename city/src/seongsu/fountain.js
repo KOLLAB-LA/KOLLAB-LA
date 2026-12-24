@@ -4,6 +4,8 @@
 // small droplets splash up. Everything is built here (no downloads) and stays cheap on phones.
 import * as THREE from 'three';
 import { mesh } from '../common.js';
+import { peony } from './peony.js';
+import { photoEnabled } from '../village/photo-shop.js';
 
 const loader = new THREE.TextureLoader();
 function stoneMaterial() {
@@ -52,6 +54,7 @@ function curtain(r0, y0, y1, v, seg = 40) {
 export function fountain(parent, x, z) {
   const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g);
   const stone = stoneMaterial();
+  const flower = photoEnabled('peony') ? peony(g, 2.6) : null; // the steel peony stands where the jet used to rise
 
   // ----- stone -----
   // outer basin with a moulded rim
@@ -65,7 +68,7 @@ export function fountain(parent, x, z) {
   mesh(lathe([[0.0, 1.74], [0.24, 1.74], [0.2, 1.86], [0.14, 2.05], [0.2, 2.22], [0.16, 2.34], [0.0, 2.34]], 24), stone, { parent: g });
   mesh(lathe([[0.15, 2.3], [0.35, 2.36], [0.56, 2.48], [0.66, 2.56], [0.68, 2.62], [0.62, 2.65], [0.57, 2.6], [0.0, 2.58]], 40), stone, { parent: g });
   // finial the jet comes out of
-  mesh(lathe([[0.0, 2.58], [0.1, 2.58], [0.07, 2.7], [0.11, 2.8], [0.05, 2.92], [0.035, 2.98], [0.0, 2.98]], 16), stone, { parent: g });
+  if (!flower) mesh(lathe([[0.0, 2.58], [0.1, 2.58], [0.07, 2.7], [0.11, 2.8], [0.05, 2.92], [0.035, 2.98], [0.0, 2.98]], 16), stone, { parent: g });
 
   // ----- still water in the bowls -----
   const poolMat = new THREE.MeshStandardMaterial({ color: 0x86cfe4, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.88, envMapIntensity: 1.6 });
@@ -89,8 +92,7 @@ export function fountain(parent, x, z) {
   addFlow(small.geo, 8, 0.75, 1.6);
   // jet: rises from the finial and falls back as a crown into the small bowl
   const crownPts = []; for (let i = 0; i <= 12; i++) { const s = i / 12; crownPts.push(new THREE.Vector2(0.03 + 0.52 * s, 2.98 + 1.05 * s - 1.43 * s * s)); }
-  addFlow(new THREE.LatheGeometry(crownPts, 24), 6, 0.7, 1.1);
-  const jet = addFlow(new THREE.CylinderGeometry(0.03, 0.05, 0.22, 10, 1, true), 2, 0.7, 2.0); jet.position.y = 3.06;
+  if (!flower) { addFlow(new THREE.LatheGeometry(crownPts, 24), 6, 0.7, 1.1); addFlow(new THREE.CylinderGeometry(0.03, 0.05, 0.22, 10, 1, true), 2, 0.7, 2.0).position.y = 3.06; }
 
   // ----- ripples where the water lands -----
   const ringTex = ringTexture();
@@ -114,7 +116,9 @@ export function fountain(parent, x, z) {
 
   let last = null;
   return {
+    sky(k) { if (flower) flower.sky(k); },
     update(t) {
+      if (flower) flower.update(t);
       const dt = last === null ? 0 : Math.min(0.1, t - last); last = t;
       for (const f of flows) { f.tex.offset.y += dt * f.speed; f.m.opacity = f.op + Math.sin(t * 6 + f.speed) * 0.04; }
       for (const p of ripples) {

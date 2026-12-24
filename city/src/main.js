@@ -803,7 +803,7 @@ function sailTo(v) {
   riding = true;
   village.staff.forEach((c) => (c.userData.waving = true));
   // step aboard
-  village.boat.add(me); me.position.set(0.3, 0.38, -1.8); me.rotation.y = 0;
+  village.boat.add(me); me.position.set(0.3, village.boat.userData.deck ? village.boat.userData.deck[1] : 0.38, -1.8); me.rotation.y = 0;
   const target = v.open && VILLAGES[v.id];
   const ready = target ? target.load() : null;
   village.sail(() => {

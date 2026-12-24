@@ -1,6 +1,7 @@
 // River front: water, stone embankment with railing, the flower dock with ferry kiosk and signpost,
 // the big SEONGSU sign, the ferry itself, and the elevated railway with its train.
 import * as THREE from 'three';
+import { street, photoKiosk, photoFerry } from '../village/photo-props.js';
 import { mat, box, cyl, ball, mesh, rng, canvasTex, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
 import { lamp } from './props.js';
@@ -110,14 +111,17 @@ export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = 
   // ferry kiosk with FERRY sign and NEXT BOAT screen
   const kx = DOCK.x0 + 1.1, kz = DOCK.z1 - 1.6;
   const kiosk = new THREE.Group(); kiosk.position.set(kx, 0, kz); root.add(kiosk);
-  box(1.8, 2.2, 1.4, mat(0xcfe8df, { roughness: 0.85 }), { y: 1.1, parent: kiosk });
-  box(2.1, 0.14, 1.7, pm, { y: 2.27, parent: kiosk });
-  box(1.2, 0.8, 0.04, mat(0x2a2a2a, { roughness: 0.3 }), { y: 1.4, z: 0.71, parent: kiosk });
+  if (street.photo) photoKiosk(kiosk);
+  else {
+    box(1.8, 2.2, 1.4, mat(0xcfe8df, { roughness: 0.85 }), { y: 1.1, parent: kiosk });
+    box(2.1, 0.14, 1.7, pm, { y: 2.27, parent: kiosk });
+    box(1.2, 0.8, 0.04, mat(0x2a2a2a, { roughness: 0.3 }), { y: 1.4, z: 0.71, parent: kiosk });
+  }
   const ferrySign = textCanvas(256, 64, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3dc'; g.shadowColor = 'rgba(255,220,160,.9)'; g.shadowBlur = 10; g.font = '900 40px NanumSquare, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FERRY', w / 2, h / 2 + 2); });
   const fsm = new THREE.MeshStandardMaterial({ map: ferrySign, emissiveMap: ferrySign, emissive: 0xffffff, emissiveIntensity: 0.6 }); riverGlow.signs.push(fsm);
-  box(1.3, 0.32, 0.05, fsm, { y: 2.0, z: 0.72, parent: kiosk });
+  if (street.photo) box(0.98, 0.25, 0.04, fsm, { y: 2.31, z: 0.75, parent: kiosk }); else box(1.3, 0.32, 0.05, fsm, { y: 2.0, z: 0.72, parent: kiosk });
   const nb = textCanvas(256, 96, (g, w, h) => { g.fillStyle = '#060606'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff6a4d'; g.font = '800 30px "Roboto Mono", Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NEXT BOAT', w / 2, 30); g.fillText('2 MIN', w / 2, 68); });
-  mesh(new THREE.PlaneGeometry(0.75, 0.28), new THREE.MeshBasicMaterial({ map: nb, toneMapped: false }), { x: 0.45, y: 1.38, z: 0.74, parent: kiosk, cast: false }).userData.keep = true;
+  mesh(new THREE.PlaneGeometry(0.75, 0.28), new THREE.MeshBasicMaterial({ map: nb, toneMapped: false }), { x: street.photo ? 0.24 : 0.45, y: 1.38, z: 0.74, parent: kiosk, cast: false }).userData.keep = true;
   // signpost to other villages
   const sp = new THREE.Group(); sp.position.set(DOCK.x1 - 0.7, 0, DOCK.z0 + 3.6); root.add(sp);
   cyl(0.07, 0.08, 2.6, mat(0x6e5038), { y: 1.3, parent: sp }, 8);
@@ -157,6 +161,7 @@ export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = 
 
 // ---------- Ferry ----------
 export function ferry() {
+  if (street.photo) return photoFerry();
   const g = new THREE.Group();
   const red = mat(C.red, { roughness: 0.45 }), white = mat(0xffffff, { roughness: 0.5 }), dark = mat(0x222428, { roughness: 0.3 });
   // hull: rounded bow using a lathe-like shape

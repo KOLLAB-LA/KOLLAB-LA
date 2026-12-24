@@ -2,6 +2,7 @@
 // KOLLAB STAGE on the promenade inside a half-ring of seats, a curved plaza with shops above it, a raised row of
 // shops behind curved steps, a star-lit stairway up to GUITAR and a hilltop park, COFFEE and big HONGDAE letters
 // beside the stairs, a ferry pier with KOLLAB staff and a split-flap LIVE board facing the pier.
+import { street } from '../village/photo-props.js';
 import * as THREE from 'three';
 import { mat, box, cyl, mesh, rng, chibi, animateChibi, canvasTex } from '../common.js';
 import { FlowerField, batchStatic, textCanvas } from '../seongsu/util.js';
@@ -126,6 +127,7 @@ function terrace(root, r0, r1, aLo, aHi, y0, y1, top, side) {
 }
 
 export function createHongdae(CITY) {
+  street.photo = false; // the photoreal street furniture is only for Seongsu and Euljiro
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
   const flowers = new FlowerField(7000, ['cosmos', 'rose', 'lavender', 'tulip']);
