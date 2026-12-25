@@ -1,5 +1,5 @@
-// Photoreal street furniture for Seongsu and Euljiro only (Dec 24 2026): lamp, bench and ferry are Higgsfield (Meshy v7) models,
-// the ticket kiosk is built here after a Higgsfield picture. The other villages keep the earlier props.
+// Photoreal street furniture (Dec 24 2026): lamp, bench and ferry are Higgsfield (Meshy v7) models, the ticket kiosk is built here
+// after a Higgsfield picture. The ferry is used in every village; the rest only in Seongsu and Euljiro, the others keep the earlier props.
 import * as THREE from 'three';
 import { mat, box, mesh, C } from '../common.js';
 import { textCanvas } from '../seongsu/util.js';

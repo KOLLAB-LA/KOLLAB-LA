@@ -233,7 +233,9 @@ export function createJeju() {
       const cap = mesh(new THREE.ConeGeometry(0.95, 0.9, 14), mat(0x2b2c30), { x: lx, y: 8.75, z: lz, parent: root }); cap.castShadow = true;
       box(0.5, 1.0, 0.1, mat(0x7a5236), { x: lx, y: 1.6, z: lz + 1.25, parent: root });
       // rocks scattered along the shore
-      for (let i = 0; i < 18; i++) { const x = -38 + i * 4.3 + ((i * 7) % 3); if (x > DOCK.x0 - 3 && x < DOCK.x1 + 3) continue; rock(root, x, -0.4, RIVER_Z + 1.6 + (i % 3) * 0.9, 0.9 + (i % 4) * 0.35, 700 + i); }
+      for (let i = 0; i < 18; i++) { const x = -38 + i * 4.3 + ((i * 7) % 3); if (x > DOCK.x0 - 3 && x < DOCK.x1 + 9) continue; // the ferry's berth and the room it needs to turn
+        const lane = x > DOCK.x1; // east of the dock the ferry sails past, so the rocks stay small and close to the wall
+        rock(root, x, -0.4, RIVER_Z + (lane ? 0.7 : 1.6 + (i % 3) * 0.9), lane ? 0.6 + (i % 4) * 0.2 : 0.9 + (i % 4) * 0.35, 700 + i); }
       // a small seaplane by the dock
       const pl = new THREE.Group(); pl.position.set(DOCK.x0 - 7, -0.55, RIVER_Z + 6.5); pl.rotation.y = 0.5; root.add(pl);
       const wm = mat(0xf7f7f5, { roughness: 0.5 }), rm = mat(0xDC1F26, { roughness: 0.5 });

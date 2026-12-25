@@ -2,6 +2,7 @@
 // the big SEONGSU sign, the ferry itself, and the elevated railway with its train.
 import * as THREE from 'three';
 import { street, photoKiosk, photoFerry } from '../village/photo-props.js';
+import { photoOn } from '../village/photo-load.js';
 import { mat, box, cyl, ball, mesh, rng, canvasTex, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
 import { lamp } from './props.js';
@@ -161,7 +162,7 @@ export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = 
 
 // ---------- Ferry ----------
 export function ferry() {
-  if (street.photo) return photoFerry();
+  if (photoOn) return photoFerry(); // every village has the photoreal ferry; `?glb=0` shows the earlier one
   const g = new THREE.Group();
   const red = mat(C.red, { roughness: 0.45 }), white = mat(0xffffff, { roughness: 0.5 }), dark = mat(0x222428, { roughness: 0.3 });
   // hull: rounded bow using a lathe-like shape

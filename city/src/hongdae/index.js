@@ -441,7 +441,7 @@ export function createHongdae(CITY) {
   };
   mkStaff(24, DOCK.x1 - 0.8, DOCK.z0 + 2.2, -0.6);
   mkStaff(25, DOCK.x0 + 1.2, DOCK.z0 + 0.9, 0.5);
-  const captain = mkStaff(26, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3;
+  const captain = mkStaff(26, -0.4, 0.4, Math.PI * 0.85, boat); captain.position.y = 0.38; captain.position.z = 1.3; if (boat.userData.deck) captain.position.set(...boat.userData.deck);
 
   // ----- instanced bits and batching -----
   for (const L of Object.values(levels)) L.trees.build(L.g);
