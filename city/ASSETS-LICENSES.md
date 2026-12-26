@@ -31,3 +31,6 @@ Blocks, letters and base are built in code. The iron and red metal surfaces (`pu
 
 ## Ticket kiosk and lawn (`src/village/photo-props.js`, `public/tex/grass_c.jpg`)
 Drawn by us in code. No third-party asset.
+
+## Village music (`public/music/`, player in `src/music.js`)
+Planned songs: 국악 배경음악 #30, #29, #27, #24, #13 from 공유마당 (Korea Copyright Commission, https://gongu.copyright.or.kr), CC BY 4.0: commercial use is allowed when the source is credited (`public/credits.html` and the song card in the city). The files are not in this branch yet: Chloe decides the music first. With no file, the music button stays hidden.
