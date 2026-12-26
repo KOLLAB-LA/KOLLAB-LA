@@ -366,7 +366,7 @@ export function createHongdae(CITY) {
   for (const x of [-15, -9, 14, 20]) { bench(root, x, RIVER_Z - 2.1, 0); nav.disc(x, RIVER_Z - 2.1, 0.8, 1); }
   // trees: promenade, plaza, hill behind
   const tree = (x, z, s, seed, cherry = false) => { const y = heightAt(x, z), L = at(y); L.trees[cherry ? 'cherry' : 'green'](x, z, s, seed); nav.disc(x, z, 0.5, 1); crowns.push([new THREE.Vector3(x, y + 3.2 * s, z), 2.0 * s]); };
-  tree(-16, S.z + 3, 1.1, 600); tree(-7.5, S.z + 5.8, 1.0, 601); tree(9.5, S.z + 5.4, 1.05, 602); tree(24, S.z + 4.4, 1.15, 603, true); tree(-33, S.z + 2.0, 1.2, 604); tree(33, S.z + 5.5, 1.1, 605);
+  tree(-16, S.z + 3, 1.1, 600); tree(-7.5, S.z + 5.8, 1.0, 601); tree(27.5, S.z + 5.4, 1.05, 602); tree(24, S.z + 4.4, 1.15, 603, true); tree(-33, S.z + 2.0, 1.2, 604); tree(33, S.z + 5.5, 1.1, 605);
   tree(-30, S.z - 4, 1.1, 606); tree(-25.5, S.z - 2, 1.0, 607);
   for (let a = -170; a <= -8; a += 7) { const rr = a > -60 ? 44 + (a % 3) * 2 : 31.5 + ((a / 7) % 2 ? 2 : 0); const [x, z] = pol(a, rr); const y = heightAt(x, z); at(y).trees.green(x, z, 1.2 + ((a / 7) % 3 ? 0.15 : 0), 700 + a); }
   for (let i = 0; i < 24; i++) { const x = -70 + i * 6, z = S.z - 52 - (i % 3) * 4; at(heightAt(x, z)).trees.green(x, z, 1.6 + (i % 2) * 0.3, 900 + i); }

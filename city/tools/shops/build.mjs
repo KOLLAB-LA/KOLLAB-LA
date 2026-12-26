@@ -1,11 +1,12 @@
 // Turns the raw image-to-3D shop models (Higgsfield, Meshy v7) into the light files the city loads.
 //   node tools/shops/build.mjs <folder with raw .glb files> <folder with @gltf-transform + sharp + meshoptimizer> [id ...]
 // For every shop it cuts the pavement slab off, moves the house so that its width is 1, its front wall is at z = 0 and
-// the ground is at y = 0, and writes two files: <id>.glb (computers) and <id>-m.glb (phones: fewer triangles, smaller picture).
+// the ground is at y = 0, repaints worn walls and name boards (clean.mjs), and writes two files: <id>.glb (computers) and <id>-m.glb (phones: fewer triangles, smaller picture).
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { CLEAN, flatten, locate, repaint } from './clean.mjs';
 
 const [, , rawDir, libDir, ...only] = process.argv;
 const need = createRequire(path.resolve(libDir, 'x.js'));
@@ -58,11 +59,26 @@ function crispNormals(doc, degrees) {
   }
 }
 
+// Sign, windows and width of a shop, read from the city's own table (it is browser code, so it is read as text).
+const table = readFileSync(path.join(here, '../../src/village/photo-specs.js'), 'utf8');
+function specOf(id) {
+  const from = table.indexOf(`\n  ${id}: {`), text = table.slice(from, table.indexOf('\n  ', table.indexOf('win:', from))), num = (k, t) => +((t.match(new RegExp(`\\b${k}: (-?[\\d.]+)`)) || [])[1] ?? 0);
+  const sign = text.match(/sign: \{[^}]*\}/)[0];
+  return { w: num('w', text.slice(0, text.indexOf('top:'))) || undefined, win: JSON.parse(text.match(/win: (\[\[.*?\]\])/)[1]), sign: { x: num('x', sign), y: num('y', sign), z: num('z', sign) } };
+}
+async function freshPaint(doc, id, f) {
+  const tex = doc.getRoot().listMaterials()[0].getBaseColorTexture(), { data, info } = await sharp(tex.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true }), spec = specOf(id);
+  repaint(data, info.width, locate(doc, f, info.width, spec.w), spec, id);
+  flatten(doc, f, spec, id, spec.w);
+  tex.setImage(await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer()).setMimeType('image/png');
+}
+
 for (const [id, f] of Object.entries(fit)) {
   if (only.length && !only.includes(id)) continue;
   for (const phone of [false, true]) {
     const doc = await io.read(path.join(rawDir, `${id}.glb`));
     for (const n of doc.getRoot().listNodes()) if (n.getMesh() && n.getMatrix().some((v, i) => Math.abs(v - (i % 5 ? 0 : 1)) > 1e-6)) throw new Error(`${id}: mesh node is moved, apply its transform first`);
+    if (CLEAN[id]) await freshPaint(doc, id, f);
     if (!f.keepSlab) cutSlab(doc, f.ground + 0.012);
     for (const m of doc.getRoot().listMaterials()) {
       if (!f.metal) { m.setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(0.85); }

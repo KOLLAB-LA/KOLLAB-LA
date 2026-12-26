@@ -212,12 +212,15 @@ export function bench(parent, x, z, ry = 0) {
 }
 
 // ---------- Flower arch ----------
-export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4) {
+// spring = height where the curve starts, flat = how flat the curve is (1 = half circle); with a high spring the middle of the posts
+// stays bare, so that shop signs behind the arch can be read
+export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4, { spring = 2.2, flat = 1, garland = true } = {}) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
   const rad = span / 2;
   const leaf = mat(street.photo ? 0x35592c : 0x5f9a4c, { roughness: 0.9 }), thin = street.photo ? 0.55 : 1;
-  for (const sd of [-1, 1]) cyl(0.09 * thin, 0.11 * thin, 2.2, leaf, { x: sd * rad, y: 1.1, parent: g }, 8);
-  const top = mesh(new THREE.TorusGeometry(rad, 0.16 * thin, 8, 24, Math.PI), leaf, { y: 2.2, parent: g });
+  for (const sd of [-1, 1]) cyl(0.09 * thin, 0.11 * thin, spring, leaf, { x: sd * rad, y: spring / 2, parent: g }, 8);
+  const top = mesh(new THREE.TorusGeometry(rad, 0.16 * thin, 8, 24, Math.PI), leaf, { y: spring, parent: g });
+  top.scale.y = flat;
   top.castShadow = true;
   g.updateMatrixWorld(true);
   const r = rng(seed), pal = [0xffc2d4, 0xf7a8c0, 0xffffff, 0xf27fa1, 0xffe1ea];
@@ -225,11 +228,11 @@ export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4) 
   if (floraOn()) { // climbing roses: clumps growing out of the arch in every direction
     const list = [], up = new THREE.Vector3(0, 1, 0), kinds = ['rose', 'rose_white', 'rose', 'peony'];
     const add = (x0, y0, dx, dy, dz) => { const d = new THREE.Vector3(dx, dy, dz).normalize(); list.push({ sp: kinds[list.length % 4], x: x0 - d.x * 0.08, y: y0 - d.y * 0.08, z: -d.z * 0.08, s: 0.62 + r() * 0.16, q: new THREE.Quaternion().setFromUnitVectors(up, d).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.28)) }); };
-    for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI, c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) add(c * rad, 2.2 + s * rad, c * 0.75, s * 0.75, f * (0.8 + r() * 0.3)); }
+    for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI, c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) add(c * rad, spring + s * rad * flat, c * 0.75, s * 0.75, f * (0.8 + r() * 0.3)); }
     for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) add(sd * rad, 0.35 + i * 0.32, sd * (r() - 0.35), 0.35, (i % 2 ? 1 : -1) * (0.7 + r() * 0.4));
-    if (street.photo) { // a full garland: more clumps between and on top of the others, so that no bare arch shows
+    if (street.photo && garland) { // a full garland: more clumps between and on top of the others, so that no bare arch shows
       const n = Math.round(rad * 9);
-      for (let i = 0; i <= n; i++) { const a = (i + 0.5) / (n + 1) * Math.PI, c = Math.cos(a), s = Math.sin(a), t = i * 2.4; add(c * rad, 2.2 + s * rad, c * Math.cos(t), s * Math.cos(t), Math.sin(t)); }
+      for (let i = 0; i <= n; i++) { const a = (i + 0.5) / (n + 1) * Math.PI, c = Math.cos(a), s = Math.sin(a), t = i * 2.4; add(c * rad, spring + s * rad * flat, c * Math.cos(t), s * Math.cos(t), Math.sin(t)); }
       for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const t = i * 2.4 + sd; add(sd * rad, 0.25 + i * 0.24, Math.cos(t), 0.3, Math.sin(t)); }
     }
     plant(g, list).catch((e) => console.warn('Arch flowers skipped', e));
@@ -238,7 +241,7 @@ export function flowerArch(parent, flowers, x, z, ry = 0, span = 3.2, seed = 4) 
   for (let i = 0; i < 70; i++) {
     const a = r() * Math.PI, onPost = i < 26;
     if (onPost) { const sd = i % 2 ? 1 : -1; v.set(sd * rad + (r() - 0.5) * 0.25, 0.3 + r() * 1.9, (r() - 0.5) * 0.25); }
-    else v.set(Math.cos(a) * rad + (r() - 0.5) * 0.25, 2.2 + Math.sin(a) * rad + (r() - 0.5) * 0.25, (r() - 0.5) * 0.3);
+    else v.set(Math.cos(a) * rad + (r() - 0.5) * 0.25, spring + Math.sin(a) * rad * flat + (r() - 0.5) * 0.25, (r() - 0.5) * 0.3);
     g.localToWorld(v);
     flowers.addPoint(v.x, v.y - 0.1, v.z, pal[r() * pal.length | 0], 1.5 + r() * 0.8);
   }

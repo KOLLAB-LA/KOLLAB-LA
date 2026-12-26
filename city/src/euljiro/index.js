@@ -1,6 +1,6 @@
 // EULJIRO: the third KOLLAB City village. Old print shops and small makers under a red-brick railway viaduct,
 // built from Chloe's reference (Dec 18): a train runs on the arches at the back, KOLLAB PRESS with big bulb letters
-// in the middle, a lit EULJIRO steel arch at the lane entrance and a TREASURE HUNT flower arch by the river.
+// in the middle, EULJIRO in light bulbs over the lane entrance and a TREASURE HUNT flower arch by the river.
 import * as THREE from 'three';
 import { mat, box, mesh, cyl, ball, rng, cobbleTex, paverTex } from '../common.js';
 import { textCanvas } from '../seongsu/util.js';
@@ -12,6 +12,7 @@ import { makeVillage, bulbLetters, signMat, RIVER_Z, DOCK } from '../village/bas
 import { photoShop, photoEnabled } from '../village/photo-shop.js';
 import { street, groundDetail } from '../village/photo-props.js';
 import { typeTower } from '../village/type-tower.js';
+import { villageMarquee, bulbBoard } from '../village/marquee.js';
 import { CITY } from '../cities/euljiro.js';
 
 let brickCanvas = null;
@@ -154,21 +155,10 @@ export function createEuljiro() {
       }
     }
 
-    // ----- EULJIRO steel arch over the lane entrance -----
-    {
-      const g = new THREE.Group(); g.position.set(-8.3, 0, 1.4); root.add(g);
-      for (const sd of [-1, 1]) {
-        box(0.45, 4.6, 0.45, iron, { x: sd * 2.4, y: 2.3, parent: g });
-        ball(0.3, iron, { x: sd * 2.4, y: 4.75, parent: g }, 10);
-        nav.disc(-8.3 + sd * 2.4, 1.4, 0.45, 1);
-      }
-      const arc = mesh(new THREE.TorusGeometry(2.4, 0.16, 8, 28, Math.PI), iron, { y: 3.6, parent: g });
-      arc.castShadow = true;
-      const tex = bulbLetters('EULJIRO', 768, 200, { body: '#ffffff', bg: '#26282b', step: 10, bulb: 3.2 });
-      mesh(new THREE.PlaneGeometry(4.0, 1.05), signMat(tex, 0.7), { y: 4.45, z: 0.12, parent: g, cast: false });
-      mesh(new THREE.PlaneGeometry(4.0, 1.05), signMat(tex, 0.7), { y: 4.45, z: -0.12, ry: Math.PI, parent: g, cast: false });
-      for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; bulbs.push(new THREE.Vector3(-8.3 + Math.cos(a) * 2.4, 3.6 + Math.sin(a) * 2.4, 1.6)); }
-    }
+    // ----- EULJIRO in lights over the lane entrance -----
+    const gate = villageMarquee(root, { x: -8.1, z: 1.4, name: 'EULJIRO', korean: '을지로' });
+    for (const [x, z] of gate.posts) nav.disc(x, z, 0.5, 1);
+    updates.push((dt, t) => gate.update(t));
 
     // ----- KOLLAB type tower in the square beside the arch -----
     const tower = photoEnabled('press') ? typeTower(root, -2.5, -1.5) : null;
@@ -177,10 +167,11 @@ export function createEuljiro() {
     // ----- TREASURE HUNT flower arch and a small walled garden by the promenade -----
     {
       const ax = -16, az = 6.2;
-      flowerArch(root, flowers, ax, az, 0, 3.0, 8);
-      const tex = bulbLetters('TREASURE HUNT', 900, 180, { body: '#fff3df', bg: '#2f6f5e', step: 9, bulb: 2.8 });
-      mesh(new THREE.PlaneGeometry(2.8, 0.56), signMat(tex, 0.6), { x: ax, y: 3.65, z: az + 0.2, cast: false, parent: root });
-      for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; bulbs.push(new THREE.Vector3(ax + Math.cos(a) * 1.5, 2.2 + Math.sin(a) * 1.5, az + 0.22)); }
+      flowerArch(root, flowers, ax, az, 0, 3.2, 8, { spring: 3.5, flat: 0.55, garland: false });
+      // the name stands on top of the arch, above the flowers, so that nothing covers the letters
+      const tex = bulbLetters('TREASURE HUNT', 1200, 240, { body: '#ffffff', bg: '#1f5a4c', bulb: 0 });
+      for (const sd of [-0.9, 0.9]) box(0.06, 0.9, 0.06, iron, { x: ax + sd, y: 4.6, z: az, parent: root });
+      bulbBoard(root, bulbs, tex, signMat(tex, 0.6), { x: ax, y: 5.2, z: az, w: 3.4, h: 0.68 });
       const wallM = mat(0xffffff, { map: redBrick(3, 0.4), roughness: 0.9 });
       for (const [x0, x1] of [[-27, ax - 1.8], [ax + 1.8, -9]]) {
         box(x1 - x0, 0.9, 0.4, wallM, { x: (x0 + x1) / 2, y: 0.45, z: az, parent: root });
@@ -189,13 +180,12 @@ export function createEuljiro() {
         flowers.addRect((x0 + x1) / 2, az - 1.2, x1 - x0 - 0.6, 1.4, 0, 90, 300 + x0 | 0);
       }
       for (const x of [-27, ax - 1.8, ax + 1.8, -9]) box(0.6, 1.3, 0.6, stoneM, { x, y: 0.65, z: az, parent: root });
-      trees.green(-23, 4.6, 1.1, 41); nav.disc(-23, 4.6, 0.6, 1);
-      trees.green(-11, 4.4, 1.0, 42); nav.disc(-11, 4.4, 0.6, 1);
+      trees.green(-29.6, 1.4, 1.1, 41); nav.disc(-29.6, 1.4, 0.6, 1); // beside the shops, never in front of a sign
       bench(root, -20, 4.6, 0); nav.disc(-20, 4.6, 0.8, 1);
     }
 
     // ----- street life: lamps, string lights, trees, planters, a clock -----
-    const lampPts = [[-10.4, -6], [-10.4, -15], [-4.6, -5.4], [9.5, -6], [12.6, -15.5], [13, 2.6], [22, 2.8], [-24, 2.8], [-4.3, 3.3], [30.5, -6]];
+    const lampPts = [[-10.4, -6], [-10.4, -15], [-4.6, -5.4], [9.5, -6], [12.6, -15.5], [13, 2.6], [22, 2.8], [-22.5, 2.8], [-4.3, 3.3], [30.5, -6]];
     for (const [x, z] of lampPts) { lamp(root, x, z); nav.disc(x, z, 0.3, 1); }
     const sp = (x, y, z) => new THREE.Vector3(x, y, z);
     strings.add(sp(-22.4, 5.6, 1.2), sp(-10.4, 3.2, -6), 0.5);
@@ -204,7 +194,7 @@ export function createEuljiro() {
     strings.add(sp(9.5, 3.2, -6), sp(18.6, 5.6, 0.7), 0.6);
     strings.add(sp(9.5, 3.2, -6), sp(16.4, 5.6, -10.1), 0.5);
     strings.add(sp(-14.6, 5.6, -9.3), sp(-13.6, 5.6, 0.9), 0.7);
-    strings.add(sp(-4.3, 3.2, 3.3), sp(4.6, 3.6, 1.7), 0.3);
+    strings.add(sp(-4.3, 3.2, 3.3), sp(4.6, 5.5, 1.7), 0.25);
     strings.add(sp(-27, 3.6, -17), sp(-21.6, 5.6, -9.7), 0.4);
     for (const [x, z, s] of [[9.2, -2.6, 1.15], [31.5, 2.6, 1.2], [-31, -7, 1.1], [12, -17, 1.0], [-6.5, -15.5, 0.9]]) { trees.green(x, z, s, 60 + x | 0); nav.disc(x, z, 0.6, 1); }
     // cafe tables in front of FLOWER
@@ -226,7 +216,7 @@ export function createEuljiro() {
     void r; void shops;
 
     return {
-      board, clocks, look: (k) => tower && tower.look(k),
+      board, clocks, look: (k) => { gate.look(k); if (tower) tower.look(k); },
       yaw: -0.42, pitch: 0.66,
       fitPts: [...shopPts, new THREE.Vector3(-34, VH + 4, VZ), new THREE.Vector3(32, VH + 4, VZ), new THREE.Vector3(bx - 3, 0, bz + 2)],
       boardPoint: new THREE.Vector3(bx + Math.sin(bry) * 3.2, 0, bz + Math.cos(bry) * 3.2),
