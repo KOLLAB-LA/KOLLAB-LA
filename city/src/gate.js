@@ -1,14 +1,16 @@
 // Secret Gate: a sunny spring day in Seoul. Six big letters spell KOLLAB in front of a hanok wall, and the O is the
 // red door. Its two leaves stand slightly open, so Seongsu shows through the gap. Namsan and N Seoul Tower rise behind.
-// On wide screens the letters stand in one row; on phones they stack as KOL / LAB, like on the landing page.
+// That is the wide version. On upright phones the same door sits in one big boarding pass instead (gate/ticket.js).
 import * as THREE from 'three';
 import { C, mat, mesh, box, cyl, ball, canvasTex, loadTex, chibi, animateChibi, rng } from './common.js';
 import { cards, createBough, createPetals, fallenPetals, petalTex } from './gate/blossom.js';
 import { letter } from './gate/letters.js';
+import { createTicket, TICKET } from './gate/ticket.js';
 import { graniteTex, hanokWall, paving } from './gate/stone.js';
 
 const HALF = 22, WALL = -1.75, CAP = 3; // half the wall's length, its front face, the letters' height
 const RING = 1.53, TUBE = 0.3, OPEN = RING - TUBE + 0.03, DOOR = RING + TUBE; // the red O: ring, thickness, opening, height of its centre
+const PASS = { x: -0.1, y: 2.27, size: 1.15 }; // the door in the boarding pass
 const AJAR = 0.72, WIDE = 1.42; // door angles: resting (a gap to peek through) and fully open
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
@@ -19,8 +21,8 @@ export function createGate({ touch = false } = {}) {
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- sky with Namsan and N Seoul Tower ----------
-  // One picture; its slopes continue as a mirror image to the sides and its sky fades into a plain gradient above.
-  const viewTex = loadTex('/tex/gate_namsan.webp'); viewTex.wrapS = THREE.MirroredRepeatWrapping;
+  // One picture; past its sides the outer slopes repeat as a mirror image (never the tower) and its sky fades into a plain gradient above.
+  const viewTex = loadTex('/tex/gate_namsan.webp');
   const cloudT = canvasTex(1024, 256, (g, w, h) => {
     const q = rng(77);
     for (const [cx, cy, s] of [[210, 150, 74], [640, 120, 52], [860, 165, 80]]) for (let k = 0; k < 46; k++) {
@@ -34,10 +36,12 @@ export function createGate({ touch = false } = {}) {
     vertexShader: 'varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }',
     // at = picture centre x, bottom y, width, height
     fragmentShader: `uniform sampler2D map, clouds; uniform vec4 at; uniform float shift, ready; varying vec2 vP;
+      float fold(float x){ float t = mod(x, 0.5); return min(t, 0.5 - t); }
       void main(){ vec2 u = vec2((vP.x - at.x) / at.z + 0.5, (vP.y - at.y) / at.w);
         float h = clamp((u.y - 0.55) / 1.5, 0.0, 1.0);
         vec3 plain = pow(mix(vec3(0.71, 0.86, 0.96), vec3(0.40, 0.67, 0.90), h), vec3(2.2));
-        vec3 c = texture2D(map, vec2(u.x, clamp(u.y, 0.002, 0.998))).rgb;
+        float px = u.x < 0.0 ? fold(-u.x) : u.x > 1.0 ? 1.0 - fold(u.x - 1.0) : u.x;
+        vec3 c = texture2D(map, vec2(px, clamp(u.y, 0.002, 0.998))).rgb;
         c = mix(c * vec3(1.06, 1.09, 1.06), plain, max(1.0 - ready, smoothstep(0.62, 0.8, u.y)));
         vec4 k = texture2D(clouds, vec2(u.x * 0.55 + shift + 0.36, (u.y - 0.32) / 0.40));
         float inside = step(0.32, u.y) * step(u.y, 0.72), blue = smoothstep(0.02, 0.10, c.b - c.r); // clouds stay behind the hill and the tower
@@ -107,7 +111,8 @@ export function createGate({ touch = false } = {}) {
   setDoors(AJAR);
   const soft = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
   const halo = mesh(new THREE.PlaneGeometry(5.4, 5.4), new THREE.MeshBasicMaterial({ map: soft, color: 0xfff3d8, opacity: 0, transparent: true, depthWrite: false, toneMapped: false }), { z: 0.6, cast: false, receive: false, parent: door });
-  // the whole O can be tapped
+  const ticket = createTicket(scene, { x: PASS.x, y: PASS.y, r: (OPEN + 0.06) * PASS.size });
+  // the whole O can be tapped, and on phones the whole boarding pass
   const pickables = [ring, mesh(new THREE.CircleGeometry(RING + 0.3, 32), new THREE.MeshBasicMaterial({ visible: false }), { z: 0.7, cast: false, receive: false, parent: door })];
 
   // ---------- countdown ----------
@@ -118,8 +123,6 @@ export function createGate({ touch = false } = {}) {
   const cdCanvas = document.createElement('canvas'); cdCanvas.width = 1280; cdCanvas.height = 300;
   const cdTex = new THREE.CanvasTexture(cdCanvas); cdTex.colorSpace = THREE.SRGBColorSpace; cdTex.anisotropy = 8;
   mesh(new THREE.PlaneGeometry(3.14, 0.736), new THREE.MeshBasicMaterial({ map: cdTex, toneMapped: false }), { z: 0.11, cast: false, receive: false, parent: clockBox });
-  const poles = new THREE.Group(); clockBox.add(poles); // on phones the clock stands on two poles above the letters
-  for (const x of [-1.2, 1.2]) cyl(0.06, 0.06, 5, silver, { x, y: -2.9, z: -0.12, parent: poles }, 14);
   const SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011']; // top, left-up, right-up, middle, left-low, right-low, bottom
   function digit(g, n, x, y, w, h) {
     const k = 21, m = h / 2, bar = (on, pts) => { g.fillStyle = on ? '#ff3b30' : 'rgba(255,59,48,.10)'; g.shadowBlur = on ? 22 : 0; g.beginPath(); pts.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a, y + b)); g.closePath(); g.fill(); };
@@ -157,7 +160,7 @@ export function createGate({ touch = false } = {}) {
     { cap: 0x7a62c9, seed: 15, shirt: 0xf3cf63 },
   ].map((o, i) => { const c = chibi(o); c.scale.setScalar(1.08); c.rotation.y = -Math.PI / 2 + (i % 2 ? 0.55 : 0.3); scene.add(c); return c; });
   const gold = mat(0xd9a94e, { metalness: 0.85, roughness: 0.28 }), rope = mat(C.red, { roughness: 0.55 });
-  const ropes = [[2.05, 4.25, 6.45, 8.65, 10.85], [-0.75, 1.05, 2.85, 4.65]].map((xs) => { // wide screens, phones
+  const ropes = [[2.05, 4.25, 6.45, 8.65, 10.85], [0.34, 1.66, 2.98, 4.3, 5.62]].map((xs) => { // wide screens, phones
     const g = new THREE.Group(); scene.add(g);
     xs.forEach((x, i) => {
       cyl(0.19, 0.22, 0.06, gold, { x, y: 0.03, z: 1.95, parent: g }, 22); cyl(0.042, 0.046, 0.98, gold, { x, y: 0.53, z: 1.95, parent: g }, 12); ball(0.08, gold, { x, y: 1.06, z: 1.95, parent: g }, 14);
@@ -195,18 +198,21 @@ export function createGate({ touch = false } = {}) {
     const tall = aspect < 1, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     home.set(0, tall ? 3.2 : 2.3, tall ? Math.max(26, 4.55 / (half * aspect)) : Math.max(16.2, 8.6 / (half * aspect)));
     const H = home.z * half, W = H * aspect; // half the height and width seen at the letters
-    look.set(0, tall ? H - Math.max(2.4, H * 0.3) : H - 1.4 - low, 0);
+    look.set(0, tall ? H - Math.max(2.4, H * 0.36) : H - 1.4 - low, 0);
     const [K, L1, L2, A, B] = letters;
     const put = (m, x, y) => m.position.set(x, y, 0);
-    if (tall) { put(K, -2.82, CAP); put(L1, 2.95, CAP); put(L2, -3.08, 0); put(A, -0.45, 0); put(B, 2.6, 0); door.position.set(0.12, CAP + DOOR, 0); }
+    letters.forEach((m) => (m.visible = !tall)); ticket.group.visible = tall;
+    pickables.length = 2; if (tall) pickables.push(ticket.face);
+    door.scale.setScalar(tall ? PASS.size : 1);
+    if (tall) door.position.set(PASS.x, PASS.y, 0);
     else { put(K, -6.05, 0); put(L1, -0.36, 0); put(L2, 1.6, 0); put(A, 3.98, 0); put(B, 6.52, 0); door.position.set(-3.2, DOOR, 0); }
-    step.position.x = tall ? 0 : door.position.x;
-    clockBox.position.set(tall ? 0 : 0.2, tall ? 7.7 : 4.45, tall ? -0.55 : WALL + 0.98); clockBox.scale.setScalar(tall ? 1.15 : 1); poles.visible = tall;
-    line.forEach((c, i) => c.position.set(tall ? -0.15 + i * 0.86 : 2.75 + i * 0.96, 0, tall ? 1.35 + (i % 2) * 0.1 : 1.35));
-    ropes[0].visible = !tall; ropes[1].visible = tall;
+    step.position.x = door.position.x;
+    clockBox.position.set(tall ? 0 : 0.2, tall ? TICKET.clock + TICKET.lift : 4.45, tall ? 0.06 : WALL + 0.98); clockBox.scale.setScalar(tall ? 1.2 : 1);
+    line.forEach((c, i) => c.position.set(tall ? 0.8 + i * 0.63 : 2.75 + i * 0.96, tall ? -0.34 : 0, tall ? 3.5 + (i % 2) * 0.12 : 1.35));
+    ropes[0].visible = !tall; ropes[1].visible = tall; ropes[1].position.set(0, -0.34, 2.15);
     // things far away or close by are placed by where they should appear at the letters' distance
     const seen = (x, y, z) => { const k = (home.z - z) / home.z; return [home.x + (x - home.x) * k, home.y + (y - home.y) * k, k]; };
-    const size = tall ? 10.5 : 8.4, [cx, cy, k] = seen(tall ? 1.75 : 2.7, tall ? 4.9 : 2.9, -60), h = size * k; view.at.value.set(cx, cy, h * 1.77, h);
+    const size = tall ? 10.5 : 8.4, [cx, cy, k] = seen(tall ? 1.75 : 2.7, tall ? 5.2 : 2.9, -60), h = size * k; view.at.value.set(cx, cy, h * 1.77, h);
     boughs.forEach(({ g }, i) => { const sd = i ? 1 : -1, z = 3.2, [x, y, q] = seen(sd * W, look.y + H, z); g.position.set(x, y, z); g.scale.setScalar((tall ? 0.8 : 1) * q); });
     petals.u.room.value.set(tall ? 14 : 30, look.y + H + 1); petals.u.from.value.copy(door.position);
     sun.shadow.needsUpdate = true;
