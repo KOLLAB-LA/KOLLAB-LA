@@ -2,7 +2,7 @@
 // Songs and their credit lines are listed in TRACKS; the files live in public/music.
 // To change a song: replace the file, then update its line here and in public/credits.html.
 export const TRACKS = {
-  seongsu: { src: '/music/seongsu.mp3', title: 'Blossom Walk', credit: 'Made for KOLLAB with AI' },
+  seongsu: { src: '/music/jeju.mp3', title: 'Island Breeze', credit: 'Made for KOLLAB with AI' }, // same song as Jeju (Chloe's pick, Dec 26 2026)
   hongdae: { src: '/music/hongdae.mp3', title: 'Sunny Busking', credit: 'Made for KOLLAB with AI' },
   euljiro: { src: '/music/euljiro.mp3', title: 'Warm Evening Lights', credit: 'Made for KOLLAB with AI' },
   cheongdam: { src: '/music/cheongdam.mp3', title: 'Soft Petals', credit: 'Made for KOLLAB with AI' },

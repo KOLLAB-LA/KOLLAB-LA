@@ -33,8 +33,10 @@ Blocks, letters and base are built in code. The iron and red metal surfaces (`pu
 Drawn by us in code. No third-party asset.
 
 ## Village music (`public/music/`, player in `src/music.js`)
-Five instrumental songs made for KOLLAB on Dec 26 2026 with Higgsfield (ElevenLabs Music v2.5) on KOLLAB's own account. No artist, song or lyric was named in the prompts. Trimmed, evened out in volume and saved smaller with ffmpeg.
+Seongsu and Jeju play the same song, Island Breeze. The first Seongsu song, Blossom Walk, is no longer in the site.
+Instrumental songs made for KOLLAB on Dec 26 2026 with Higgsfield (ElevenLabs Music v2.5) on KOLLAB's own account. No artist, song or lyric was named in the prompts. Trimmed, evened out in volume and saved smaller with ffmpeg.
 Terms checked Dec 26 2026: Higgsfield (section 4.4) claims no ownership of outputs and does not restrict commercial use, but the provider's rules also apply. ElevenLabs Music Terms (https://elevenlabs.io/music-terms, sections 4.7, 4.8) leave out "Studio Games": a monetized game or interactive experience that has passed $500,000 in revenue, or whose maker earned $1,000,000 or more from games in a year. If KOLLAB City counts as one and gets there, there are 60 days to move to a plan that allows it, or change the music.
 
 ## Secret Gate, daytime Namsan look (`public/tex/gate_namsan.webp`, `gate_cherry.webp`, `gate_azalea.webp`)
 Sky with Namsan and N Seoul Tower, cherry blossom clusters and azalea bushes: Higgsfield images made on KOLLAB's own account on Dec 26 2026, cut out and resized by us. Letters (traced from the KOLLAB logo), red door, hanok wall, stone and people are built in code (`src/gate.js`, `src/gate/`).
+On upright phones the gate is a boarding pass built in code (`src/gate/ticket.js`); `public/brand/kollab-white.png` is the KOLLAB logo in white.
