@@ -31,3 +31,7 @@ Blocks, letters and base are built in code. The iron and red metal surfaces (`pu
 
 ## Ticket kiosk and lawn (`src/village/photo-props.js`, `public/tex/grass_c.jpg`)
 Drawn by us in code. No third-party asset.
+
+## Village music (`public/music/`, player in `src/music.js`)
+Five instrumental songs made for KOLLAB on Dec 26 2026 with Higgsfield (ElevenLabs Music v2.5) on KOLLAB's own account. No artist, song or lyric was named in the prompts. Trimmed, evened out in volume and saved smaller with ffmpeg.
+Terms checked Dec 26 2026: Higgsfield (section 4.4) claims no ownership of outputs and does not restrict commercial use, but the provider's rules also apply. ElevenLabs Music Terms (https://elevenlabs.io/music-terms, sections 4.7, 4.8) leave out "Studio Games": a monetized game or interactive experience that has passed $500,000 in revenue, or whose maker earned $1,000,000 or more from games in a year. If KOLLAB City counts as one and gets there, there are 60 days to move to a plan that allows it, or change the music.

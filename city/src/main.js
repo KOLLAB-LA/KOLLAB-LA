@@ -12,7 +12,8 @@ import { setupShop } from './shop.js';
 import { setupAsk } from './enter.js';
 import { setupPass } from './pass.js';
 import { isRoom, BRANDS } from './shops3d/brands.js';
-import { setupMembers, lookById, doorSound, unlockAudio } from './members.js';
+import { setupMembers, lookById, doorSound, unlockAudio, audioCtx } from './members.js';
+import { setupMusic } from './music.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -93,6 +94,7 @@ const members = setupMembers({
   store, $, openSheet, closeSheets,
   currentVillage: () => (active === gate ? null : villageId),
 });
+const music = setupMusic({ $, store, audioCtx });
 const pass = setupPass({ $, store, openSheet });
 const shop = setupShop({ $, store, openSheet, closeSheets, members });
 let CITY = VILLAGES[villageId].city;
@@ -388,6 +390,7 @@ function enterVillage(create, arrived = false) {
   active = village;
   setPlayer({ scene: villageId, x: me.position.x, z: me.position.z, ry: me.rotation.y });
   members.earn('village', villageId);
+  music.village(villageId);
   $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
   $('tools').hidden = false; $('zoomBtns').hidden = false;
   buildLabels();
@@ -710,6 +713,7 @@ async function enterShop(id) {
   });
 }
 function showRoom(id, r, s) {
+  music.shop(true);
   room = r; roomShop = CITY.shops.find((x) => x.id === id); active = r; camera = r.camera; marker && (marker.visible = false);
   r.reset(); r.fit(innerWidth, innerHeight); r.scene.add(me); r.doors.set(1);
   document.body.classList.add('inroom'); $('stick').hidden = !isTouch;
@@ -749,6 +753,7 @@ function leaveShop() {
 }
 function backOutside(id, s, veil) {
   const out = new THREE.Vector3(Math.sin(s.ry), 0, Math.cos(s.ry)), b = s.door.clone(), a = b.clone().addScaledVector(out, -Math.min(1.9, s.depth || 1.9));
+  music.shop(false);
   room = null; roomShop = null; active = village; camera = village.camera; marker && (marker.visible = false);
   document.body.classList.remove('inroom');
   $('where').textContent = `${CITY.name} \u00b7 ${VILLAGES[villageId].ko}`;
@@ -780,6 +785,7 @@ function openLive() {
   const win = window.open(url, 'kollab-live', `popup,width=${w},height=${h},left=${Math.max(0, screen.availWidth - w - 40)},top=40`);
   if (win) { try { win.opener = null; } catch { /* the window already left our site */ } }
   $('lvText').textContent = win ? 'TikTok LIVE opened in its own window. Your spot in the city stays right here.' : 'Tap below to watch the show on TikTok.';
+  music.hold(); // the host should be heard
   $('lvGo').href = url; openSheet('liveSheet'); members.earn('live', roomShop.id);
 }
 $('roomExit').addEventListener('click', leaveShop);
@@ -870,14 +876,14 @@ loadStatus().then(() => { tickCountdown(); $('loading').classList.add('off'); })
 // Small hooks for automated screenshots and tests.
 function closeSheetsSoft() { const open = document.querySelector('.sheet:not([hidden]),.panel:not([hidden])'); if (open) closeSheets(); }
 $('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
-$('spWatch').addEventListener('click', () => panelShop && members.earn('live', panelShop.id));
+$('spWatch').addEventListener('click', () => { music.hold(); if (panelShop) members.earn('live', panelShop.id); });
 $('spVote').addEventListener('click', async () => { if (!panelShop) return; const id = panelShop.id; await members.vote(id); if (panelShop && panelShop.id === id) { $('spVote').classList.add('on'); $('spVote').textContent = '♥ My best shop'; } });
 // jump to any open village from anywhere (the ferry still works too)
 $('villagesBtn').addEventListener('click', () => { if (!riding && !room && !cine) openFerry(); });
 window.__kc = {
   room: () => room, cine: () => !!cine, enterShop: (id) => enterShop(id), leaveShop: () => leaveShop(), openLive: () => openLive(), goToProduct: (i) => goToProduct(room.shown[i]),
   pause: () => renderer.setAnimationLoop(null), step: (dt, t) => step(dt, t), render: () => renderer.render(active.scene, camera),
-  shop, members,
+  shop, members, music,
   setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
   ask, goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),

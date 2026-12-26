@@ -109,6 +109,8 @@ canvas{touch-action:none}
 .zoombtns[hidden]{display:none}
 .zoombtns button{width:52px;height:52px;border-radius:50%;border:2px solid var(--black,#0A0A0A);background:#fff;font:700 28px/1 var(--sans);color:var(--black,#0A0A0A);box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation}
 .zoombtns button:active{transform:scale(.94)}
+.musicbtn{display:grid;place-items:center;padding:0}.musicbtn[hidden],.nowplaying[hidden]{display:none}.musicbtn[aria-pressed=true] .off{display:none}.musicbtn[aria-pressed=false]{color:#777}
+.nowplaying{position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 64px);bottom:calc(max(26px,env(safe-area-inset-bottom)) + 124px);min-height:52px;max-width:min(260px,calc(100vw - 110px));box-sizing:border-box;padding:8px 16px;border-radius:26px;background:#fff;color:var(--black);box-shadow:0 4px 12px rgba(0,0,0,.2);text-decoration:none;z-index:5;display:flex;flex-direction:column;justify-content:center}.nowplaying b{font-size:14px;line-height:1.3}.nowplaying small{font-size:12px;line-height:1.3;color:#555;font-weight:600}
 #fsBtn{display:grid;place-items:center;padding-left:12px;padding-right:12px}
 #fsBtn[hidden]{display:none}
 .steps{margin:6px 0 4px;padding-left:22px;line-height:1.6}
@@ -328,7 +330,7 @@ canvas{touch-action:none}
 .inshop{display:none}
 body.inroom .inshop{display:inline-flex}body.inroom #mapBtn,body.inroom #villagesBtn,body.inroom #listBtn{display:none}
 .leave{background:var(--black);color:#fff}
-body.inroom #labels,body.cine #labels,body.cine #myName,body.inroom #myName,body.cine .tools,body.cine .stick,body.cine .zoombtns{visibility:hidden}
+body.inroom #labels,body.cine #labels,body.cine #myName,body.inroom #myName,body.cine .tools,body.cine .stick,body.cine .zoombtns,body.cine .nowplaying{visibility:hidden}
 body.cine #labels *{visibility:hidden!important}body.inroom #labels *{visibility:hidden!important}
 .golink{display:grid;place-items:center;text-decoration:none}
 .soon{color:var(--red)!important;font-weight:800!important}
@@ -356,3 +358,5 @@ body.cine .ask{visibility:hidden}
 .cistamp em{display:block;font-style:normal;font-size:10px;letter-spacing:.04em;margin-top:5px}
 @keyframes stampin{from{opacity:0;transform:rotate(8deg) scale(2)}}
 @media (prefers-reduced-motion:reduce){.ask,.cistamp{animation:none}}
+/* phones: the music button makes the right column taller, so the door card sits above it and the song name moves up top */
+@media (max-width:520px){.ask{bottom:max(214px,calc(env(safe-area-inset-bottom) + 214px))}.nowplaying{right:10px;bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 96px)}}

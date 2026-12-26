@@ -43,6 +43,7 @@ export function unlockAudio() {
     if (actx.state === 'suspended') actx.resume();
   } catch { actx = null; }
 }
+export const audioCtx = () => actx;
 export function doorSound() {
   if (!actx || localStorageSafe('kc.mute') === '1') return;
   const t0 = actx.currentTime + 0.05, out = actx.createGain(); out.gain.value = 0.55; out.connect(actx.destination);
