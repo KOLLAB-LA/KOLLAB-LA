@@ -5,12 +5,19 @@ const FOCUS = { hongdae: '30%', euljiro: '33%', cheongdam: '42%', jeju: '62%' };
 export function setupPeek({ $, onToggle }) {
   const box = $('peek'), film = $('pkFilm'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let list = [], at = 0, back = null;
+  // iPhones only stream a film from a server that sends it in pieces, which the city's host does not do. So the page
+  // downloads the whole film (1.5 to 2.7 MB) and plays its own copy; the first picture shows until then.
+  const films = new Map();
+  const load = (id) => {
+    if (!films.has(id)) films.set(id, fetch(`/soon/${id}.mp4`).then((r) => { if (!r.ok) throw new Error('film ' + r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch(() => { films.delete(id); return null; }));
+    return films.get(id);
+  };
   function show(i) {
     at = (i + list.length) % list.length;
     const v = list[at];
-    film.pause(); film.poster = `/soon/${v.id}.webp`; film.src = `/soon/${v.id}.mp4`; film.style.objectPosition = `${FOCUS[v.id] || '50%'} 50%`;
+    film.pause(); film.poster = `/soon/${v.id}.webp`; film.removeAttribute('src'); film.load(); film.style.objectPosition = `${FOCUS[v.id] || '50%'} 50%`;
     // phones in low-power mode refuse to play: the first picture stays
-    if (!calm.matches) film.play().catch(() => {});
+    if (!calm.matches) load(v.id).then((url) => { if (url && !box.hidden && list[at] === v) { film.src = url; film.play().catch(() => {}); } });
     $('pkLabel').textContent = v.label; $('pkName').textContent = v.title; $('pkKo').textContent = v.ko; $('pkNote').textContent = v.note;
     $('pkNext').textContent = `Next: ${list[(at + 1) % list.length].title}`; $('pkNext').hidden = list.length < 2;
     $('pkDots').replaceChildren(...list.map((_, k) => { const d = document.createElement('i'); d.className = k === at ? 'on' : ''; return d; }));
