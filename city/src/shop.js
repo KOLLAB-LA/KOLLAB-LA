@@ -1,7 +1,9 @@
+import { inAppBrowser } from './inapp.js';
 // Shopping without leaving the city: product cards -> quick view -> bag -> Shopify checkout in a small window on top.
 // Products, prices and stock come live from the KOLLAB Shopify store through the Worker (worker/shop.js).
 // All text from the store is set with textContent, never as HTML.
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const inApp = inAppBrowser();
 const usd = (n) => '$' + Number(n).toFixed(2);
 const photo = (url, alt, eager) => { const i = el('img'); i.src = url; i.alt = alt || ''; i.decoding = 'async'; if (!eager) i.loading = 'lazy'; i.draggable = false; return i; };
 
@@ -167,6 +169,7 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
   }
   goBtn.addEventListener('click', () => {
     if (!url) { msg.textContent = ''; prepare(); return; }
+    if (inApp) { location.assign(url); return; } // Instagram, TikTok and similar app browsers can refuse a second window: check out on this page, the bag stays saved
     if (!kit) { window.open(url, '_blank', 'noopener'); return; }
     kit.src = url; kit.open();
   });
@@ -183,6 +186,7 @@ export function setupShop({ $, store, openSheet, closeSheets, members }) {
     });
     $('ctSum').textContent = usd(bag.reduce((s, l) => s + l.price * l.qty, 0));
   }
+  if (inApp) $('ctNote').textContent = 'Shipping and tax are added at checkout. Checkout opens on this page. Use the back arrow to return to the city.';
   function openBag() { msg.textContent = ''; paintBag(); openSheet('cartSheet'); prepare(); }
   $('cartBtn').addEventListener('click', openBag);
 

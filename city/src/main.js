@@ -15,6 +15,7 @@ import { isRoom, BRANDS } from './shops3d/brands.js';
 import { setupMembers, lookById, doorSound, unlockAudio, audioCtx } from './members.js';
 import { setupMusic } from './music.js';
 import { setupPeek } from './peek.js';
+import { inAppBrowser } from './inapp.js';
 import { isOpen, soonLabel } from '../worker/villages.js';
 
 const $ = (id) => document.getElementById(id);
@@ -904,7 +905,7 @@ window.__kc = {
   const btn = $('fsBtn');
   // already opened from the home screen, or no way to go full screen and not an iPhone: no button
   const framed = window.top !== window.self; // shown inside the hidden kollab-la.com page
-  if (standalone || (!canFs && (!isIOS || framed))) btn.hidden = true;
+  if (standalone || (!canFs && (!isIOS || framed || inAppBrowser()))) btn.hidden = true;
   const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   btn.addEventListener('click', () => {
     if (!canFs) { openSheet('a2hsSheet'); return; } // iPhone Safari can't hide its bars from a page

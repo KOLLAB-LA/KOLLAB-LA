@@ -1,0 +1,14 @@
+# Browsers may keep the 3D files, pictures and songs for an hour, so one visit never downloads the same file twice.
+# The code in /assets has a new name after every build, so it can be kept for good.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/models/*
+  Cache-Control: public, max-age=3600
+/tex/*
+  Cache-Control: public, max-age=3600
+/music/*
+  Cache-Control: public, max-age=3600
+/soon/*
+  Cache-Control: public, max-age=3600
+/brands/*
+  Cache-Control: public, max-age=3600
