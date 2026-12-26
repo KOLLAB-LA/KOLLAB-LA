@@ -49,6 +49,8 @@ export default {
       // Trial pop-up: the gate looks open, but only a code or a friend's ticket lets you in.
       status.trial = trialOn(env);
       if (status.trial) { const u = await userFromRequest(env, request); status.pass = !!(u && u.pass); }
+      // The moment the gate counts down to. It only shows the clock; who gets in is decided above.
+      if (Number.isFinite(Date.parse(env.GATE_COUNTDOWN_AT || ''))) status.countdownAt = new Date(env.GATE_COUNTDOWN_AT).toISOString();
       const preview = url.searchParams.get('preview');
       if (preview === 'open' && env.PREVIEW_KEY && same(url.searchParams.get('key') || '', env.PREVIEW_KEY)) {
         status.open = true; status.preview = 'open';

@@ -36,7 +36,7 @@ const store = (() => {
 })();
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
 
-const gate = createGate();
+const gate = createGate({ touch: isTouch });
 applyEnvironment(renderer, gate.scene, 0.4);
 let active = gate; // the scene object being shown
 let village = null, me = null;
@@ -124,11 +124,12 @@ async function loadStatus() {
 }
 
 const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'AM' : 'PM'}`;
+const gateDate = (ms) => { const p = {}; for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).formatToParts(ms)) p[x.type] = x.value; return `${p.weekday} ${p.month} ${p.day} · ${p.hour}${p.minute === '00' ? '' : ':' + p.minute}${p.dayPeriod} PT`.toUpperCase(); };
 const pad = (n) => String(n).padStart(2, '0');
 function untilText(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  return { board: d > 0 ? `${d}D ${pad(h)}:${pad(m)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`, long: `${d ? d + 'd ' : ''}${pad(h)}h ${pad(m)}m ${pad(sec)}s` };
+  return { parts: { d, h, m, s: sec }, long: `${d ? d + 'd ' : ''}${pad(h)}h ${pad(m)}m ${pad(sec)}s` };
 }
 let lastBoard = '';
 function tickCountdown() {
@@ -136,14 +137,17 @@ function tickCountdown() {
   const now = Date.now() + clockOffset;
   if (!status.preview && status.open && status.closesAt && now >= Date.parse(status.closesAt)) { loadStatus(); return; }
   if (!status.preview && !status.open && status.opensAt && now >= Date.parse(status.opensAt)) { loadStatus(); return; }
-  let board, sub;
-  if (status.open && status.trial) { board = 'TRIAL'; sub = 'VIRTUAL POP-UP · INVITE ONLY'; }
+  let board, sub, parts = null;
+  // GATE_COUNTDOWN_AT: the clock over the gate counts down to this moment, also while testers can already come in with a code.
+  const target = status.countdownAt ? Date.parse(status.countdownAt) : 0;
+  if (target > now) { const t = untilText(target - now); board = t.long; parts = t.parts; sub = `OPENS ${gateDate(target)}`; $('gsCount').textContent = t.long; }
+  else if (status.open && status.trial) { board = 'TRIAL'; sub = 'VIRTUAL POP-UP · INVITE ONLY'; }
   else if (status.open && status.forced) { board = 'OPEN NOW'; sub = 'WELCOME TO KOLLAB CITY'; }
   else if (status.open && status.event && status.event.set) { board = 'OPEN NOW'; sub = 'OPENING DAY'; }
   else if (status.open) { board = 'OPEN NOW'; sub = `SATURDAY ${hourLabel(status.openHour ?? 13)}–${hourLabel(status.closeHour ?? 17)} PT`; }
   else if (status.event && status.event.set && status.event.phase === 'after') { board = 'SEE YOU SOON'; sub = 'RSVP FOR THE NEXT POP-UP'; }
-  else { const t = untilText(Date.parse(status.opensAt) - now); board = t.board; sub = `OPENS SATURDAY ${hourLabel(status.openHour ?? 13)} PT`; $('gsCount').textContent = t.long; }
-  if (board !== lastBoard) { gate.setCountdown(board, sub); lastBoard = board; }
+  else { const t = untilText(Date.parse(status.opensAt) - now); board = t.long; parts = t.parts; sub = `OPENS SATURDAY ${hourLabel(status.openHour ?? 13)} PT`; $('gsCount').textContent = t.long; }
+  if (board !== lastBoard) { gate.setCountdown(board, sub, parts); lastBoard = board; }
 }
 
 // ---------- tapping ----------
@@ -402,7 +406,7 @@ function enterVillage(create, arrived = false) {
   loadCity();
   if (!cityTimer) cityTimer = setInterval(loadCity, 5 * 60 * 1000);
   // free the previous scene's GPU memory (the gate, or the village we sailed from)
-  (old ? old.scene : gate.scene).traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  if (old) old.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); else gate.dispose();
   $('hint').textContent = `Welcome to ${VILLAGES[villageId].title}`; $('hint').hidden = false;
   const v = village;
   setTimeout(() => {
@@ -881,6 +885,7 @@ $('spVote').addEventListener('click', async () => { if (!panelShop) return; cons
 // jump to any open village from anywhere (the ferry still works too)
 $('villagesBtn').addEventListener('click', () => { if (!riding && !room && !cine) openFerry(); });
 window.__kc = {
+  draw: () => renderer.render(active.scene, camera), info: () => renderer.info.render,
   room: () => room, cine: () => !!cine, enterShop: (id) => enterShop(id), leaveShop: () => leaveShop(), openLive: () => openLive(), goToProduct: (i) => goToProduct(room.shown[i]),
   pause: () => renderer.setAnimationLoop(null), step: (dt, t) => step(dt, t), render: () => renderer.render(active.scene, camera),
   shop, members, music,

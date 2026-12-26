@@ -18,6 +18,9 @@
     "GATE_CLOSE_HOUR": "17",
     // Chloe, Dec 18: gate open for everyone for now (no countdown). Set to "" to go back to Saturday 1-5PM.
     "GATE_FORCE": "open",
+    // The digital countdown clock on the gate. Only a clock: codes and tickets work before and after it. Empty = no countdown.
+    // Sat Jan 30, 2027 2:00 PM PT is the date PROPOSED in the preview plan; change it when Chloe picks the date.
+    "GATE_COUNTDOWN_AT": "2027-01-30T22:00:00Z",
     // Trial virtual pop-up (Chloe, Dec 23): people come in only with a KOLLAB code (made on /admin) or a friend's ticket.
     // Everyone who came in can invite TICKETS_EACH friends. Set TRIAL_ENTRY to "" to let everybody in again.
     "TRIAL_ENTRY": "on",
