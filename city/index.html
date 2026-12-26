@@ -231,15 +231,22 @@
 <section class="sheet" id="ferrySheet" hidden role="dialog" aria-labelledby="frTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h2 id="frTitle">Where <i>to?</i></h2>
-  <p class="small">Pick a village. The KOLLAB ferry takes you there.</p>
+  <p class="small" id="frNote"></p>
   <ul class="villages pick" id="villageList"></ul>
+  <p class="small" id="frLater" hidden></p>
 </section>
 
-<section class="sheet" id="soonSheet" hidden role="dialog" aria-labelledby="snTitle">
-  <h2 id="snTitle"><span id="snName">Hongdae</span> is <i>coming soon.</i></h2>
-  <p id="snNote"></p>
-  <p class="small">For now the ferry brings you back to Seongsu.</p>
-  <button class="go" type="button" id="snBack">Back to Seongsu</button>
+<!-- A first look at a village that is not open yet (src/peek.js) -->
+<section class="peek" id="peek" hidden role="dialog" aria-modal="true" aria-labelledby="pkName">
+  <video id="pkFilm" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <button class="x" type="button" id="pkX" aria-label="Close">×</button>
+  <div class="pkcard">
+    <span class="pklabel" id="pkLabel"></span>
+    <h2><span id="pkName"></span> <small id="pkKo" lang="ko"></small></h2>
+    <p id="pkNote"></p>
+    <div class="pkgo"><button class="go" type="button" id="pkBack">Back to Seongsu</button><button class="next" type="button" id="pkNext"></button></div>
+    <div class="pkdots" id="pkDots" aria-hidden="true"></div>
+  </div>
 </section>
 
 <div class="fade" id="fade"></div>

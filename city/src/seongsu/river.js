@@ -6,6 +6,7 @@ import { photoOn } from '../village/photo-load.js';
 import { mat, box, cyl, ball, mesh, rng, canvasTex, C } from '../common.js';
 import { textCanvas, fitFont } from './util.js';
 import { lamp } from './props.js';
+import { soonLabel } from '../../worker/villages.js';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 
 export const RIVER_Z = 13.6; // the railing line
@@ -130,7 +131,9 @@ export function buildRiver(root, flowers, strings, { name = 'SEONGSU', places = 
   arrows.forEach(([name, dir], i) => {
     const t = textCanvas(256, 64, (g, w, h) => {
       g.fillStyle = '#8a6644'; g.beginPath(); g.moveTo(0, 6); g.lineTo(w - 30, 6); g.lineTo(w - 4, h / 2); g.lineTo(w - 30, h - 6); g.lineTo(0, h - 6); g.closePath(); g.fill();
-      g.fillStyle = '#fff6e8'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, name, w - 60, 800, 34); g.fillText(name, (w - 26) / 2, h / 2 + 2);
+      g.fillStyle = '#fff6e8'; g.textAlign = 'center'; g.textBaseline = 'middle'; const soon = soonLabel(name.toLowerCase()), mid = (w - 26) / 2; // a village that is not open yet carries its label
+      fitFont(g, name, w - 60, 800, soon ? 28 : 34); g.fillText(name, mid, soon ? 23 : h / 2 + 2);
+      if (soon) { fitFont(g, soon, w - 70, 900, 15); const sw = g.measureText(soon).width + 20; g.fillStyle = '#DC1F26'; g.beginPath(); g.roundRect(mid - sw / 2, 38, sw, 19, 9.5); g.fill(); g.fillStyle = '#ffffff'; g.fillText(soon, mid, 48.5); }
     });
     const a = box(1.15, 0.29, 0.05, new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }), { x: dir * 0.5, y: 2.42 - i * 0.31, parent: sp });
     if (dir < 0) a.rotation.y = Math.PI;

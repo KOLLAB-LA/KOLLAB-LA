@@ -8,7 +8,7 @@ export const CITY = {
   id: 'seongsu',
   name: 'SEONGSU',
   nameKo: '성수',
-  // Where other villages are; the ferry signpost lists these. None are open yet.
+  // Where other villages are; the ferry signpost lists these. Which ones visitors can enter: worker/villages.js.
   villages: [
     { id: 'hongdae', name: 'HONGDAE', note: 'Busking stage on the hill', open: true },
     { id: 'euljiro', name: 'EULJIRO', note: 'Print shops under the old railway', open: true },

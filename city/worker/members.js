@@ -11,12 +11,14 @@
 //   <s>count:members  <s>count:rsvp   <s>creator:<CODE>  <s>pending:ig:<uid>:<n>
 
 import { trialOn, ticketsEach, makeTickets } from './pass.js';
+import { isOpen } from './villages.js';
 
 // Look ids (storage keys only). A look is chosen once at the first check-in and stays; people are known by their own name.
 export const CHARACTERS = ['mina', 'jun', 'sora', 'hana', 'dohyun', 'yuna'];
 export const VILLAGE_IDS = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'];
 export const STAMPS = [...VILLAGE_IDS, 'live', 'friend', 'vote', 'opening', 'qr'];
-const ACTIVE_STAMPS = [...VILLAGE_IDS, 'live', 'friend', 'vote', 'opening'];
+const OPEN_VILLAGES = VILLAGE_IDS.filter(isOpen); // a stamp or coins only for a village people can visit
+const ACTIVE_STAMPS = [...OPEN_VILLAGES, 'live', 'friend', 'vote', 'opening'];
 const TIERS = [{ id: 'Explorer', visits: 0 }, { id: 'Insider', visits: 3 }, { id: 'VIP', visits: 8 }];
 
 const enc = new TextEncoder();
@@ -256,7 +258,7 @@ export async function join(env, data, { character, invite, creator, village, pas
     // The friend really came in: now the person who invited them gets the big reward.
     if (u.invitedBy && !u.enterPaid) { u.enterPaid = true; await leaveGrant(env, u.invitedBy.id, `enter-${uid}`, { t: 'enter', id: uid, name: data.name }); }
     if (ev.phase === 'open' || ev.phase === 'preview') stamp(u, env, now, 'opening');
-    if (VILLAGE_IDS.includes(village)) stamp(u, env, now, village);
+    if (OPEN_VILLAGES.includes(village)) stamp(u, env, now, village);
   }
   await putUser(env, u);
   const tok = token();
@@ -285,7 +287,7 @@ export async function earn(env, u, type, ref, validShops) {
     if (!validShops.has(ref)) return { ok: false };
     if (!p.shops.includes(ref)) { p.shops.push(ref); got = give(u, env, now, rules.shop, 'shop', 'Visited a new shop'); }
   } else if (type === 'village') {
-    if (!VILLAGE_IDS.includes(ref)) return { ok: false };
+    if (!OPEN_VILLAGES.includes(ref)) return { ok: false };
     stamped = stamp(u, env, now, ref);
     u.villagesPaid = u.villagesPaid || [];
     if (!u.villagesPaid.includes(ref) && ref !== 'seongsu') { u.villagesPaid.push(ref); got = give(u, env, now, rules.village, 'village', `First trip to ${ref[0].toUpperCase() + ref.slice(1)}`); }

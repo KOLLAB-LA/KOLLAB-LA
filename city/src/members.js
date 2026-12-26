@@ -221,7 +221,7 @@ export function setupMembers(deps) {
     });
 
     const r = me.rules;
-    const P = me.popup, vil = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'].filter((v) => me.stamps[v]).length;
+    const P = me.popup, open = ['seongsu', 'hongdae', 'euljiro', 'cheongdam', 'jeju'].filter((v) => me.activeStamps.includes(v)), vil = open.filter((v) => me.stamps[v]).length;
     const ig = me.igPosts.some((x) => x.status === 'approved') ? 'done' : me.igPosts.some((x) => x.status === 'pending') ? 'Checking' : '';
     // [icon, coins, name, done?, progress note]
     const F = r.friendRsvpMax, friendAll = r.friendRsvp + r.friendEnter;
@@ -230,7 +230,7 @@ export function setupMembers(deps) {
       ['🤝', r.together, 'Be here with a friend', P.together >= r.togetherMax, `${P.together}/${r.togetherMax} · you both get coins`],
       ['🛒', `${r.perDollarSpent} per $1`, 'Buy something', false, r.orders ? 'No limit' : 'No limit · starts soon'],
       ['🎟️', r.checkin, 'Check in today', P.checkin, ''],
-      ['🌸', r.village, 'Visit all 5 villages', vil >= 5, `${vil}/5`],
+      ...(open.length > 1 ? [['🌸', r.village, `Visit all ${open.length} villages`, vil >= open.length, `${vil}/${open.length}`]] : []),
       ['🛍️', r.shop, 'Open a new shop', false, P.shops ? `${P.shops} so far` : 'Every shop'],
       ['🔴', r.live, 'Watch a live show', P.live >= r.liveMax, P.live ? `${P.live}/${r.liveMax} coins` : '5 min'],
       ['❤️', r.vote, 'Vote best shop', !!me.vote, ''],

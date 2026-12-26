@@ -14,6 +14,8 @@ import { setupPass } from './pass.js';
 import { isRoom, BRANDS } from './shops3d/brands.js';
 import { setupMembers, lookById, doorSound, unlockAudio, audioCtx } from './members.js';
 import { setupMusic } from './music.js';
+import { setupPeek } from './peek.js';
+import { isOpen, soonLabel } from '../worker/villages.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -63,7 +65,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 // ---------- gate status from the server ----------
 let status = null, clockOffset = 0;
 const params = new URLSearchParams(location.search);
-// Villages that are open. Each one is its own module, loaded when the visitor gets there.
+// Villages that are built. Each one is its own module, loaded when the visitor gets there.
 const VILLAGES = {
   seongsu: { city: SEONGSU, ko: '\uc131\uc218', title: 'Seongsu', load: () => import('./seongsu/index.js').then((m) => m.createSeongsu) },
   hongdae: { city: HONGDAE, ko: '\ud64d\ub300', title: 'Hongdae', load: () => import('./hongdae/index.js').then((m) => m.createHongdae) },
@@ -71,7 +73,10 @@ const VILLAGES = {
   jeju: { city: JEJU, ko: '\uc81c\uc8fc', title: 'Jeju', load: () => import('./jeju/index.js').then((m) => m.createJeju) },
   euljiro: { city: EULJIRO, ko: '\uc744\uc9c0\ub85c', title: 'Euljiro', load: () => import('./euljiro/index.js').then((m) => m.createEuljiro) },
 };
-let villageId = VILLAGES[params.get('village')] ? params.get('village') : 'seongsu';
+// Only the villages marked open in worker/villages.js can be visited; `?review=1` lets KOLLAB walk through all of them.
+const review = params.has('review');
+const canVisit = (id) => !!VILLAGES[id] && (review || isOpen(id));
+let villageId = canVisit(params.get('village')) ? params.get('village') : 'seongsu';
 // RSVP avatar item: a small red Gate Key charm worn on the chest
 function addGateKey(m) {
   const red = new THREE.MeshStandardMaterial({ color: 0xDC1F26, metalness: 0.4, roughness: 0.35, emissive: 0x3a0005 });
@@ -797,51 +802,44 @@ $('roomList').addEventListener('click', () => { if (room && !cine) openShop(room
 
 // ---------- ferry ----------
 let riding = false;
+let peeking = false; // a preview film covers the city, so the 3D view rests
+const peek = setupPeek({ $, onToggle: (on) => { peeking = on; } });
+const soonVillages = () => CITY.villages.filter((v) => VILLAGES[v.id] && !canVisit(v.id))
+  .map((v) => ({ id: v.id, title: VILLAGES[v.id].title, ko: VILLAGES[v.id].ko, note: v.note, label: soonLabel(v.id) }));
+const showPeek = (id) => peek.open(soonVillages(), id, VILLAGES[villageId].title);
 function openFerry() {
   const ul = $('villageList'); ul.textContent = '';
-  for (const v of CITY.villages) {
-    const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span'), sm = document.createElement('small'), r = document.createElement('span');
-    const here = v.id === villageId, open = !!(v.open && VILLAGES[v.id]);
-    b.type = 'button'; a.textContent = v.name; sm.textContent = v.note; a.append(sm); r.textContent = here ? 'You are here' : open ? 'Open \u00b7 Sail' : 'Coming soon'; r.className = open && !here ? 'cat open' : 'cat';
-    if (here) b.disabled = true;
-    b.append(a, r); b.addEventListener('click', () => sailTo(v)); li.append(b); ul.append(li);
+  for (const v of CITY.villages.filter((x) => VILLAGES[x.id])) {
+    const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span'), sm = document.createElement('small'), r = document.createElement('span'), pic = document.createElement('img');
+    const open = canVisit(v.id);
+    b.type = 'button'; a.textContent = v.name; sm.textContent = v.note; a.append(sm);
+    r.textContent = open ? 'Open \u00b7 Sail' : soonLabel(v.id); r.className = open ? 'cat open' : 'vsoon';
+    if (!open) { pic.src = `/soon/${v.id}-s.webp`; pic.alt = ''; pic.width = 104; pic.height = 65; b.append(pic); }
+    b.append(a, r); b.addEventListener('click', () => { if (open) sailTo(v); else { closeSheets(); showPeek(v.id); } }); li.append(b); ul.append(li);
   }
+  $('frNote').textContent = CITY.villages.some((v) => canVisit(v.id)) ? 'Pick a village. The KOLLAB ferry takes you there.' : 'New villages are on the way. Tap one for a first look.';
+  const later = CITY.villages.filter((v) => !VILLAGES[v.id]).map((v) => v.name.charAt(0) + v.name.slice(1).toLowerCase());
+  $('frLater').textContent = later.length ? `Later: ${later.join(', ')}` : ''; $('frLater').hidden = !later.length;
   openSheet('ferrySheet');
 }
 function sailTo(v) {
+  if (!canVisit(v.id)) return;
   closeSheets();
   riding = true;
   village.staff.forEach((c) => (c.userData.waving = true));
   // step aboard
   village.boat.add(me); me.position.set(0.3, village.boat.userData.deck ? village.boat.userData.deck[1] : 0.38, -1.8); me.rotation.y = 0;
-  const target = v.open && VILLAGES[v.id];
-  const ready = target ? target.load() : null;
+  const target = VILLAGES[v.id], ready = target.load();
   village.sail(() => {
     $('fade').classList.add('on');
-    if (ready) {
-      ready.then((create) => setTimeout(() => {
-        villageId = v.id; CITY = target.city;
-        enterVillage(create, true);
-        me.position.copy(village.arrival); me.rotation.y = Math.PI;
-        setTimeout(() => $('fade').classList.remove('on'), 150);
-      }, 500));
-      return;
-    }
-    setTimeout(() => {
-      $('snName').textContent = v.name.charAt(0) + v.name.slice(1).toLowerCase();
-      $('snNote').textContent = v.note + '.';
-      openSheet('soonSheet');
-    }, 600);
+    ready.then((create) => setTimeout(() => {
+      villageId = v.id; CITY = target.city;
+      enterVillage(create, true);
+      me.position.copy(village.arrival); me.rotation.y = Math.PI;
+      setTimeout(() => $('fade').classList.remove('on'), 150);
+    }, 500));
   });
 }
-$('snBack').addEventListener('click', () => {
-  closeSheets();
-  village.resetBoat();
-  village.scene.add(me); me.position.copy(village.dockPoint); me.rotation.y = Math.PI;
-  riding = false;
-  village.staff.forEach((c) => (c.userData.waving = false));
-  setTimeout(() => $('fade').classList.remove('on'), 200);
-});
 
 // ---------- clocks ----------
 function tickClocks() {
@@ -854,6 +852,7 @@ const clock = new THREE.Clock();
 let countT = 0, secT = 0, boardT = 0;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (peeking) return;
   step(dt, clock.elapsedTime);
   renderer.render(active.scene, camera);
 }
@@ -882,13 +881,13 @@ function closeSheetsSoft() { const open = document.querySelector('.sheet:not([hi
 $('mapBtn').addEventListener('click', () => setWalkMode(!walking()));
 $('spWatch').addEventListener('click', () => { music.hold(); if (panelShop) members.earn('live', panelShop.id); });
 $('spVote').addEventListener('click', async () => { if (!panelShop) return; const id = panelShop.id; await members.vote(id); if (panelShop && panelShop.id === id) { $('spVote').classList.add('on'); $('spVote').textContent = '♥ My best shop'; } });
-// jump to any open village from anywhere (the ferry still works too)
+// all villages from anywhere (the ferry dock opens the same list)
 $('villagesBtn').addEventListener('click', () => { if (!riding && !room && !cine) openFerry(); });
 window.__kc = {
   draw: () => renderer.render(active.scene, camera), info: () => renderer.info.render,
   room: () => room, cine: () => !!cine, enterShop: (id) => enterShop(id), leaveShop: () => leaveShop(), openLive: () => openLive(), goToProduct: (i) => goToProduct(room.shown[i]),
   pause: () => renderer.setAnimationLoop(null), step: (dt, t) => step(dt, t), render: () => renderer.render(active.scene, camera),
-  shop, members, music,
+  shop, members, music, peek: (id) => showPeek(id),
   setWalk: (on) => setWalkMode(on), follow: () => village && village.follow, me: () => me,
   gate: () => gate, village: () => village, player, status: () => status, tapGate: onGateTap,
   ask, goToShop: (id) => goToShop(id), openShop: (id) => openShop(id), goToDock: () => goToDock(), sailTo: (i) => sailTo(CITY.villages[i || 0]),
