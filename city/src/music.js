@@ -2,14 +2,14 @@
 // Songs and their credit lines are listed in TRACKS; the files live in public/music.
 // To change a song: replace the file, then update its line here and in public/credits.html.
 export const TRACKS = {
-  seongsu: { src: '/music/seongsu.mp3', title: '국악 배경음악 #30', credit: '공유마당 · CC BY 4.0' },
-  hongdae: { src: '/music/hongdae.mp3', title: '국악 배경음악 #29', credit: '공유마당 · CC BY 4.0' },
-  euljiro: { src: '/music/euljiro.mp3', title: '국악 배경음악 #27', credit: '공유마당 · CC BY 4.0' },
-  cheongdam: { src: '/music/cheongdam.mp3', title: '국악 배경음악 #24', credit: '공유마당 · CC BY 4.0' },
-  jeju: { src: '/music/jeju.mp3', title: '국악 배경음악 #13', credit: '공유마당 · CC BY 4.0' },
+  seongsu: { src: '/music/seongsu.mp3', title: 'Blossom Walk', credit: 'Made for KOLLAB with AI' },
+  hongdae: { src: '/music/hongdae.mp3', title: 'Sunny Busking', credit: 'Made for KOLLAB with AI' },
+  euljiro: { src: '/music/euljiro.mp3', title: 'Warm Evening Lights', credit: 'Made for KOLLAB with AI' },
+  cheongdam: { src: '/music/cheongdam.mp3', title: 'Soft Petals', credit: 'Made for KOLLAB with AI' },
+  jeju: { src: '/music/jeju.mp3', title: 'Island Breeze', credit: 'Made for KOLLAB with AI' },
 };
-const LEVEL = 0.32;      // in the street
-const LEVEL_SHOP = 0.16; // inside a brand shop
+const LEVEL = 0.45;      // in the street
+const LEVEL_SHOP = 0.22; // inside a brand shop
 const JOIN = 2.5;        // seconds of overlap where the loop starts again
 
 export function setupMusic({ $, store, audioCtx, tracks = TRACKS }) {
