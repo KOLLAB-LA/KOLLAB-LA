@@ -147,8 +147,8 @@
       "settings": {
         "h1": "Say hi.",
         "h2": "We read everything.",
-        "addr1": "731 S. Broadway, Unit 100",
-        "addr2": "Los Angeles, CA 90014",
+        "addr1": "",
+        "addr2": "",
         "email": "info@kollab-la.com",
         "hand1": "No bots here.",
         "hand2": "A real human in a sheet mask reads this ☺",

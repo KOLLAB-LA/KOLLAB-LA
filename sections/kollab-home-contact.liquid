@@ -6,7 +6,7 @@
 <div class="kicker"><svg><use href="#kh-star" fill="#E3001B"/></svg>Contact us</div>
 <h2 class="h2"><span class="ln">{{ s.h1 | escape }}</span><span class="ln i">{{ s.h2 | escape }}</span></h2>
 <div class="cinfo">
-<div class="row"><small>Visit</small><b><span>{{ s.addr1 | escape }}</span><span>{{ s.addr2 | escape }}</span></b></div>
+{%- if s.addr1 != blank -%}<div class="row"><small>Visit</small><b><span>{{ s.addr1 | escape }}</span><span>{{ s.addr2 | escape }}</span></b></div>{%- endif -%}
 <div class="row"><small>Email</small><b><a href="mailto:{{ s.email | escape }}">{{ s.email | escape }}</a></b></div>
 <div class="row"><small>Website</small><b><a href="{{ shop.url }}">{{ shop.domain }}</a></b></div>
 </div>
@@ -46,8 +46,8 @@
 {"name":"KOLLAB Home · Contact","tag":"div","class":"khome","settings":[
 {"type":"text","id":"h1","label":"제목 1줄","default":"Say hi."},
 {"type":"text","id":"h2","label":"제목 2줄","default":"We read everything."},
-{"type":"text","id":"addr1","label":"주소 1줄","default":"731 S. Broadway, Unit 100"},
-{"type":"text","id":"addr2","label":"주소 2줄","default":"Los Angeles, CA 90014"},
+{"type":"text","id":"addr1","label":"주소 1줄","info":"비워 두면 주소 줄이 보이지 않습니다."},
+{"type":"text","id":"addr2","label":"주소 2줄"},
 {"type":"text","id":"email","label":"이메일","default":"info@kollab-la.com"},
 {"type":"text","id":"hand1","label":"손글씨 1줄","default":"No bots here."},
 {"type":"text","id":"hand2","label":"손글씨 2줄","default":"A real human in a sheet mask reads this ☺"},
