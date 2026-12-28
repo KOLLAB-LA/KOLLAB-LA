@@ -34,7 +34,6 @@
 .kb .kb-grid{display:grid;gap:24px}
 .kb .kb-g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .kb .kb-g4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.kb .kb-g5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 /* nav */
 .kb .kb-nav{background:var(--ink);color:var(--white);padding:16px 0}
 .kb .kb-nav .kb-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
@@ -97,13 +96,24 @@
 .kb .kb-pass-now .kb-pass-ft{border-color:var(--white);color:var(--white)}
 .kb .kb-pass-now .kb-pass-ft a{background:var(--white);color:var(--deep);border-radius:9999px;padding:8px 14px;font-size:13px;font-weight:500}
 /* watch */
-.kb .kb-reel{display:flex;flex-direction:column;gap:12px;color:var(--white)}
-.kb .kb-reel .kb-frame{position:relative;background:#2b2b2b;border:1px solid #3a3a3a;min-height:420px}
-.kb .kb-reel .kb-frame img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
-.kb .kb-reel blockquote.instagram-media{margin:0 !important;min-width:0 !important;width:100% !important;max-width:100% !important;border-radius:0 !important;box-shadow:none !important}
-.kb .kb-views{position:absolute;left:12px;top:12px;z-index:2;background:var(--red);color:var(--white);border-radius:9999px;padding:6px 12px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
-.kb .kb-reel p{font-size:14px;line-height:1.4}
-.kb .kb-reel p span{display:block;color:var(--mute)}
+.kb .kb-reels{display:flex;gap:24px;align-items:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:20px;scrollbar-width:thin;scrollbar-color:#6e6e6e #2b2b2b}
+.kb .kb-reels:focus-visible{outline:2px solid var(--soft);outline-offset:6px}
+/* Instagram embeds are never narrower than 326px, so each card is 326px + borders */
+.kb .kb-reel{flex:0 0 328px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;color:var(--white)}
+.kb .kb-reel .kb-frame{position:relative;box-sizing:border-box;width:328px;background:#2b2b2b;border:1px solid #3a3a3a;min-height:618px;overflow:hidden}
+.kb .kb-reel .kb-frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.kb .kb-reel iframe.instagram-media{display:block;width:100% !important;min-width:0 !important;max-width:100% !important;margin:0 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important}
+/* shown while a video loads, or when Instagram is blocked in the visitor's browser */
+.kb .kb-reel .kb-frame>blockquote{margin:0 !important;padding:0 !important;border:0 !important;background:none !important;min-width:0 !important;width:100% !important;max-width:100% !important;box-shadow:none !important}
+.kb .kb-reel .kb-frame>blockquote a,.kb .kb-reel .kb-watch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:616px;color:var(--white);font-size:16px;font-style:normal;text-decoration:none}
+.kb .kb-reel .kb-watch{position:relative}.kb .kb-reel .kb-watch:before,.kb .kb-reel .kb-watch span{position:relative;z-index:1}
+.kb .kb-reel .kb-watch img{filter:brightness(.5)}
+.kb .kb-reel .kb-watch:focus-visible{outline:2px solid var(--white);outline-offset:-6px}
+.kb .kb-reel .kb-frame>blockquote a:before,.kb .kb-reel .kb-watch:before{content:"";border-style:solid;border-width:20px 0 20px 32px;border-color:transparent transparent transparent var(--white);margin-left:8px}
+.kb .kb-reel p{font-size:15px;line-height:1.5;color:var(--white)}
+.kb .kb-reel p span{display:block;font-size:14px;color:#c2c2c0}
+/* phones: run to the screen edge so the next card peeks in */
+@media(max-width:749px){.kb .kb-reels{gap:12px;margin-right:-24px;padding-right:24px}}
 /* process */
 .kb .kb-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));list-style:none;padding:0}
 .kb .kb-steps li{border-top:6px solid var(--ink);padding:28px 28px 0 0;display:flex;flex-direction:column;gap:10px}
@@ -217,11 +227,11 @@
 <div style="display:flex;flex-direction:column;gap:12px"><p class="kb-eye">On the floor</p><h2 class="kb-h2"><span>Don't take our word for it.</span><span class="kb-i" style="color:var(--white)">Take theirs.</span></h2></div>
 <p class="kb-body" style="max-width:420px;color:#c2c2c0">Our Dallas pop-up, and what creators posted from Atlanta on their own accounts, uncut.</p>
 </div>
-<div class="kb-grid kb-g5"><div class="kb-reel"><div class="kb-frame"><img src="https://cdn.shopify.com/s/files/1/0588/2088/6577/files/SUN04936_compressed.jpg?v=1791534106&width=1000" alt="Guests at the Bloom Haus Dallas gift table" loading="lazy"></div><p>Bloom Haus · Dallas<span>KOLLAB pop-up · June 2026</span></p></div>
-<div class="kb-reel"><div class="kb-frame"><span class="kb-views">51.4K plays</span><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/Dek0XwcRVfH/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/Dek0XwcRVfH/">Instagram</a></blockquote></div><p>“POV: found Seoul in Atlanta”<span>Creator UGC · Seoul Social Club ATL</span></p></div>
-<div class="kb-reel"><div class="kb-frame"><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/DepxpP6PIIk/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/DepxpP6PIIk/">Instagram</a></blockquote></div><p>“KOLLAB brought Korea to ATL”<span>Creator UGC · Ponce City Market</span></p></div>
-<div class="kb-reel"><div class="kb-frame"><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/Dez52uFRk5T/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/Dez52uFRk5T/">Instagram</a></blockquote></div><p>“Cutest K-beauty pop up in ATL”<span>Creator UGC · Seoul Social Club ATL</span></p></div>
-<div class="kb-reel"><div class="kb-frame"><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/DfFQIneKLcP/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/DfFQIneKLcP/">Instagram</a></blockquote></div><p>“Here is what I got”<span>Creator haul · Seoul Social Club ATL</span></p></div></div>
+<div class="kb-reels" tabindex="0" role="region" aria-label="Creator videos from our pop-ups"><div class="kb-reel"><div class="kb-frame"><img src="https://cdn.shopify.com/s/files/1/0588/2088/6577/files/SUN04936_compressed.jpg?v=1791534106&width=1000" alt="Guests at the Bloom Haus Dallas gift table" loading="lazy"></div><p>Bloom Haus · Dallas<span>KOLLAB pop-up · June 2026</span></p></div>
+<div class="kb-reel"><div class="kb-frame"><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/Dek0XwcRVfH/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/Dek0XwcRVfH/" target="_blank" rel="noopener">Watch on Instagram</a></blockquote></div><p>“POV: found Seoul in Atlanta”<span>Creator UGC · Seoul Social Club ATL · 51.4K plays</span></p></div>
+<div class="kb-reel"><div class="kb-frame"><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/Dez52uFRk5T/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/Dez52uFRk5T/" target="_blank" rel="noopener">Watch on Instagram</a></blockquote></div><p>“Cutest K-beauty pop up in ATL”<span>Creator UGC · Seoul Social Club ATL</span></p></div>
+<div class="kb-reel"><div class="kb-frame"><a class="kb-watch" href="https://www.instagram.com/reel/DepxpP6PIIk/" target="_blank" rel="noopener" aria-label="Watch @dz.enita’s video on Instagram"><img src="https://cdn.shopify.com/s/files/1/0588/2088/6577/files/kmx-miami-ev-atlanta.jpg?v=1795029257&width=800" alt="" loading="lazy"><span>Watch on Instagram</span></a></div><p>“KOLLAB brought Korea to ATL”<span>Creator UGC · Ponce City Market · @dz.enita</span></p></div>
+<div class="kb-reel"><div class="kb-frame"><img src="https://cdn.shopify.com/s/files/1/0588/2088/6577/files/KakaoTalk_Photo_2026-10-21-15-54-05_016.jpg?v=1792900707&width=800" alt="A guest trying K-beauty at Seoul Social Club Atlanta" loading="lazy"></div><p>Seoul Social Club · Atlanta<span>KOLLAB pop-up · October 2026</span></p></div></div>
 </div></section>
 
 <section class="kb-sec kb-white" id="process"><div class="kb-wrap" style="display:flex;flex-direction:column;gap:40px">
