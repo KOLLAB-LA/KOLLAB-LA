@@ -1,0 +1,612 @@
+{% comment %} KOLLAB newspaper-style About article. Used by templates/article.kollab-journal.json {% endcomment %}
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+{{ 'kollab-journal.css' | asset_url | stylesheet_tag }}
+<article class="kj">
+<header class="kj-top">
+<div class="kj-folio"><span>{{ section.settings.folio_l }}</span><span>{{ section.settings.folio_c }}</span><span>{{ section.settings.folio_r }}</span></div>
+<div class="kj-plate"><h1>{{ section.settings.plate }}</h1><span class="kj-flower">{%- if section.settings.st_flower != blank -%}{%- assign im = section.settings.st_flower -%}{%- assign al = im.alt | default: '' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '13vw', alt: al, loading: 'eager', fetchpriority: 'high' }}{%- endif -%}</span></div>
+</header>
+<div class="kj-front">
+<figure class="kj-lead">{%- if section.settings.p_lead != blank -%}{%- assign im = section.settings.p_lead -%}{%- assign al = im.alt | default: 'A full table of guests cheering under the KOLLAB sign' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 67vw, 100vw', alt: al, loading: 'eager', fetchpriority: 'high', style: 'object-position:50% 62%' }}{%- endif -%}</figure>
+<figure class="kj-side">{%- if section.settings.p_side != blank -%}{%- assign im = section.settings.p_side -%}{%- assign al = im.alt | default: 'A smiling guest filming with a KOLLAB bag on their arm' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 33vw, 100vw', alt: al, loading: 'eager', fetchpriority: 'high', style: 'object-position:50% 20%' }}{%- endif -%}</figure>
+<h2 class="kj-head">{{ section.settings.head }}<br><em>{{ section.settings.head2 }}</em></h2>
+<p class="kj-intro">{{ section.settings.intro }}</p>
+</div>
+<section class="kj-cities">
+<a class="kj-dal" href="{{ section.settings.u_dal }}">
+<figure class="a">{%- if section.settings.p_dal1 != blank -%}{%- assign im = section.settings.p_dal1 -%}{%- assign al = im.alt | default: 'The line outside Bloom Haus in Dallas' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 67vw, 100vw', alt: al, loading: 'lazy', style: 'object-position:50% 70%' }}{%- endif -%}</figure>
+<div class="t"><h2>{{ section.settings.t_dal }}</h2><p>{{ section.settings.d_dal }}</p><span class="kj-more">{{ section.settings.l_dal }}</span></div>
+<figure class="b">{%- if section.settings.p_dal2 != blank -%}{%- assign im = section.settings.p_dal2 -%}{%- assign al = im.alt | default: 'Guests comparing products at Bloom Haus' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 33vw, 100vw', alt: al, loading: 'lazy' }}{%- endif -%}</figure>
+</a>
+<a class="kj-atl" href="{{ section.settings.u_atl }}">
+<figure class="a">{%- if section.settings.p_atl1 != blank -%}{%- assign im = section.settings.p_atl1 -%}{%- assign al = im.alt | default: 'A guest laughing while testing a swatch' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 25%' }}{%- endif -%}</figure>
+<figure class="b">{%- if section.settings.p_atl2 != blank -%}{%- assign im = section.settings.p_atl2 -%}{%- assign al = im.alt | default: 'Two guests getting color swatches on their arms' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 30%' }}{%- endif -%}</figure>
+<div class="t"><h2>{{ section.settings.t_atl }}</h2><p>{{ section.settings.d_atl }}</p><span class="kj-more">{{ section.settings.l_atl }}</span></div>
+<figure class="c">{%- if section.settings.p_atl3 != blank -%}{%- assign im = section.settings.p_atl3 -%}{%- assign al = im.alt | default: 'A crowd around the skincare counter at Ponce City Market' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 50vw, 100vw', alt: al, loading: 'lazy' }}{%- endif -%}</figure>
+</a>
+<a class="kj-nyc" href="{{ section.settings.u_nyc }}">
+<div class="t"><h2>{{ section.settings.t_nyc }}</h2><p>{{ section.settings.d_nyc }}</p><span class="kj-more">{{ section.settings.l_nyc }}</span></div>
+<figure class="a">{%- if section.settings.p_nyc != blank -%}{%- assign im = section.settings.p_nyc -%}{%- assign al = im.alt | default: 'Pink and green shelves inside SUKOSHI' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 42vw, 100vw', alt: al, loading: 'lazy', style: 'object-position:50% 45%' }}{%- endif -%}</figure>
+</a>
+</section>
+<section class="kj-ways"><h2 class="kj-big">{{ section.settings.t_ways }}</h2><div class="g">
+<a href="{{ section.settings.u_pop }}"><figure>{%- if section.settings.p_pop != blank -%}{%- assign im = section.settings.p_pop -%}{%- assign al = im.alt | default: 'Two guests testing cream on their hands' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:62% 50%' }}{%- endif -%}</figure><h3>{{ section.settings.t_pop }}</h3><p>{{ section.settings.d_pop }}</p></a>
+<a href="{{ section.settings.u_wks }}"><figure>{%- if section.settings.p_wks != blank -%}{%- assign im = section.settings.p_wks -%}{%- assign al = im.alt | default: 'Guests at a makeup masterclass table' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 50%' }}{%- endif -%}</figure><h3>{{ section.settings.t_wks }}</h3><p>{{ section.settings.d_wks }}</p></a>
+<a href="{{ section.settings.u_nite }}"><figure>{%- if section.settings.p_nite != blank -%}{%- assign im = section.settings.p_nite -%}{%- assign al = im.alt | default: 'A rooftop pajama party at dusk' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:30% 50%' }}{%- endif -%}</figure><h3>{{ section.settings.t_nite }}</h3><p>{{ section.settings.d_nite }}</p></a>
+<a href="{{ section.settings.u_shop }}"><figure>{%- if section.settings.p_shop != blank -%}{%- assign im = section.settings.p_shop -%}{%- assign al = im.alt | default: 'A pink bow gift set with Korean makeup' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 50%' }}{%- endif -%}</figure><h3>{{ section.settings.t_shop }}</h3><p>{{ section.settings.d_shop }}</p></a>
+</div></section>
+<section class="kj-story"><figure>{%- if section.settings.p_story != blank -%}{%- assign im = section.settings.p_story -%}{%- assign al = im.alt | default: 'A creator filming a lip color being tried on' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 58vw, 100vw', alt: al, loading: 'lazy', style: 'object-position:30% 50%' }}{%- endif -%}</figure>
+<div class="t"><h2>{{ section.settings.t_story }}</h2><p>{{ section.settings.d_story }}</p><p>{{ section.settings.d_story2 }}</p></div></section>
+<section class="kj-photos" aria-label="Photos from KOLLAB events">
+<figure class="n1">{%- if section.settings.g1 != blank -%}{%- assign im = section.settings.g1 -%}{%- assign al = im.alt | default: 'Two friends at the KOLLAB photo wall' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 40%' }}{%- endif -%}</figure>
+<figure class="n2">{%- if section.settings.g2 != blank -%}{%- assign im = section.settings.g2 -%}{%- assign al = im.alt | default: 'A rooftop yoga class' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 60%' }}{%- endif -%}</figure>
+<figure class="n3">{%- if section.settings.g3 != blank -%}{%- assign im = section.settings.g3 -%}{%- assign al = im.alt | default: 'A guest smiling at the skincare counter' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:40% 30%' }}{%- endif -%}</figure>
+<figure class="n4">{%- if section.settings.g4 != blank -%}{%- assign im = section.settings.g4 -%}{%- assign al = im.alt | default: 'A cosplayer at Matcha-Con' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 40%' }}{%- endif -%}</figure>
+<figure class="n5">{%- if section.settings.g5 != blank -%}{%- assign im = section.settings.g5 -%}{%- assign al = im.alt | default: 'Blush being swatched on a face chart' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 50%' }}{%- endif -%}</figure>
+<figure class="n6">{%- if section.settings.g6 != blank -%}{%- assign im = section.settings.g6 -%}{%- assign al = im.alt | default: 'Three friends on the rooftop' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 35%' }}{%- endif -%}</figure>
+<figure class="n7">{%- if section.settings.g7 != blank -%}{%- assign im = section.settings.g7 -%}{%- assign al = im.alt | default: 'A guest applying lipstick in a mirror' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 50%' }}{%- endif -%}</figure>
+<figure class="n8">{%- if section.settings.g8 != blank -%}{%- assign im = section.settings.g8 -%}{%- assign al = im.alt | default: 'Friends at the Dallas pop-up' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 40%' }}{%- endif -%}</figure>
+<figure class="n9">{%- if section.settings.g9 != blank -%}{%- assign im = section.settings.g9 -%}{%- assign al = im.alt | default: 'A guest with red hair testing a swatch' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 30vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 25%' }}{%- endif -%}</figure>
+</section>
+<section class="kj-comic"><div class="h"><h2 class="kj-big">{{ section.settings.t_comic }}</h2><a class="kj-btn" href="{{ section.settings.u_comic }}">{{ section.settings.l_comic }}</a></div><ol>
+<li><figure>{%- if section.settings.c1 != blank -%}{%- assign im = section.settings.c1 -%}{%- assign al = im.alt | default: 'Two hosts holding skincare bottles' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 40%' }}{%- endif -%}</figure><p>{{ section.settings.ct1 }}</p></li>
+<li><figure>{%- if section.settings.c2 != blank -%}{%- assign im = section.settings.c2 -%}{%- assign al = im.alt | default: 'A pink table set with candles and skincare' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 50%' }}{%- endif -%}</figure><p>{{ section.settings.ct2 }}</p></li>
+<li><figure>{%- if section.settings.c3 != blank -%}{%- assign im = section.settings.c3 -%}{%- assign al = im.alt | default: 'A brand host swatching products with guests' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:55% 50%' }}{%- endif -%}</figure><p>{{ section.settings.ct3 }}</p></li>
+<li><figure>{%- if section.settings.c4 != blank -%}{%- assign im = section.settings.c4 -%}{%- assign al = im.alt | default: 'A guest reading a skin analysis on a tablet' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 25vw, 50vw', alt: al, loading: 'lazy', style: 'object-position:50% 55%' }}{%- endif -%}</figure><p>{{ section.settings.ct4 }}</p></li>
+</ol></section>
+<section class="kj-ads"><h2 class="kj-wanted">{{ section.settings.t_ads }}</h2><div class="g">
+<a href="{{ section.settings.au1 }}"><h3>{{ section.settings.at1 }}</h3><p>{{ section.settings.ad1 }}</p><span class="kj-more">{{ section.settings.al1 }}</span></a>
+<a href="{{ section.settings.au2 }}"><h3>{{ section.settings.at2 }}</h3><p>{{ section.settings.ad2 }}</p><span class="kj-more">{{ section.settings.al2 }}</span></a>
+<a href="{{ section.settings.au3 }}"><h3>{{ section.settings.at3 }}</h3><p>{{ section.settings.ad3 }}</p><span class="kj-more">{{ section.settings.al3 }}</span></a>
+<figure class="st">{%- if section.settings.st_bubble != blank -%}{%- assign im = section.settings.st_bubble -%}{%- assign al = im.alt | default: 'A blue speech bubble that says you look pretty today, in Korean' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '(min-width:750px) 22vw, 60vw', alt: al, loading: 'lazy' }}{%- endif -%}</figure></div></section>
+<section class="kj-faq"><h2 class="kj-big">{{ section.settings.t_faq }}</h2><div>
+<details><summary>{{ section.settings.q1 }}</summary><p>{{ section.settings.qa1 }}</p></details>
+<details><summary>{{ section.settings.q2 }}</summary><p>{{ section.settings.qa2 }}</p></details>
+<details><summary>{{ section.settings.q3 }}</summary><p>{{ section.settings.qa3 }}</p></details>
+<details><summary>{{ section.settings.q4 }}</summary><p>{{ section.settings.qa4 }}</p></details>
+<details><summary>{{ section.settings.q5 }}</summary><p>{{ section.settings.qa5 }}</p></details>
+</div></section>
+<section class="kj-back"><figure>{%- if section.settings.p_back != blank -%}{%- assign im = section.settings.p_back -%}{%- assign al = im.alt | default: 'A full room at the KOLLAB pop-up in Dallas' -%}{{ im | image_url: width: 1900 | image_tag: widths: '400,700,1000,1400,1900', sizes: '100vw', alt: al, loading: 'lazy', style: 'object-position:50% 92%' }}{%- endif -%}</figure>
+<div class="kj-pass"><h2>{{ section.settings.t_back }}</h2><p class="r">{{ section.settings.route }}</p><div class="f"><i aria-hidden="true"></i><a class="kj-btn" href="{{ section.settings.u_back }}">{{ section.settings.l_back }}</a></div></div></section>
+</article>
+<script type="application/ld+json">{{ article | structured_data }}</script>
+{% schema %}
+{
+ "name": "KOLLAB Journal",
+ "tag": "section",
+ "class": "kollab-last-main-section",
+ "settings": [
+  {
+   "type": "header",
+   "content": "1면 (맨 위)"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "folio_l",
+   "label": "맨 위 줄: 왼쪽"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "folio_c",
+   "label": "맨 위 줄: 가운데"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "folio_r",
+   "label": "맨 위 줄: 오른쪽"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "plate",
+   "label": "신문 제호 (큰 제목)"
+  },
+  {
+   "type": "image_picker",
+   "id": "st_flower",
+   "label": "제호 옆 꽃 스티커"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_lead",
+   "label": "1면 큰 사진"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_side",
+   "label": "1면 옆 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "head",
+   "label": "1면 헤드라인 첫 줄"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "head2",
+   "label": "1면 헤드라인 둘째 줄 (기울임)"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "intro",
+   "label": "1면 소개 글"
+  },
+  {
+   "type": "header",
+   "content": "도시 소식"
+  },
+  {
+   "type": "url",
+   "id": "u_dal",
+   "label": "댈러스 링크"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_dal1",
+   "label": "댈러스 큰 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_dal",
+   "label": "댈러스 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_dal",
+   "label": "댈러스 설명"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "l_dal",
+   "label": "댈러스 링크 글자"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_dal2",
+   "label": "댈러스 작은 사진"
+  },
+  {
+   "type": "url",
+   "id": "u_atl",
+   "label": "애틀랜타 링크"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_atl1",
+   "label": "애틀랜타 사진 1"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_atl2",
+   "label": "애틀랜타 사진 2"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_atl",
+   "label": "애틀랜타 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_atl",
+   "label": "애틀랜타 설명"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "l_atl",
+   "label": "애틀랜타 링크 글자"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_atl3",
+   "label": "애틀랜타 사진 3"
+  },
+  {
+   "type": "url",
+   "id": "u_nyc",
+   "label": "뉴욕 링크"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_nyc",
+   "label": "뉴욕 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_nyc",
+   "label": "뉴욕 설명"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "l_nyc",
+   "label": "뉴욕 링크 글자"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_nyc",
+   "label": "뉴욕 사진"
+  },
+  {
+   "type": "header",
+   "content": "브랜드를 만나는 네 가지 방법"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_ways",
+   "label": "제목"
+  },
+  {
+   "type": "url",
+   "id": "u_pop",
+   "label": "Pop-ups 링크"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_pop",
+   "label": "Pop-ups 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_pop",
+   "label": "Pop-ups 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_pop",
+   "label": "Pop-ups 설명"
+  },
+  {
+   "type": "url",
+   "id": "u_wks",
+   "label": "Workshops 링크"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_wks",
+   "label": "Workshops 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_wks",
+   "label": "Workshops 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_wks",
+   "label": "Workshops 설명"
+  },
+  {
+   "type": "url",
+   "id": "u_nite",
+   "label": "Nights out 링크"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_nite",
+   "label": "Nights out 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_nite",
+   "label": "Nights out 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_nite",
+   "label": "Nights out 설명"
+  },
+  {
+   "type": "url",
+   "id": "u_shop",
+   "label": "Online shop 링크"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_shop",
+   "label": "Online shop 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_shop",
+   "label": "Online shop 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_shop",
+   "label": "Online shop 설명"
+  },
+  {
+   "type": "header",
+   "content": "시작 이야기"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_story",
+   "label": "사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_story",
+   "label": "제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_story",
+   "label": "글"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "d_story2",
+   "label": "글 2"
+  },
+  {
+   "type": "header",
+   "content": "사진 모음"
+  },
+  {
+   "type": "image_picker",
+   "id": "g1",
+   "label": "사진 1"
+  },
+  {
+   "type": "image_picker",
+   "id": "g2",
+   "label": "사진 2"
+  },
+  {
+   "type": "image_picker",
+   "id": "g3",
+   "label": "사진 3"
+  },
+  {
+   "type": "image_picker",
+   "id": "g4",
+   "label": "사진 4"
+  },
+  {
+   "type": "image_picker",
+   "id": "g5",
+   "label": "사진 5"
+  },
+  {
+   "type": "image_picker",
+   "id": "g6",
+   "label": "사진 6"
+  },
+  {
+   "type": "image_picker",
+   "id": "g7",
+   "label": "사진 7"
+  },
+  {
+   "type": "image_picker",
+   "id": "g8",
+   "label": "사진 8"
+  },
+  {
+   "type": "image_picker",
+   "id": "g9",
+   "label": "사진 9"
+  },
+  {
+   "type": "header",
+   "content": "브랜드용 네 컷 만화"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_comic",
+   "label": "제목"
+  },
+  {
+   "type": "url",
+   "id": "u_comic",
+   "label": "버튼 링크"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "l_comic",
+   "label": "버튼 글자"
+  },
+  {
+   "type": "image_picker",
+   "id": "c1",
+   "label": "컷 1 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ct1",
+   "label": "컷 1 글"
+  },
+  {
+   "type": "image_picker",
+   "id": "c2",
+   "label": "컷 2 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ct2",
+   "label": "컷 2 글"
+  },
+  {
+   "type": "image_picker",
+   "id": "c3",
+   "label": "컷 3 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ct3",
+   "label": "컷 3 글"
+  },
+  {
+   "type": "image_picker",
+   "id": "c4",
+   "label": "컷 4 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ct4",
+   "label": "컷 4 글"
+  },
+  {
+   "type": "header",
+   "content": "구인 광고"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_ads",
+   "label": "제목"
+  },
+  {
+   "type": "url",
+   "id": "au1",
+   "label": "광고 1 링크"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "at1",
+   "label": "광고 1 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ad1",
+   "label": "광고 1 글"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "al1",
+   "label": "광고 1 링크 글자"
+  },
+  {
+   "type": "url",
+   "id": "au2",
+   "label": "광고 2 링크"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "at2",
+   "label": "광고 2 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ad2",
+   "label": "광고 2 글"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "al2",
+   "label": "광고 2 링크 글자"
+  },
+  {
+   "type": "url",
+   "id": "au3",
+   "label": "광고 3 링크"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "at3",
+   "label": "광고 3 제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "ad3",
+   "label": "광고 3 글"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "al3",
+   "label": "광고 3 링크 글자"
+  },
+  {
+   "type": "image_picker",
+   "id": "st_bubble",
+   "label": "스티커"
+  },
+  {
+   "type": "header",
+   "content": "질문"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_faq",
+   "label": "제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "q1",
+   "label": "질문 1"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "qa1",
+   "label": "답 1"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "q2",
+   "label": "질문 2"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "qa2",
+   "label": "답 2"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "q3",
+   "label": "질문 3"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "qa3",
+   "label": "답 3"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "q4",
+   "label": "질문 4"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "qa4",
+   "label": "답 4"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "q5",
+   "label": "질문 5"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "qa5",
+   "label": "답 5"
+  },
+  {
+   "type": "header",
+   "content": "맨 아래 (다음 도시)"
+  },
+  {
+   "type": "image_picker",
+   "id": "p_back",
+   "label": "배경 사진"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "t_back",
+   "label": "제목"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "route",
+   "label": "노선"
+  },
+  {
+   "type": "url",
+   "id": "u_back",
+   "label": "버튼 링크"
+  },
+  {
+   "type": "inline_richtext",
+   "id": "l_back",
+   "label": "버튼 글자"
+  }
+ ]
+}
+{% endschema %}
