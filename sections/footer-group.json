@@ -1,1 +1,164 @@
-{"type":"footer","name":"t:sections.footer.settings.footer-group.label","sections":{"ticker_gccFEx":{"type":"ticker","blocks":{"media_block_hD7y84":{"type":"media_block","settings":{"heading":"Create Community","image":"shopify:\/\/shop_images\/Screenshot_2025-10-28_at_10.08.38_PM.png","ticker_link":"","social_icon":"none"}},"media_block_tDbxBn":{"type":"media_block","settings":{"heading":"Collaboration","image":"shopify:\/\/shop_images\/5cc25dbb65cc420cac2326ecc02f169e.jpg","ticker_link":"","social_icon":"none"}},"media_block_dWGQfn":{"type":"media_block","settings":{"heading":"Empower Creators","image":"shopify:\/\/shop_images\/Screenshot_2025-10-28_at_11.32.08_PM.png","ticker_link":"","social_icon":"none"}},"media_block_zaF3he":{"type":"media_block","settings":{"heading":"Elevate Brands","image":"shopify:\/\/shop_images\/Screenshot_2025-10-28_at_10.08.45_PM.png","ticker_link":"","social_icon":"none"}},"media_block_ijNGmY":{"type":"media_block","settings":{"heading":"Bridge Cultures","image":"shopify:\/\/shop_images\/Screenshot_2025-10-29_at_12.27.03_AM.png","ticker_link":"","social_icon":"none"}},"media_block_Wq96w9":{"type":"media_block","settings":{"heading":"Inspire Connections","image":"shopify:\/\/shop_images\/Screenshot_2025-10-29_at_12.28.33_AM.png","ticker_link":"","social_icon":"none"}}},"block_order":["media_block_hD7y84","media_block_tDbxBn","media_block_dWGQfn","media_block_zaF3he","media_block_ijNGmY","media_block_Wq96w9"],"disabled":true,"custom_css":["\/* .ticker_heading {color: rgb(var(--color-emphasis));} *\/.ticker .ticker_img img {object-fit: cover;}"],"settings":{"color_scheme":"background-1","ticker_speed":25,"margin_top":"no-indent","margin_bottom":"no-indent","padding_top":"m","padding_bottom":"m","enable_border_top":true,"enable_border_bottom":true}},"1761729256a82b7208":{"type":"apps","blocks":{"reelup_shoppable_videos_reels_reelup_playlist_hwcYat":{"type":"shopify:\/\/apps\/reelup-shoppable-videos\/blocks\/reelup_playlist\/a8ec9e4d-d192-44f7-9c23-595f9ee7dd5b","disabled":true,"settings":{"playlist_id":""}},"square_instagram_feed_insta_feed_ejd4Bn":{"type":"shopify:\/\/apps\/square-instagram-feed\/blocks\/insta-feed\/8c9f3786-8bb5-488d-a397-b1285ed978df","settings":{"hide_mock_data":false}}},"block_order":["reelup_shoppable_videos_reels_reelup_playlist_hwcYat","square_instagram_feed_insta_feed_ejd4Bn"],"disabled":true,"custom_css":[".Vtl-InstagramFeedWidget {margin: 4rem auto 4rem !important;}",".Vtl-InstagramFeedWidget__Title > h2 {color: inherit;}",".Vtl-InstagramFeedLayout__Arrow svg {color: #000;}"],"settings":{"include_margins":true}},"footer":{"type":"footer","blocks":{"footer-4":{"type":"store_info","settings":{"text":"<p><strong>Los Angeles, CA<\/strong><\/p><p>info@kollab-la.com<\/p>","alignment":"left"}},"footer-3":{"type":"link_list","settings":{"heading":"<strong>Quick <\/strong><em><strong>Links<\/strong><\/em>","menu":"new-main-menu"}},"footer-5":{"type":"subscribe","settings":{"heading":"<strong>Subscribe <\/strong><em><strong>form<\/strong><\/em>","button_label":"Subscribe","button_link":"","button_style":"primary","button_arrow":false,"privacy_consent":true,"newsletter_sub":""}}},"block_order":["footer-4","footer-3","footer-5"],"custom_css":[".store-info__wrapper .store-info__text {max-width: none;}",".footer-block--logo {text-align: left;}"],"settings":{"color_scheme":"background-2","show_logo":true,"logo":"shopify:\/\/shop_images\/Kollab_LOGO-02.png","logo_2":"shopify:\/\/shop_images\/Kollab_LOGO-02.png","logo_width":250,"enable_language_selector":true,"enable_country_selector":true,"enable_follow_on_shop":false,"payment_enable":true,"show_policy":true,"show_social":false,"copyright_show":true,"margin_top":"no-indent","margin_bottom":"no-indent","padding_top":"m","padding_bottom":"xs","enable_border_top":true,"enable_border_bottom":true}}},"order":["ticker_gccFEx","1761729256a82b7208","footer"]}
+{
+  "type": "footer",
+  "name": "t:sections.footer.settings.footer-group.label",
+  "sections": {
+    "ticker_gccFEx": {
+      "type": "ticker",
+      "blocks": {
+        "media_block_hD7y84": {
+          "type": "media_block",
+          "settings": {
+            "heading": "Create Community",
+            "image": "shopify://shop_images/Screenshot_2025-10-28_at_10.08.38_PM.png",
+            "ticker_link": "",
+            "social_icon": "none"
+          }
+        },
+        "media_block_tDbxBn": {
+          "type": "media_block",
+          "settings": {
+            "heading": "Collaboration",
+            "image": "shopify://shop_images/5cc25dbb65cc420cac2326ecc02f169e.jpg",
+            "ticker_link": "",
+            "social_icon": "none"
+          }
+        },
+        "media_block_dWGQfn": {
+          "type": "media_block",
+          "settings": {
+            "heading": "Empower Creators",
+            "image": "shopify://shop_images/Screenshot_2025-10-28_at_11.32.08_PM.png",
+            "ticker_link": "",
+            "social_icon": "none"
+          }
+        },
+        "media_block_zaF3he": {
+          "type": "media_block",
+          "settings": {
+            "heading": "Elevate Brands",
+            "image": "shopify://shop_images/Screenshot_2025-10-28_at_10.08.45_PM.png",
+            "ticker_link": "",
+            "social_icon": "none"
+          }
+        },
+        "media_block_ijNGmY": {
+          "type": "media_block",
+          "settings": {
+            "heading": "Bridge Cultures",
+            "image": "shopify://shop_images/Screenshot_2025-10-29_at_12.27.03_AM.png",
+            "ticker_link": "",
+            "social_icon": "none"
+          }
+        },
+        "media_block_Wq96w9": {
+          "type": "media_block",
+          "settings": {
+            "heading": "Inspire Connections",
+            "image": "shopify://shop_images/Screenshot_2025-10-29_at_12.28.33_AM.png",
+            "ticker_link": "",
+            "social_icon": "none"
+          }
+        }
+      },
+      "block_order": [
+        "media_block_hD7y84",
+        "media_block_tDbxBn",
+        "media_block_dWGQfn",
+        "media_block_zaF3he",
+        "media_block_ijNGmY",
+        "media_block_Wq96w9"
+      ],
+      "disabled": true,
+      "custom_css": [
+        "/* .ticker_heading {color: rgb(var(--color-emphasis));} */.ticker .ticker_img img {object-fit: cover;}"
+      ],
+      "settings": {
+        "color_scheme": "background-1",
+        "ticker_speed": 25,
+        "margin_top": "no-indent",
+        "margin_bottom": "no-indent",
+        "padding_top": "m",
+        "padding_bottom": "m",
+        "enable_border_top": true,
+        "enable_border_bottom": true
+      }
+    },
+    "1761729256a82b7208": {
+      "type": "apps",
+      "disabled": true,
+      "custom_css": [
+        ".Vtl-InstagramFeedWidget {margin: 4rem auto 4rem !important;}",
+        ".Vtl-InstagramFeedWidget__Title > h2 {color: inherit;}",
+        ".Vtl-InstagramFeedLayout__Arrow svg {color: #000;}"
+      ],
+      "settings": {
+        "include_margins": true
+      }
+    },
+    "footer": {
+      "type": "footer",
+      "blocks": {
+        "footer-4": {
+          "type": "store_info",
+          "settings": {
+            "text": "<p><strong>Los Angeles, CA</strong></p><p>info@kollab-la.com</p>",
+            "alignment": "left"
+          }
+        },
+        "footer-3": {
+          "type": "link_list",
+          "settings": {
+            "heading": "<strong>Quick </strong><em><strong>Links</strong></em>",
+            "menu": "new-main-menu"
+          }
+        },
+        "footer-5": {
+          "type": "subscribe",
+          "settings": {
+            "heading": "<strong>Subscribe </strong><em><strong>form</strong></em>",
+            "button_label": "Subscribe",
+            "button_link": "",
+            "button_style": "primary",
+            "button_arrow": false,
+            "privacy_consent": true,
+            "newsletter_sub": ""
+          }
+        }
+      },
+      "block_order": [
+        "footer-4",
+        "footer-3",
+        "footer-5"
+      ],
+      "custom_css": [
+        ".store-info__wrapper .store-info__text {max-width: none;}",
+        ".footer-block--logo {text-align: left;}"
+      ],
+      "settings": {
+        "color_scheme": "background-2",
+        "show_logo": true,
+        "logo": "shopify://shop_images/Kollab_LOGO-02.png",
+        "logo_2": "shopify://shop_images/Kollab_LOGO-02.png",
+        "logo_width": 250,
+        "enable_language_selector": true,
+        "enable_country_selector": true,
+        "enable_follow_on_shop": false,
+        "payment_enable": true,
+        "show_policy": true,
+        "show_social": false,
+        "copyright_show": true,
+        "margin_top": "no-indent",
+        "margin_bottom": "no-indent",
+        "padding_top": "m",
+        "padding_bottom": "xs",
+        "enable_border_top": true,
+        "enable_border_bottom": true
+      }
+    }
+  },
+  "order": [
+    "ticker_gccFEx",
+    "1761729256a82b7208",
+    "footer"
+  ]
+}
