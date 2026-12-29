@@ -12,16 +12,16 @@
     "kh_hero": {
       "type": "kollab-home-hero",
       "settings": {
-        "kicker": "Los Angeles, CA · K-Beauty & K-Brands",
+        "kicker": "Downtown Los Angeles · K-Beauty & K-Brands",
         "l1": "Welcome",
         "l2": "to the",
         "l3": "KOLLAB",
         "l4": "experience.",
-        "sub1": "A retail and activation platform in Los Angeles, CA.",
+        "sub1": "A retail and activation platform in the heart of DTLA.",
         "sub2": "Shop the brands, meet the creators, come to the pop-ups.",
         "btn1": "Shop now",
         "btn2": "See what's on",
-        "meta": "Los Angeles, CA\n50+ | K-brands in store\nPop-ups | LA · Atlanta · Dallas\n#letskollab",
+        "meta": "Downtown LA\n50+ | K-brands in store\nPop-ups | LA · Atlanta · Dallas\n#letskollab",
         "note": "come say hi ↓"
       }
     },
