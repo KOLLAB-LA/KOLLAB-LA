@@ -48,10 +48,9 @@
       "blocks": {
         "p1": {"type": "event", "settings": {"title": "Bloom Haus Dallas", "code": "DFW", "city": "Dallas", "date_label": "Jun 18–20", "dates_full": "Jun 18–20, 2026", "month_label": "JUN 2026", "end_date": "2026-06-20", "later_label": "Coming 2027", "article": "event/k-beauty-dallas-texas-bloom-haus-pop-up", "hover_image": "shopify://shop_images/dallas_01_compressed.jpg", "cta_label": "", "cta_link": ""}},
         "p2": {"type": "event", "settings": {"title": "Seoul Social Club", "code": "ATL", "city": "Atlanta", "date_label": "Oct 16–18", "dates_full": "Oct 16–18, 2026", "month_label": "OCT 2026", "end_date": "2026-10-18", "later_label": "Coming 2027", "article": "event/k-beauty-atlanta-seoul-social-club-ponce-city-market", "image": "shopify://shop_images/Atlanta_Pop_Up_Visual.jpg", "cta_label": "", "cta_link": ""}},
-        "p3": {"type": "event", "settings": {"title": "K-Advanced Wellness Expo", "code": "LAX", "city": "Los Angeles", "date_label": "Dec 5", "dates_full": "Dec 5, 2026", "month_label": "DEC 2026", "end_date": "2026-12-05", "later_label": "Coming 2027", "image": "shopify://shop_images/KellyRidgeway_042326_Kollab_PajamaParty_130.jpg", "cta_label": "Join the list", "cta_link": "/#newsletter"}},
-        "p4": {"type": "event", "settings": {"title": "KOLLAB Station × SUKOSHI", "code": "NYC", "city": "New York", "date_label": "Dec 7 – Jan 31", "dates_full": "Dec 7, 2026 – Jan 31, 2027", "month_label": "DEC 2026", "end_date": "2027-01-31", "later_label": "Coming 2027", "article": "event/kollab-station-sukoshi-new-york-k-beauty-brand-call", "cta_label": "Apply as a brand", "cta_link": "https://tally.so/r/xVXoLk"}}
+        "p3": {"type": "event", "settings": {"title": "K-Advanced Wellness Expo", "code": "LAX", "city": "Los Angeles", "date_label": "Dec 5", "dates_full": "Dec 5, 2026", "month_label": "DEC 2026", "end_date": "2026-12-05", "later_label": "Coming 2027", "image": "shopify://shop_images/KellyRidgeway_042326_Kollab_PajamaParty_130.jpg", "cta_label": "Join the list", "cta_link": "/#newsletter"}}
       },
-      "block_order": ["p1", "p2", "p3", "p4"],
+      "block_order": ["p1", "p2", "p3"],
       "settings": {
         "kicker": "Where we've landed · Where we fly next",
         "h1": "One",
@@ -118,7 +117,7 @@
     "kh_journal": {
       "type": "kollab-home-journal",
       "blocks": {
-        "story2": {"type": "story", "settings": {"article": "event/kollab-station-sukoshi-new-york-k-beauty-brand-call", "style": "black", "tag": "Collaboration", "t1": "Sukoshi", "t2": "x Kollab", "cap": "New York 2026 - 2027", "url": "/blogs/event/why-we-host-k-beauty-workshops", "aria": "Sukoshi X Kollab Collaboration Pop Up"}},
+        "story2": {"type": "story", "settings": {"article": "event/why-we-host-k-beauty-workshops", "style": "black", "tag": "Workshops", "t1": "Why we", "t2": "host workshops", "cap": "Workshops", "url": "/blogs/event/why-we-host-k-beauty-workshops", "aria": "Why We Host K-Beauty Workshops"}},
         "story3": {"type": "story", "settings": {"article": "event/k-beauty-atlanta-seoul-social-club-ponce-city-market", "style": "foil", "tag": "About us", "t1": "K-Beauty", "t2": "in Atlanta", "cap": "Seoul Social Club - Atlanta", "url": "/blogs/event/what-is-kollab", "aria": "What Is KOLLAB?"}},
         "story1": {"type": "story", "settings": {"article": "event/k-beauty-dallas-texas-bloom-haus-pop-up", "image": "shopify://shop_images/SUN04969_compressed.jpg", "style": "red", "tag": "Pop-up", "t1": "K-Beauty", "t2": "in Dallas", "cap": "Bloom Haus · Dallas", "url": "/blogs/event/k-beauty-dallas-texas-bloom-haus-pop-up", "aria": "K-Beauty in Dallas: What a 3,000-Person Pop-Up Showed About the Next U.S. Market"}}
       },
